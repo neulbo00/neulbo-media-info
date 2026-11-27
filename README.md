@@ -9,12 +9,15 @@ This repository is the initial application foundation, not a finished MediaInfo 
 - Native SwiftUI macOS shell
 - Multi-file selection and drag & drop
 - Inspector-engine abstraction
+- MediaInfo CLI adapter that reads the official MediaInfoLib JSON report when a bundled or locally installed executable is available
 - AVFoundation fallback inspector for formats exposed by macOS
 - File path, size, duration and video/audio track counts
 - Basic video dimensions, nominal frame rate and codec FourCC
 - Basic audio sample rate, channel count, bit depth and codec FourCC
 - Security-scoped file access during inspection
 - Explicit incomplete-analysis warnings
+
+The MediaInfo adapter currently discovers a bundled `mediainfo` executable in the app Resources folder, or a Homebrew/local executable at `/opt/homebrew/bin/mediainfo` and `/usr/local/bin/mediainfo`. The executable is not yet bundled by this repository, so a local MediaInfo installation is required to use the full engine during development.
 
 The fallback engine does not provide a full technical report. In particular, MXF/MTS/M2TS, timecode tracks, field order, pixel aspect ratio, complete color metadata, and detailed codec/profile data remain unimplemented.
 
@@ -32,7 +35,7 @@ Project-only settings (for example, an NLE project's working audio format or inp
 
 ## Analysis engine plan
 
-MediaInfoLib is the planned primary metadata engine. It is not yet linked or bundled. The current implementation remains an AVFoundation fallback behind the `MediaInspecting` abstraction.
+MediaInfoLib is accessed through the official MediaInfo CLI JSON interface. The Swift adapter is implemented behind the `MediaInspecting` abstraction, with AVFoundation as a fallback when the CLI is unavailable. The CLI executable itself is not yet bundled; public distribution still requires a reproducible, pinned macOS build and app-resource packaging.
 
 A separate FFmpeg/FFprobe-based QC layer may be added for signal-level checks. Container/stream metadata and actual media QC results will remain distinct.
 
@@ -41,9 +44,9 @@ See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the current licensing r
 ## Build
 
 1. Install Xcode 16 or later.
-2. Install XcodeGen: `brew install xcodegen`
+2. Install XcodeGen and MediaInfo: `brew install xcodegen mediainfo`
 3. From this directory run: `xcodegen generate`
-4. Open `neulbo-media-info.xcodeproj` and build the `NeulboMediaInfo` scheme.
+4. Open `neulbo-media-info.xcodeproj` and build the `NeulboMediaInfo` scheme. The app will use the installed `mediainfo` command when available.
 
 Minimum deployment target: macOS 14.0. Apple Silicon is the primary target.
 
