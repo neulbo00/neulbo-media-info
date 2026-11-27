@@ -157,3 +157,51 @@ The executable and both dylibs need corrected load commands. For example, the ex
 The user's output for `otool -L /opt/homebrew/bin/mediainfo` has not yet been provided. This is needed to confirm the CLI's own direct dylib dependencies before finalizing the staging and rewrite script.
 
 No application source, project configuration, or workflow file was changed in this entry.
+
+
+## 2026-11-28 - MediaInfo executable dependency output received
+
+### User-provided terminal results
+
+The user supplied:
+
+`file /opt/homebrew/opt/libzen/lib/libzen.0.dylib`:
+
+- `libzen.0.dylib` is a Mach-O 64-bit dynamically linked shared library for `arm64`.
+
+`otool -L /opt/homebrew/bin/mediainfo` reports these direct load commands:
+
+- `/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation`
+- `/opt/homebrew/opt/libmediainfo/lib/libmediainfo.0.dylib`
+- `/usr/lib/libz.1.dylib`
+- `/opt/homebrew/opt/libzen/lib/libzen.0.dylib`
+- `/usr/lib/libSystem.B.dylib`
+- `/usr/lib/libc++.1.dylib`
+
+### Updated dependency assessment
+
+The CLI's direct Homebrew dependencies are confirmed as:
+
+- `libmediainfo.0.dylib`
+- `libzen.0.dylib`
+
+Combined with the previously inspected `libmediainfo` load commands, the observed non-system dependency chain remains:
+
+`mediainfo` -> `libmediainfo.0.dylib` -> `libzen.0.dylib`
+
+The CLI also loads CoreFoundation and standard macOS libraries from system locations. These are expected to be supplied by macOS and should not be copied into the app bundle.
+
+This confirms the direct load-command picture, but it does not by itself prove the complete runtime closure. The Mach-O load commands and dylib IDs / run paths still need inspection before choosing exact `install_name_tool` rewrites.
+
+### Next validation steps
+
+1. Inspect `LC_RPATH` and related load-command metadata for the CLI and both dylibs using `otool -l`; inspect each dylib's install ID using `otool -D`.
+2. Confirm the bundle-relative load-command strategy for the intended layout:
+   - `Contents/Resources/mediainfo`
+   - `Contents/Frameworks/libmediainfo.0.dylib`
+   - `Contents/Frameworks/libzen.0.dylib`
+3. Implement reproducible staging and load-command rewriting only after those values are confirmed.
+4. Build and run the bundled CLI from the app bundle, then verify on a macOS environment without Homebrew.
+5. Validate code signing separately after the runtime layout is stable.
+
+No application source, project configuration, or workflow file was changed in this entry; this entry records the newly received dependency evidence only.
