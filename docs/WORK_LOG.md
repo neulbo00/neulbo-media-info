@@ -244,3 +244,37 @@ The user approved the following initial distribution scope for `neulbo MEDIA INF
 - [ ] Complete signing, hardened runtime, notarization, and release validation.
 
 This entry records a product/distribution decision only; it does not claim that the app bundle, DMG, signing, notarization, or release workflow has been implemented.
+
+
+
+## 2026-11-28 - Mach-O install IDs and run-path inspection received
+
+### User-provided terminal results
+
+The user ran `otool -D` and inspected `LC_RPATH` / `LC_ID_DYLIB` load commands for the CLI executable and both dylibs.
+
+- `mediainfo`: `otool -D` returned only the file heading and no install ID. This is expected for an executable rather than a dylib.
+- `libmediainfo.0.dylib`: its `LC_ID_DYLIB` is currently `/opt/homebrew/opt/libmediainfo/lib/libmediainfo.0.dylib`.
+- `libzen.0.dylib`: its `LC_ID_DYLIB` is currently `/opt/homebrew/opt/libzen/lib/libzen.0.dylib`.
+- The supplied filtered `otool -l` output contained no `LC_RPATH` entries for these three files.
+
+### Assessment
+
+Both dylib install IDs are absolute Homebrew paths. This confirms that copying the files unchanged into an app bundle would retain Homebrew-specific Mach-O metadata. The candidate bundle layout will require rewriting the dylib IDs and all corresponding dependent load commands to bundle-relative locations, then validating the result with `otool -L` and an actual launch.
+
+No `LC_RPATH` entry was observed in the filtered output. A run-path-based strategy is therefore not currently evidenced; prefer a clear loader-relative install-name strategy unless later inspection or a packaging tool demonstrates a better approach.
+
+The executable having no `LC_ID_DYLIB` is normal and does not indicate an error.
+
+### Next steps
+
+1. Inspect the exact current repository state and prepare a reproducible staging script for the ARM64 CLI and its two confirmed Homebrew dylibs.
+2. Stage the files into the app bundle and rewrite:
+   - CLI load commands for the bundled `libmediainfo` and `libzen`.
+   - `libmediainfo` load command for bundled `libzen`.
+   - Each dylib's `LC_ID_DYLIB` to a stable bundle-relative install name.
+3. Verify all resulting load commands and architectures with `otool -L`, `otool -D`, and `file`.
+4. Execute the bundled CLI from its final Resources location and test the app's adapter.
+5. Verify in an environment without Homebrew before claiming standalone operation.
+
+No application binary, source file, project configuration, or packaging workflow was changed in this entry.
