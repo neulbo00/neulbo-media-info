@@ -344,3 +344,61 @@ Use `runs-on: macos-15` for the ARM64 build and packaging workflow, while keepin
 Source: https://docs.github.com/en/actions/reference/runners/github-hosted-runners
 
 This is a runner-selection finding only. The workflow has not yet been changed.
+
+
+
+## 2026-11-28 - ARM64 MediaInfo staging and CI integration implemented
+
+### Added scripts
+
+- `Scripts/stage-mediainfo.sh`
+  - Requires an Apple Silicon host and an existing app bundle.
+  - Checks the installed Homebrew formula versions before copying.
+  - Copies the MediaInfo CLI into `Contents/Resources/mediainfo`.
+  - Copies `libmediainfo.0.dylib` and `libzen.0.dylib` into `Contents/Frameworks`.
+  - Rewrites the CLI and dylib load commands to loader-relative paths and assigns stable dylib IDs.
+  - Invokes the independent verification script after staging.
+- `Scripts/verify-bundled-mediainfo.sh`
+  - Checks that all three binaries are present and ARM64-only.
+  - Rejects non-system absolute dylib dependencies.
+  - Checks the expected relocated load commands and dylib IDs.
+  - Executes the bundled CLI and checks its reported MediaInfo version.
+
+### Version pins
+
+The staging script currently expects these Homebrew formula versions, matching the user's supplied environment and the current Homebrew formula listings:
+
+- `media-info 26.10`
+- `libmediainfo 26.10`
+- `libzen 0.4.41_1` (Homebrew formula revision; the dylib's Mach-O current version reported by the user is `0.4.41`).
+
+The CLI runtime is checked for MediaInfoLib version `26.10`. A future formula update will intentionally fail staging until the pins and dependency inspection are reviewed.
+
+### CI workflow updated
+
+- Runner changed to `macos-15`, the GitHub-hosted Apple Silicon ARM64 runner label.
+- CI now installs XcodeGen and the Homebrew `media-info` formula.
+- The Xcode build is explicitly constrained to `arm64`.
+- After the build, CI stages the runtime into the generated app bundle and runs the standalone dependency verification.
+
+### Validation performed in this change
+
+- Both shell scripts passed local `bash -n` syntax checks in the development container.
+- Repository contents were re-fetched after writing and reviewed.
+- The actual macOS build, Mach-O rewriting, CLI launch, and GitHub Actions run have **not yet been executed or verified** in this change. Those require the Apple Silicon macOS runner (or the user's Mac).
+
+### Remaining work
+
+1. Confirm the GitHub Actions run succeeds and inspect its logs.
+2. If CI fails, adjust the script based on the actual runner's Homebrew paths and Mach-O output; do not weaken the dependency checks without evidence.
+3. Verify the resulting app on a separate Mac or macOS environment without Homebrew.
+4. Complete third-party license/notice packaging before public distribution.
+5. Design and agree on the UI separately; no visual design decision has been made.
+
+Sources checked:
+- GitHub-hosted runner labels and architecture: https://docs.github.com/en/actions/reference/runners/github-hosted-runners
+- Homebrew MediaInfo formula: https://formulae.brew.sh/formula/media-info
+- Homebrew MediaInfoLib formula: https://formulae.brew.sh/formula/libmediainfo
+- Homebrew ZenLib formula: https://formulae.brew.sh/formula/libzen
+
+This entry records code and workflow changes; it does not claim that a standalone app has already been built or run successfully.
