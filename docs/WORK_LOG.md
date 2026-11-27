@@ -123,3 +123,37 @@ The two Homebrew dylibs are strong candidates for app-bundle inclusion. System l
 6. Keep signing/notarization as a separate release validation stage.
 
 No app source or packaging configuration was modified in this entry.
+
+
+## 2026-11-28 - App adapter and build configuration review
+
+### Repository files inspected
+
+- `Sources/NeulboMediaInfo/MediaInfoCLIInspector.swift`
+- `project.yml`
+- `.github/workflows/macos-build.yml`
+- `THIRD_PARTY_NOTICES.md`
+
+### Findings
+
+1. The Swift adapter already checks `Bundle.main.resourceURL/mediainfo` first, then local Homebrew / local executable paths. Therefore the intended bundled executable location is currently the app's top-level `Contents/Resources/mediainfo`.
+2. The XcodeGen `project.yml` currently declares only the Swift source directory. It has no resource declaration or copy phase for the MediaInfo executable or dylibs.
+3. The GitHub Actions workflow currently installs XcodeGen only, generates the project, and builds the app. It does not install MediaInfo, stage runtime dependencies, package a distributable app, or test a clean Homebrew-free runtime.
+4. The current app adapter does not explicitly set a process environment for dynamic library lookup. A bundled CLI must have valid Mach-O install names / run paths; merely copying dylibs into `Contents/Frameworks` will not resolve absolute Homebrew load commands.
+5. `THIRD_PARTY_NOTICES.md` still describes MediaInfoLib as planned and not bundled/linked. This must be revised once the actual pinned binaries and license notices are selected.
+
+### Packaging implications
+
+A compatible implementation should preserve the adapter's existing Resources lookup or deliberately update it together with project configuration. A likely bundle layout is:
+
+- `Contents/Resources/mediainfo`
+- `Contents/Frameworks/libmediainfo.0.dylib`
+- `Contents/Frameworks/libzen.0.dylib`
+
+The executable and both dylibs need corrected load commands. For example, the executable may need a loader-relative reference to `../Frameworks/libmediainfo.0.dylib`; libmediainfo may need a loader-relative reference to `libzen.0.dylib`. Exact commands depend on the executable's actual `otool -L` and `otool -l` output and must be verified after staging. Do not change install names speculatively.
+
+### Remaining blocker
+
+The user's output for `otool -L /opt/homebrew/bin/mediainfo` has not yet been provided. This is needed to confirm the CLI's own direct dylib dependencies before finalizing the staging and rewrite script.
+
+No application source, project configuration, or workflow file was changed in this entry.
