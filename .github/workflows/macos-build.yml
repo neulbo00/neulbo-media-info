@@ -13,15 +13,44 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-14
+    # macos-15 is GitHub-hosted Apple Silicon (M1 / arm64).
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Install XcodeGen
-        run: brew install xcodegen
+
+      - name: Assert Apple Silicon runner
+        run: |
+          test "$(uname -m)" = "arm64"
+          uname -a
+
+      - name: Install build tools and MediaInfo runtime
+        run: |
+          brew install xcodegen media-info
+          brew list --versions xcodegen media-info libmediainfo libzen
+
       - name: Generate Xcode project
         run: xcodegen generate
+
       - name: Show build environment
         run: xcodebuild -version
-      - name: Build
-        run: xcodebuild -project neulbo-media-info.xcodeproj -scheme NeulboMediaInfo -configuration Debug -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build
+
+      - name: Build ARM64 app
+        run: |
+          xcodebuild \
+            -project neulbo-media-info.xcodeproj \
+            -scheme NeulboMediaInfo \
+            -configuration Debug \
+            -destination 'platform=macOS' \
+            -derivedDataPath build/DerivedData \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=YES \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Stage and verify standalone MediaInfo runtime
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Debug/neulbo MEDIA INFO.app"
+          test -d "$APP_PATH"
+          bash Scripts/stage-mediainfo.sh "$APP_PATH"
+          bash Scripts/verify-bundled-mediainfo.sh "$APP_PATH"
