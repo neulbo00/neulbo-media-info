@@ -1,0 +1,19 @@
+name: macOS Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Build
+        run: xcodebuild -project neulbo-media-info.xcodeproj -scheme NeulboMediaInfo -configuration Debug -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build
