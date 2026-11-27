@@ -1,0 +1,24 @@
+name: neulbo-media-info
+options:
+  bundleIdPrefix: com.neulbo
+  deploymentTarget:
+    macOS: "14.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    ENABLE_HARDENED_RUNTIME: YES
+targets:
+  NeulboMediaInfo:
+    type: application
+    platform: macOS
+    sources:
+      - Sources/NeulboMediaInfo
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.neulbo.media-info
+        PRODUCT_NAME: neulbo MEDIA INFO
+        INFOPLIST_KEY_CFBundleDisplayName: neulbo MEDIA INFO
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.video
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Automatic
