@@ -278,3 +278,53 @@ The executable having no `LC_ID_DYLIB` is normal and does not indicate an error.
 5. Verify in an environment without Homebrew before claiming standalone operation.
 
 No application binary, source file, project configuration, or packaging workflow was changed in this entry.
+
+
+
+## 2026-11-28 - Mach-O results and current packaging source review
+
+### Current repository files re-checked
+
+- `Sources/NeulboMediaInfo/MediaInfoCLIInspector.swift`
+- `project.yml`
+- `.github/workflows/macos-build.yml`
+- `THIRD_PARTY_NOTICES.md`
+
+### Confirmed implementation details
+
+1. The adapter checks `Bundle.main.resourceURL/mediainfo` before local development paths. The executable should therefore remain at `Contents/Resources/mediainfo` for the first packaging implementation.
+2. The adapter launches the CLI using Foundation `Process` and does not set a custom environment. The runtime must resolve all non-system dylibs through Mach-O load commands without relying on inherited shell variables such as `DYLD_LIBRARY_PATH`.
+3. `project.yml` still has no resource declarations or dependency-staging build phase.
+4. The current macOS workflow only generates and builds the app; it does not stage MediaInfo, package a DMG, or run a bundled CLI smoke test.
+5. `THIRD_PARTY_NOTICES.md` still marks MediaInfoLib as planned. The binary version and exact notices must be pinned and checked before public distribution.
+
+### Updated Mach-O inspection status
+
+The user-provided `otool -D` / filtered `otool -l` results confirm:
+
+- The CLI executable has no dylib install ID, as expected.
+- `libmediainfo.0.dylib` has the absolute Homebrew install ID `/opt/homebrew/opt/libmediainfo/lib/libmediainfo.0.dylib`.
+- `libzen.0.dylib` has the absolute Homebrew install ID `/opt/homebrew/opt/libzen/lib/libzen.0.dylib`.
+- No `LC_RPATH` entries appeared in the supplied filtered output for these three files.
+
+This supersedes the earlier note that the CLI's `otool -L` output and install-name inspection were still outstanding. The direct dependency graph and dylib IDs are now known. Runtime closure and actual relocation behavior remain unverified.
+
+### Implementation direction
+
+For the agreed layout:
+
+- `Contents/Resources/mediainfo`
+- `Contents/Frameworks/libmediainfo.0.dylib`
+- `Contents/Frameworks/libzen.0.dylib`
+
+the packaging script should copy the pinned ARM64 binaries, rewrite the CLI's Homebrew load commands to a loader-relative Frameworks path, rewrite libmediainfo's libzen dependency to a loader-relative sibling path, and assign stable non-Homebrew dylib IDs. It must then inspect all load commands and run the bundled CLI. Exact `install_name_tool` commands should be encoded in a repeatable script and tested, not applied manually as an undocumented one-off.
+
+### Next work
+
+1. Confirm the GitHub Actions runner architecture and choose an ARM64 runner/build environment.
+2. Add a pinned, reproducible MediaInfo staging script and wire it into XcodeGen / CI.
+3. Add a smoke test that invokes the staged executable using only the app-bundle paths.
+4. Update third-party notices for the exact shipped binary versions and licenses.
+5. Build and test the app and verify it without Homebrew before creating a release artifact.
+
+No application source, project configuration, binary, or CI workflow was modified in this review entry.
