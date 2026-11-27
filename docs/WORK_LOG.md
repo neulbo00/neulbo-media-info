@@ -328,3 +328,19 @@ the packaging script should copy the pinned ARM64 binaries, rewrite the CLI's Ho
 5. Build and test the app and verify it without Homebrew before creating a release artifact.
 
 No application source, project configuration, binary, or CI workflow was modified in this review entry.
+
+
+
+## 2026-11-28 - GitHub Actions ARM64 runner selection
+
+### Current runner documentation checked
+
+GitHub's current hosted-runner reference lists `macos-15` as an ARM64 Apple M1 standard runner label. The repository's existing workflow uses `macos-14`, which is not listed among the current standard labels in that reference.
+
+### Decision for the upcoming CI update
+
+Use `runs-on: macos-15` for the ARM64 build and packaging workflow, while keeping the app's minimum deployment target at macOS 14.0. Add an explicit architecture assertion (for example, `uname -m` and `file` / `lipo -archs` checks) so the build fails if the runner or staged MediaInfo artifacts are not ARM64.
+
+Source: https://docs.github.com/en/actions/reference/runners/github-hosted-runners
+
+This is a runner-selection finding only. The workflow has not yet been changed.
