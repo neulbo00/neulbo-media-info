@@ -9,7 +9,7 @@ struct ContentView: View {
     @State private var isInspecting = false
     @State private var isDropTargeted = false
 
-    private let inspector = AVFoundationInspector()
+    private let inspector = PreferredMediaInspector()
 
     var body: some View {
         HStack(spacing: 0) {
