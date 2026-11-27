@@ -8,13 +8,25 @@ protocol MediaInspecting {
 enum InspectorError: LocalizedError {
     case unsupportedByStarter(String)
     case cannotReadFile
+    case engineUnavailable
+    case engineLaunchFailed(String)
+    case engineFailed(Int32)
+    case invalidEngineOutput
 
     var errorDescription: String? {
         switch self {
         case .unsupportedByStarter(let ext):
-            return "The starter engine does not yet fully inspect .\(ext) files. MediaInfoLib integration is required for the planned full format coverage."
+            return "The fallback engine does not inspect .\(ext) files. Install or bundle MediaInfo to enable full format coverage."
         case .cannotReadFile:
             return "The selected file could not be read."
+        case .engineUnavailable:
+            return "MediaInfo is not installed or bundled with this app."
+        case .engineLaunchFailed(let reason):
+            return "MediaInfo could not be launched: \(reason)"
+        case .engineFailed(let status):
+            return "MediaInfo analysis failed (exit code \(status))."
+        case .invalidEngineOutput:
+            return "MediaInfo returned an unreadable JSON report."
         }
     }
 }
