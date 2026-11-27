@@ -25,6 +25,15 @@ struct AVFoundationInspector: MediaInspecting {
         let tracks = (try? await asset.load(.tracks)) ?? []
 
         var streams: [MediaStream] = []
+        var videoTrackCount = 0
+        var audioTrackCount = 0
+        for track in tracks {
+            if let mediaType = try? await track.load(.mediaType) {
+                if mediaType == .video { videoTrackCount += 1 }
+                if mediaType == .audio { audioTrackCount += 1 }
+            }
+        }
+
         var generalFields = [
             MediaField(name: "Format", value: formatName(for: ext)),
             MediaField(name: "File name", value: url.lastPathComponent),
@@ -68,11 +77,11 @@ struct AVFoundationInspector: MediaInspecting {
                 if let rate = try? await track.load(.nominalFrameRate), rate > 0 {
                     fields.append(MediaField(name: "Nominal frame rate", value: String(format: "%.3f fps", rate)))
                 }
-                if let trackDuration = try? await track.load(.timeRange).duration,
-                   trackDuration.isNumeric {
+                if let timeRange = try? await track.load(.timeRange),
+                   timeRange.duration.isNumeric {
                     fields.append(MediaField(
                         name: "Track duration",
-                        value: Self.formatDuration(CMTimeGetSeconds(trackDuration))
+                        value: Self.formatDuration(CMTimeGetSeconds(timeRange.duration))
                     ))
                 }
                 streams.append(MediaStream(kind: .video, title: "Video #\(index + 1)", fields: fields))
