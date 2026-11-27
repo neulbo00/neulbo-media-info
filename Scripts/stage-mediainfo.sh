@@ -4,7 +4,7 @@ set -euo pipefail
 APP_BUNDLE="${1:?Usage: stage-mediainfo.sh /path/to/Application.app}"
 EXPECTED_MEDIAINFO_VERSION="26.10"
 EXPECTED_LIBMEDIAINFO_VERSION="26.10"
-EXPECTED_LIBZEN_VERSION="0.4.41"
+EXPECTED_LIBZEN_VERSION="0.4.41_1"
 
 if [[ "$(uname -m)" != "arm64" ]]; then
   echo "error: MediaInfo staging must run on Apple Silicon (arm64); found $(uname -m)." >&2
