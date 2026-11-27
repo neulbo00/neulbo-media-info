@@ -2,7 +2,7 @@
 
 Project: neulbo MEDIA INFO  
 Repository: https://github.com/neulbo00/neulbo-media-info  
-Target: macOS 14+, Apple Silicon primary  
+Target: macOS 14+, Apple Silicon (arm64) only for initial release  
 Last updated: 2026-11-28 (JST)
 
 ## 2026-11-28 - MediaInfo CLI dependency and distribution review
@@ -18,7 +18,7 @@ Ship a macOS app that can use the full MediaInfo engine on another supported Mac
 - The README documents a SwiftUI macOS shell, a MediaInfo CLI JSON adapter, and an AVFoundation fallback.
 - The adapter looks for a bundled executable in app Resources, then local paths `/opt/homebrew/bin/mediainfo` and `/usr/local/bin/mediainfo`.
 - The repository README explicitly states that the CLI executable is not yet bundled and a local MediaInfo installation is currently required for the full engine during development.
-- Minimum deployment target is macOS 14.0; Apple Silicon is the primary target.
+- Minimum deployment target is macOS 14.0; Apple Silicon is the initial release target.
 
 ### Local environment evidence supplied by the user
 
@@ -205,3 +205,42 @@ This confirms the direct load-command picture, but it does not by itself prove t
 5. Validate code signing separately after the runtime layout is stable.
 
 No application source, project configuration, or workflow file was changed in this entry; this entry records the newly received dependency evidence only.
+
+
+## 2026-11-28 - Initial distribution scope agreed
+
+### User-approved product and release direction
+
+The user approved the following initial distribution scope for `neulbo MEDIA INFO`:
+
+- **Distribution channel:** GitHub Releases, with a downloadable DMG.
+- **Supported architecture:** Apple Silicon only (`arm64`) for the initial release. Intel support is out of scope for now.
+- **Minimum OS:** macOS 14.0 or later.
+- **Runtime model:** A standalone app that does not require end users to install Homebrew or MediaInfo separately.
+- **MediaInfo runtime:** Bundle the MediaInfo CLI and its required non-system dynamic libraries inside the app. The currently observed candidate layout is:
+  - `Contents/Resources/mediainfo`
+  - `Contents/Frameworks/libmediainfo.0.dylib`
+  - `Contents/Frameworks/libzen.0.dylib`
+  This layout remains subject to load-command inspection and clean-environment runtime verification.
+- **Updates:** Manual updates through GitHub Releases for the initial release. An in-app update framework such as Sparkle may be considered later, but is not part of the initial scope.
+- **Future architecture expansion:** Keep implementation choices as architecture-neutral as practical so a future Intel or Universal build can be considered without promising or implementing it now.
+
+### Release engineering implications
+
+- GitHub Releases is the chosen distribution channel; the release artifact is intended to be a DMG containing the standalone `.app`.
+- The build and packaging workflow must produce an ARM64 app and stage the required MediaInfo runtime dependencies reproducibly.
+- Code signing, hardened runtime, and Apple notarization remain release-readiness tasks to investigate and validate after the bundle layout works. They are not yet completed or assumed to be available.
+- The app's source code, XcodeGen configuration, CI workflow, and release packaging have not yet been changed to implement this decision.
+
+### Current status update
+
+- [x] Agree on initial distribution channel and artifact format (GitHub Releases / DMG).
+- [x] Agree on initial architecture and OS scope (Apple Silicon arm64 / macOS 14+).
+- [x] Agree on standalone runtime goal and bundled MediaInfo dependencies.
+- [x] Agree on manual GitHub Releases updates for the initial release.
+- [ ] Inspect Mach-O install IDs and `LC_RPATH` values.
+- [ ] Implement reproducible ARM64 runtime staging and packaging.
+- [ ] Verify the app on a Mac environment without Homebrew / MediaInfo.
+- [ ] Complete signing, hardened runtime, notarization, and release validation.
+
+This entry records a product/distribution decision only; it does not claim that the app bundle, DMG, signing, notarization, or release workflow has been implemented.
