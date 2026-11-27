@@ -103,4 +103,4 @@ install_name_tool -id "@rpath/libzen.0.dylib" "$LIBZEN_DEST"
 
 echo "Staged MediaInfo CLI and dylibs into:"
 echo "  $APP_BUNDLE"
-"$(dirname "$0")/verify-bundled-mediainfo.sh" "$APP_BUNDLE"
+bash "$(dirname "$0")/verify-bundled-mediainfo.sh" "$APP_BUNDLE"
