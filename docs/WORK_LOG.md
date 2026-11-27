@@ -73,3 +73,53 @@ The earlier conversation mentioned a GitHub Actions run marked `cancelled`. That
 - [ ] Verify signing, notarization, and release artifact.
 
 No application source code or packaging configuration was changed in this entry; this commit adds the investigation log only.
+
+
+## 2026-11-28 - Dependency inspection results received
+
+### User-provided terminal results
+
+The user supplied the requested dependency inspection output for MediaInfo 26.10:
+
+- `mediainfo`: Mach-O 64-bit executable, `arm64`.
+- `libmediainfo.0.dylib`: Mach-O 64-bit dynamically linked shared library, `arm64`, current version `0.26.10`.
+- `libzen.0.dylib`: Mach-O 64-bit dynamically linked shared library, `arm64`, current version `0.4.41`.
+- Installed formula versions: `libmediainfo 26.10`, `libzen 0.4.41_1`, `media-info 26.10`.
+
+### Dependency graph observed with otool
+
+`libmediainfo.0.dylib` directly loads:
+
+- `/opt/homebrew/opt/libzen/lib/libzen.0.dylib` (Homebrew dependency)
+- `/usr/lib/libcurl.4.dylib` (macOS system library)
+- `/usr/lib/libz.1.dylib` (macOS system library)
+- `/usr/lib/libc++.1.dylib` (macOS system library)
+- `/usr/lib/libSystem.B.dylib` (macOS system library)
+
+`libzen.0.dylib` directly loads:
+
+- `/usr/lib/libc++.1.dylib` (macOS system library)
+- `/usr/lib/libSystem.B.dylib` (macOS system library)
+
+The user's initial `file` command for `liblibzen.0.dylib` contained a filename typo and returned not found. The corrected command for `libzen.0.dylib` succeeded and confirmed ARM64.
+
+### Updated assessment
+
+The observed direct non-system dylib dependency chain is currently:
+
+`mediainfo` -> `libmediainfo.0.dylib` -> `libzen.0.dylib`
+
+The inspected `libmediainfo` and `libzen` dependencies do not show further Homebrew dylib dependencies in their reported load commands. This is a direct-load-command inspection, not yet a complete runtime closure proof. The CLI executable's own complete `otool -L` output is still required to confirm its direct dependencies.
+
+The two Homebrew dylibs are strong candidates for app-bundle inclusion. System libraries under `/usr/lib` should remain system-provided and should not be copied into the app.
+
+### Next validation steps
+
+1. Run `otool -L /opt/homebrew/bin/mediainfo` to confirm the CLI's direct dependencies.
+2. Inspect the repository's Swift CLI adapter, project-generation configuration, and resource-copy build phases.
+3. Confirm whether the adapter launches the executable by a bundle-relative path and whether it uses a process environment compatible with relocated dylibs.
+4. Prototype bundling and rewrite install names / loader paths (for example, `@executable_path/../Frameworks` or a suitable `@rpath`) only after the actual bundle layout is confirmed.
+5. Verify `codesign --verify --deep --strict` and run the bundled CLI on a clean macOS account or machine without Homebrew.
+6. Keep signing/notarization as a separate release validation stage.
+
+No app source or packaging configuration was modified in this entry.
