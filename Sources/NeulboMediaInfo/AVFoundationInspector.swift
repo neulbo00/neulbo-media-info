@@ -28,14 +28,15 @@ struct AVFoundationInspector: MediaInspecting {
         var videoTrackCount = 0
         var audioTrackCount = 0
         for track in tracks {
-            if let mediaType = try? await track.load(.mediaType) {
+            let mediaType = track.mediaType
+            if mediaType == .video || mediaType == .audio {
                 if mediaType == .video { videoTrackCount += 1 }
                 if mediaType == .audio { audioTrackCount += 1 }
             }
         }
 
         var generalFields = [
-            MediaField(name: "Format", value: formatName(for: ext)),
+            MediaField(name: "Format", value: Self.formatName(for: ext)),
             MediaField(name: "File name", value: url.lastPathComponent),
             MediaField(name: "File path", value: url.path),
             MediaField(name: "File size", value: Self.formatBytes(Int64(values.fileSize ?? 0)))
@@ -52,7 +53,7 @@ struct AVFoundationInspector: MediaInspecting {
         streams.append(MediaStream(kind: .general, title: "General", fields: generalFields))
 
         for (index, track) in tracks.enumerated() {
-            let mediaType = try? await track.load(.mediaType)
+            let mediaType = track.mediaType
             let descriptions = (try? await track.load(.formatDescriptions)) ?? []
 
             if mediaType == .video {
