@@ -9,12 +9,34 @@ This repository is the initial application foundation, not a finished MediaInfo 
 - Native SwiftUI macOS shell
 - Multi-file selection and drag & drop
 - Inspector-engine abstraction
-- AVFoundation starter inspector for formats supported by macOS
-- Explicit unsupported-format state for MXF/MTS/M2TS and codecs not exposed by AVFoundation
+- AVFoundation fallback inspector for formats exposed by macOS
+- File path, size, duration and video/audio track counts
+- Basic video dimensions, nominal frame rate and codec FourCC
+- Basic audio sample rate, channel count, bit depth and codec FourCC
+- Security-scoped file access during inspection
+- Explicit incomplete-analysis warnings
 
-## Planned analysis engine
+The fallback engine does not provide a full technical report. In particular, MXF/MTS/M2TS, timecode tracks, field order, pixel aspect ratio, complete color metadata, and detailed codec/profile data remain unimplemented.
 
-The production engine will use MediaInfoLib for container and stream metadata, with a separately packaged FFmpeg/FFprobe-based optional QC layer. The engine integration is intentionally isolated behind `MediaInspecting` so licensing, packaging, and update strategy can be verified before distribution.
+## Target metadata report
+
+The intended report is organized into:
+
+- **General:** container, file size, duration, stream counts
+- **Video:** codec/profile, dimensions, frame rate, field order, pixel aspect ratio, color primaries/transfer/matrix, bit depth, chroma subsampling, frame count and time base
+- **Audio:** codec, sample rate, channel layout, bit depth, bitrate and duration
+- **Other streams:** timecode, captions, data and menu tracks where present
+- **Raw metadata:** full engine report, preserving fields that do not yet have a dedicated UI field
+
+Project-only settings (for example, an NLE project's working audio format or input LUT) must be shown separately and only when the project file or application integration actually provides them. They must not be inferred from the media file.
+
+## Analysis engine plan
+
+MediaInfoLib is the planned primary metadata engine. It is not yet linked or bundled. The current implementation remains an AVFoundation fallback behind the `MediaInspecting` abstraction.
+
+A separate FFmpeg/FFprobe-based QC layer may be added for signal-level checks. Container/stream metadata and actual media QC results will remain distinct.
+
+See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the current licensing review note. The exact MediaInfoLib release must be pinned and its complete dependency notices verified before distribution.
 
 ## Build
 
@@ -39,4 +61,4 @@ Before public release:
 
 MOV, MP4, MXF, MTS, M2TS, WAV, MP3, Apple ProRes, Avid DNxHD and DNxHR.
 
-The target list is not a claim that every format is fully parsed by this starter. Full coverage depends on the MediaInfoLib integration and test corpus.
+The target list is not a claim that every format is fully parsed by this starter. Full coverage depends on MediaInfoLib integration and a representative test corpus.
