@@ -47,8 +47,8 @@ struct AVFoundationInspector: MediaInspecting {
                 value: Self.formatDuration(CMTimeGetSeconds(duration))
             ))
         }
-        generalFields.append(MediaField(name: "Video tracks", value: "\(tracks.filter { (try? $0.load(.mediaType)) == .video }.count)"))
-        generalFields.append(MediaField(name: "Audio tracks", value: "\(tracks.filter { (try? $0.load(.mediaType)) == .audio }.count)"))
+        generalFields.append(MediaField(name: "Video tracks", value: "\(videoTrackCount)"))
+        generalFields.append(MediaField(name: "Audio tracks", value: "\(audioTrackCount)"))
         streams.append(MediaStream(kind: .general, title: "General", fields: generalFields))
 
         for (index, track) in tracks.enumerated() {
