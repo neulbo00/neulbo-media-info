@@ -736,3 +736,95 @@ This confirms toolchain setup only. It does not yet confirm that the local repos
 - [ ] Verify the rebuilt app and bundled MediaInfo CLI on the user's Mac.
 
 No repository source code, XcodeGen configuration, build workflow, or app binary was changed as part of this environment-setup entry.
+
+
+## 2026-11-29 - Local app comparison and decision to continue in Xcode
+
+### User clarification and development decision
+
+The user clarified that `neulbo MEDIA INFO 3.app` is the newest of the three downloaded app bundles, but it does not run. The decision is to stop treating the downloaded `.app` as the working development base and continue development through the repository's Xcode-based native macOS project.
+
+Important distinction:
+
+- `3.app` is the newest local packaged artifact by its displayed modification time.
+- It is **not** a confirmed working build and must not be treated as the development baseline.
+- The repository is the source-of-truth for application development. Its current project setup is SwiftUI/macOS with XcodeGen configuration in `project.yml`; XcodeGen generates the `.xcodeproj` used by Xcode.
+- Do not overwrite or delete any of the three downloaded app bundles during investigation.
+
+### Local terminal checks completed in this conversation
+
+The user first reported that a prior `find` command appeared to do nothing. A basic terminal test then succeeded:
+
+```text
+echo "TERMINAL_OK"
+TERMINAL_OK
+```
+
+The following commands were subsequently run successfully:
+
+- `pwd` -> `/Users/neulbo`
+- `ls -ld ~/Downloads` -> Downloads directory metadata returned successfully.
+- `find ~/Downloads -maxdepth 1 -name "*.app" -print` -> found all three app bundles.
+
+This establishes that the shell and these basic filesystem commands are responsive. It does not establish that every terminal command or macOS privacy permission is working.
+
+### Downloaded app bundle comparison
+
+The user ran a read-only inspection of each app bundle's main executable and bundled MediaInfo CLI.
+
+| App bundle | Displayed modification time | Main app executable size | Bundled MediaInfo CLI size |
+|---|---:|---:|---:|
+| `neulbo MEDIA INFO.app` | 2026-11-28 09:30 | 555,520 bytes | 106,752 bytes |
+| `neulbo MEDIA INFO 2.app` | 2026-11-28 09:30-09:31 | 555,520 bytes | 106,752 bytes |
+| `neulbo MEDIA INFO 3.app` | 2026-11-28 23:58 | 555,520 bytes | 124,752 bytes |
+
+All three app bundles contain a main executable named `neulbo MEDIA INFO` at `Contents/MacOS/` and a CLI at `Contents/Resources/mediainfo`. The latest bundle's CLI has a different file size. File size alone does not prove correctness or explain the launch failure.
+
+### Current diagnostic interpretation
+
+- The terminal itself is responsive for the commands tested.
+- The three app bundles are present in Downloads.
+- The latest `3.app` still fails to run, per the user's clarification.
+- Previous work-log evidence already identified invalid outer app-bundle signing on the downloaded artifact. The current conversation did not run a new signature check, so no new signature result is claimed.
+- The follow-up `xattr -l` and `file` comparison command was proposed but its output has **not** been received. Quarantine attributes and architecture differences between these three local bundles remain unverified in this conversation.
+
+### Repository/project facts re-confirmed
+
+The current repository README and `project.yml` describe:
+
+- Native SwiftUI macOS application target: `NeulboMediaInfo`.
+- Product name: `neulbo MEDIA INFO`.
+- Bundle identifier: `com.neulbo.media-info`.
+- Minimum deployment target: macOS 14.0.
+- Swift language version setting: 5.10.
+- Source directory: `Sources/NeulboMediaInfo`.
+- XcodeGen project specification: root `project.yml`.
+- XcodeGen generates the Xcode project; the app should then be opened/built in Xcode or with `xcodebuild`.
+
+The local machine's Xcode 27.2 and XcodeGen 2.49.0 setup was recorded in the preceding entry. The local repository clone path, local Git working-tree status, project generation result, and local Xcode build result are still unknown.
+
+### Next session: resume from the repository, not from the downloaded app
+
+1. Locate the existing local clone of `neulbo-media-info`; do not create a second clone until the existing location is checked.
+2. Inspect `git status --short --branch`, current branch, and latest commit before pulling or modifying anything. Preserve uncommitted work.
+3. Compare the local checkout with GitHub `main` and review any divergence before syncing.
+4. Inspect `project.yml`, `Sources/NeulboMediaInfo`, and `Scripts/` as the source of truth.
+5. Generate the Xcode project with the installed XcodeGen only after confirming the repository directory and clean/preserved working state.
+6. Build the `NeulboMediaInfo` scheme in Xcode and capture the actual build result.
+7. Separately diagnose the downloaded artifact's signature/runtime issue; do not assume a successful CI build means the downloaded GUI app launches on this Mac.
+8. Keep the user informed and append verified milestones to this work log as the work proceeds.
+
+### Status at end of this conversation
+
+- [x] Confirm terminal responsiveness with `echo`, `pwd`, `ls`, and `find`.
+- [x] Locate three downloaded app bundles.
+- [x] Confirm `3.app` is the newest local artifact by displayed modification time.
+- [x] Record the user's clarification that `3.app` does not run and is not the working development baseline.
+- [x] Re-confirm repository XcodeGen/SwiftUI project configuration and target metadata.
+- [ ] Inspect local repository clone and Git working-tree state.
+- [ ] Generate/open the Xcode project locally.
+- [ ] Complete a local Xcode ARM64 build.
+- [ ] Verify GUI launch and MediaInfo CLI behavior on the user's Mac.
+- [ ] Resolve signing/runtime issue and re-test a newly built artifact.
+
+No source code, project configuration, app bundle, or local macOS security setting was modified during this conversation. This work-log entry records investigation results and the agreed next-session plan only.
