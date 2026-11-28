@@ -35,7 +35,7 @@ Project-only settings (for example, an NLE project's working audio format or inp
 
 ## Analysis engine
 
-MediaInfoLib is accessed through the official MediaInfo CLI JSON interface. The Swift adapter is implemented behind the `MediaInspecting` abstraction, with AVFoundation as a fallback when the CLI is unavailable. The CI packaging step currently bundles MediaInfo CLI 26.10, libmediainfo 26.10, and libzen 0.4.41_1 for ARM64. The CI verifies the bundled CLI with `DYLD_LIBRARY_PATH` unset; a separate Homebrew-free Mac test is still required.
+MediaInfoLib is accessed through the official MediaInfo CLI JSON interface. The Swift adapter is implemented behind the `MediaInspecting` abstraction, with AVFoundation as a fallback when the CLI is unavailable. The CI packaging step currently bundles MediaInfo CLI 26.10, libmediainfo 26.10, and libzen 0.4.41_1 for ARM64. The CI verifies the bundled CLI with `DYLD_LIBRARY_PATH` unset and now exercises a generated PCM WAV file to check parsed audio metadata. A separate Homebrew-free Mac test is still required.
 
 A separate FFmpeg/FFprobe-based QC layer may be added for signal-level checks. Container/stream metadata and actual media QC results will remain distinct.
 
