@@ -19,7 +19,7 @@ final class MediaInfoAppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Register this object as the provider for the NSServices entry in Info.plist.
-        NSApp.setServicesProvider(self)
+        NSApp.servicesProvider = self
     }
 
     func application(_ application: NSApplication, openFiles filenames: [String]) {
