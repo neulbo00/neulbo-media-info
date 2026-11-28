@@ -46,13 +46,16 @@ struct MediaInfoCLIInspector: MediaInspecting {
         }
 
         let fileSize = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init)
+        let prettyJSON = try? JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys])
+        let rawMetadata = prettyJSON.flatMap { String(data: $0, encoding: .utf8) }
         return MediaInspection(
             url: url,
             fileSize: fileSize,
             streams: streams,
             engineName: engineName,
             warnings: [],
-            isComplete: true
+            isComplete: true,
+            rawMetadata: rawMetadata
         )
     }
 
