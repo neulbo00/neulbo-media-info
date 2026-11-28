@@ -136,6 +136,22 @@ struct ContentView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
                         }
+                        if let rawMetadata = inspection.rawMetadata {
+                            DisclosureGroup("RAW MEDIAINFO JSON") {
+                                ScrollView([.horizontal, .vertical]) {
+                                    Text(rawMetadata)
+                                        .font(.system(size: 11, design: .monospaced))
+                                        .textSelection(.enabled)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .padding(12)
+                                }
+                                .frame(maxHeight: 320)
+                            }
+                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                            .tracking(1)
+                            .padding(14)
+                            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 9))
+                        }
                     }
                 }
             } else {
