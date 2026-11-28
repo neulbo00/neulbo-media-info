@@ -968,3 +968,137 @@ This was a source/configuration review only.
 - [ ] Address remaining public-distribution signing and notarization requirements.
 
 This entry records remote GitHub evidence only. No application source, build script, project configuration, or local Mac file was changed in this step.
+
+## 2026-11-29 - Product direction consolidated: Finder-first media information
+
+### Purpose of this entry
+
+This entry consolidates the product goal and the verified project state so that future sessions use one consistent source of truth. It supersedes any earlier assumption that the primary product experience is to launch the main app and then import files. Historical investigation notes remain valid as records of what was known at the time; this section defines the current product direction.
+
+### Product goal (current source of truth)
+
+Build **neulbo MEDIA INFO for macOS** so that a user can inspect media files directly from Finder, in the manner of the familiar MediaInfo desktop workflow.
+
+The intended user experience is:
+
+1. The user selects one or more media files in Finder.
+2. The user opens the Finder contextual menu.
+3. A neulbo MEDIA INFO action is available from that context-menu flow.
+4. Choosing the action opens a focused media-information window for the selected file(s).
+5. The user does not have to launch the main application first, open an import dialog, or manually drag files into an already-running app.
+
+The application may launch a helper, extension, or background process internally when macOS invokes the action. “The app does not need to be launched first” describes the user experience; it does not mean no application code runs.
+
+A direct, first-level Finder contextual-menu item is the desired interaction. A Quick Action shown under Finder's Quick Actions submenu may be a viable first implementation, but it is not automatically equivalent to a direct contextual-menu item. The exact macOS integration mechanism is **not yet decided or implemented**. Before choosing it, compare the supported Finder integration approaches and their limitations (including any folder/extension scope restrictions). Do not promise a system-wide direct menu item until a working prototype proves it.
+
+### Product requirements
+
+- **Primary entry point:** Finder contextual menu, not the app's file-import screen.
+- **Launch behavior:** no manual app launch required before invoking the Finder action.
+- **Result:** a dedicated information window appears for the selected media.
+- **Selection:** support one file first; design for multiple selected files.
+- **Analysis engine:** official MediaInfo CLI / MediaInfoLib JSON output, using a bundled runtime in the distributed app. End users must not need Homebrew or a separate MediaInfo installation.
+- **Metadata presentation:** clear General, Video, Audio, and Other stream sections, with access to the raw MediaInfo report. Do not invent metadata that the source file or engine does not provide.
+- **Fallback:** AVFoundation may provide limited information when appropriate, but incomplete analysis must be identified clearly. It must not be presented as equivalent to a complete MediaInfo report.
+- **Initial platform scope:** macOS 14+, Apple Silicon arm64. Intel/Universal support is not part of the initial commitment.
+- **Distribution direction:** GitHub Releases with a DMG remains the previously agreed target. Public distribution requires Developer ID signing, hardened runtime as appropriate, notarization, and stapling. An ad-hoc signature is engineering validation only.
+- **Offline behavior:** local file inspection should not require an online service.
+
+### Existing implementation that can be reused
+
+The repository already contains a native SwiftUI macOS application foundation and a metadata-analysis layer:
+
+- Six Swift source files under `Sources/NeulboMediaInfo`.
+- A `MediaInspecting` abstraction.
+- A MediaInfo CLI adapter that prefers `Contents/Resources/mediainfo`, with local Homebrew paths intended for development.
+- An AVFoundation fallback for a limited set of formats.
+- A current SwiftUI screen supporting file import, multiple files, drag-and-drop, progress, stream/field display, warnings, and expandable raw JSON.
+- Packaging scripts under `Scripts/` to stage and verify the ARM64 MediaInfo CLI and its required dylibs.
+- A GitHub Actions workflow that builds the ARM64 app, stages the MediaInfo runtime, runs a synthetic WAV smoke test, verifies the app bundle, and uploads an engineering ZIP artifact.
+
+These components are reusable foundations, not proof that the Finder-first product is complete. The current app UI is centered on opening/importing files inside the app. Finder integration and the dedicated Finder-invoked information-window flow have not been implemented or verified.
+
+### Metadata and format scope
+
+The target formats remain MOV, MP4, MXF, MTS, M2TS, WAV, MP3, Apple ProRes, Avid DNxHD, and DNxHR. This is a product target list, not a claim that every format and every field is already implemented or tested.
+
+The intended report includes:
+- General: container, file size, duration, stream counts.
+- Video: codec/profile, dimensions, frame rate, field order, pixel aspect ratio, color primaries/transfer/matrix, bit depth, chroma subsampling, frame count, and time base.
+- Audio: codec, sample rate, channel layout, bit depth, bitrate, and duration.
+- Other: timecode, captions, data, and menu tracks where present.
+- Raw metadata: the complete MediaInfo engine report where available.
+
+Project-only settings (such as an NLE project's working audio format or input LUT) must remain separate and must only be shown when an actual project file or application integration supplies them.
+
+### Verified status as of this entry
+
+**Repository and source**
+- Canonical repository: https://github.com/neulbo00/neulbo-media-info
+- Local clone path reported by the user: `~/Developer/neulbo-media-info`.
+- Canonical ongoing log: `docs/WORK_LOG.md`.
+- The source/configuration review found the SwiftUI shell, MediaInfo adapter, AVFoundation fallback, and packaging scripts described above.
+- The current project configuration does not yet implement the Finder action or its launch-to-information-window lifecycle.
+
+**Build and CI**
+- GitHub Actions macOS Build run #59 was reported as completed/successful.
+- The run validates the ARM64 build, bundled MediaInfo staging/verification, synthetic WAV smoke test, app-bundle verification, and artifact upload as configured.
+- This CI result does not prove that the GUI launches successfully on the user's Mac, that Finder integration works, or that representative real-world video files produce correct complete reports.
+- The generated ZIP is an engineering-validation artifact, not a public release. Its ad-hoc signing is not Developer ID signing or notarization.
+- The user showed macOS Gatekeeper's “cannot verify this app is free of malware” warning for the downloaded “neulbo MEDIA INFO 4”. The exact local signing/quarantine diagnosis has not yet been established. Do not advise bypassing the warning as a substitute for fixing release signing.
+
+**Local development and Git**
+- Xcode 27.2 was reported as installed, but an earlier `xcodebuild -version` invocation failed because the active developer directory pointed to Command Line Tools rather than the full Xcode developer directory.
+- XcodeGen availability and the current local toolchain selection must be checked before relying on a local build.
+- The last reported local/remote Git state had diverged by one commit in each direction (local commit `85786ca`, remote commit `b9039c1`, with a common parent reported as `e7b0348`). This state must be rechecked on the Mac before pulling, pushing, merging, or rebasing. Do not force-push and do not overwrite either side's work.
+
+### Decisions and non-decisions
+
+**Decided**
+- Finder-first interaction is the primary product goal.
+- Users should not have to launch the main app before requesting media information.
+- Keep and reuse the existing MediaInfo engine, model, and useful UI work where suitable.
+- Maintain the existing ARM64/macOS 14+ initial platform target and GitHub Releases/DMG distribution direction.
+- Keep recording verified progress in this work log.
+
+**Not decided yet**
+- Whether the correct Finder integration is a Quick Action, Finder Sync extension, another supported Services/extension route, or a combination.
+- Whether macOS can provide the exact desired first-level context-menu placement for arbitrary files under the required distribution constraints.
+- The final information-window presentation and behavior for multiple selected files.
+- Whether the current main app remains the host for the information window or a helper/extension target is required.
+- Public signing/notarization implementation and release readiness.
+
+### Ordered next steps
+
+1. **Freeze this product brief as the shared baseline.** Do not switch back to an app-first/import-first product description unless the user explicitly changes the requirement.
+2. **Investigate Finder integration before further UI polishing.** Compare Apple's supported extension/service mechanisms, their menu placement, selection handling, lifecycle, sandbox/security implications, and distribution limitations. Cite current Apple documentation in the implementation decision.
+3. **Build a minimal Finder integration prototype.** It should receive a selected media URL from Finder and open a simple information window without the user manually launching the app. Verify the actual menu placement and invocation on the user's Mac.
+4. **Connect the prototype to the existing MediaInfo analysis layer.** Start with one representative MP4 or MOV, then verify a second format. Test multiple selection after the single-file flow works.
+5. **Improve the information window and metadata coverage** based on actual files and the user's workflow, preserving explicit incomplete-analysis warnings.
+6. **Resolve local Git divergence safely** after checking the current local working tree and exact commit graph. No force push.
+7. **Fix public distribution signing and notarization** only after the Finder invocation and bundled runtime work reliably. Then package a DMG and validate on the target macOS environment.
+
+### Session discipline
+
+- Treat this section as the current product baseline across new conversation windows.
+- At the start of a new work session, check this entry and the current repository state before proposing implementation steps.
+- Separate **implemented**, **CI-verified**, **locally verified**, and **planned** features. Never use “complete” when only static review or CI build has passed.
+- Do not ask the user to repeat requirements already written here.
+- Do not make speculative architecture changes or start a fresh Xcode project without first explaining why the existing code cannot be reused.
+- Record meaningful decisions, commands/results supplied by the user, test evidence, blockers, and the next single step in this same work log.
+- Do not claim a work-log update or GitHub commit succeeded unless GitHub confirms the resulting commit SHA.
+
+### Status checklist
+
+- [x] Consolidate the Finder-first product goal and user workflow.
+- [x] Record the current reusable app, analysis-engine, and packaging foundation.
+- [x] Separate CI validation from local GUI, real-media, Finder, and public-release validation.
+- [x] Record unresolved Finder integration choices instead of prematurely declaring Quick Action or Finder Sync as the final design.
+- [ ] Verify the supported Finder integration mechanism and menu placement on macOS.
+- [ ] Prototype Finder invocation and a dedicated information window.
+- [ ] Connect Finder invocation to the existing MediaInfo analysis layer.
+- [ ] Test real media files and multiple selection.
+- [ ] Reconcile local and remote Git history safely.
+- [ ] Complete Developer ID signing, notarization, stapling, and DMG release validation.
+
+This entry records the consolidated product direction and known evidence. It does not claim that Finder integration, the Finder-invoked information window, local real-media validation, or public release signing has been implemented.
