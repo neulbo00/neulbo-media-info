@@ -20,6 +20,15 @@ for file in "$CLI" "$LIBMEDIAINFO" "$LIBZEN"; do
   fi
 done
 
+# Validate every bundled Mach-O signature before attempting execution. This
+# catches signatures invalidated by post-copy install_name_tool edits.
+for file in "$CLI" "$LIBMEDIAINFO" "$LIBZEN"; do
+  if ! codesign --verify --strict --verbose=2 "$file"; then
+    echo "error: invalid code signature on bundled runtime file: $file" >&2
+    exit 1
+  fi
+done
+
 assert_load_commands_are_relocated() {
   local binary="$1"
   local dependency
