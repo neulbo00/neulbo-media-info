@@ -647,3 +647,19 @@ This matches the local signature-verification failure and AMFI launch rejection.
 - [ ] Complete Developer ID signing, hardened runtime, notarization, and DMG release validation.
 
 This entry records the source-script fix. It does not claim that the new CI run or local Mac retest has passed.
+
+## 2026-11-29 - Downloaded app bundle signature failure confirmed
+
+The user tested `~/Downloads/neulbo MEDIA INFO 3.app` and supplied these results:
+
+- ARM64 main executable; CodeDirectory flags `adhoc,linker-signed`.
+- `Signature=adhoc`, no TeamIdentifier.
+- `Info.plist=not bound`, `Sealed Resources=none`.
+- Both `codesign --verify --deep --strict` and `spctl --assess --type execute` fail with `code has no resources but signature indicates they must be present`.
+- Chrome quarantine attributes are present on the downloaded app and its contents.
+
+Assessment: the completed outer .app bundle has not received a valid bundle-level code signature. The main executable's linker-generated ad-hoc signature is not a substitute for signing the completed app bundle and sealing its resources. Chrome quarantine is expected download provenance metadata, not proof of damage by itself.
+
+The packaging sequence must finish all bundle modifications and nested-code signing first, then sign the outer .app last. Ad-hoc signing can be used for engineering verification but is not sufficient for a Gatekeeper-accepted GitHub Release. Public distribution requires Developer ID Application signing, hardened runtime, Apple notarization, and verification/stapling. Do not remove quarantine attributes as a workaround.
+
+Next: inspect the XcodeGen project and Actions workflow, add outer-bundle signing and strict verification after MediaInfo staging, and determine whether Developer ID/notarization credentials are available. No source or workflow change is made in this entry.
