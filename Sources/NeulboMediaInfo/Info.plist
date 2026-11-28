@@ -20,19 +20,24 @@
             <string>analyzeService</string>
             <key>NSPortName</key>
             <string>neulbo MEDIA INFO</string>
+            <key>NSRequiredContext</key>
+            <dict>
+                <key>NSTextContent</key>
+                <array>
+                    <string>FilePath</string>
+                </array>
+            </dict>
             <key>NSSendFileTypes</key>
             <array>
                 <string>public.movie</string>
                 <string>public.video</string>
                 <string>public.audio</string>
                 <string>public.image</string>
-                <string>public.data</string>
+                <string>public.subtitle</string>
             </array>
             <key>NSSendTypes</key>
             <array>
-                <string>NSFilenamesPboardType</string>
                 <string>NSStringPboardType</string>
-                <string>public.file-url</string>
             </array>
         </dict>
     </array>
