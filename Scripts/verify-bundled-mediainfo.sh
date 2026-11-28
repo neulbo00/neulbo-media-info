@@ -68,7 +68,7 @@ if [[ "$(otool -D "$LIBZEN" | tail -n 1 | xargs)" != "@rpath/libzen.0.dylib" ]];
   exit 1
 fi
 
-version_output="$("$CLI" --Version 2>&1)"
+version_output="$(env -u DYLD_LIBRARY_PATH "$CLI" --Version 2>&1)"
 if ! grep -Fq "v$EXPECTED_MEDIAINFO_VERSION" <<<"$version_output"; then
   echo "error: bundled CLI did not report MediaInfo $EXPECTED_MEDIAINFO_VERSION:" >&2
   printf '%s\n' "$version_output" >&2
