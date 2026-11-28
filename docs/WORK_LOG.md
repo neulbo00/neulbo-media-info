@@ -435,3 +435,34 @@ The run did not upload an artifact. The artifact listing for Run #28 was empty. 
 - Verify application signing, hardened runtime, notarization, and DMG creation before a public release.
 
 The CI artifact is an unsigned engineering build, not a public release candidate.
+
+
+## 2026-11-28 - Run #34 passed; metadata smoke test and UI race fix added
+
+### Verified Release build and artifact
+
+GitHub Actions Run #34 (`46086090993`) completed successfully on the Apple Silicon `macos-15` runner.
+
+- Release ARM64 build passed.
+- MediaInfo CLI and its two non-system dylib dependencies were staged into the app bundle.
+- Relocated Mach-O dependency checks passed.
+- Bundled MediaInfo CLI launched with `DYLD_LIBRARY_PATH` unset and reported MediaInfoLib 26.10.
+- App executable, Bundle ID (`com.neulbo.media-info`), and ARM64 architecture checks passed.
+- Third-party notices were copied into the app bundle.
+- ZIP artifact `neulbo-media-info-arm64` was uploaded successfully (3,390,044 bytes; artifact ID `15239406247`; expires 2026-12-12).
+
+Artifact checksum reported by GitHub:
+`sha256:b6e2dd216ebcbd7cf4f6a1976626bd1e593795ef02b9da960c1a00e2a8f01e2a`
+
+This is an unsigned engineering artifact. The artifact metadata and CI checks are verified; a separate Homebrew-free Mac installation and GUI launch have not yet been performed.
+
+### Additional engineering changes queued for CI validation
+
+- Added `Scripts/test-bundled-mediainfo.sh`. It generates a one-second stereo 48 kHz / 16-bit PCM WAV file, runs the bundled CLI with `DYLD_LIBRARY_PATH` unset, parses its JSON output, and asserts General and Audio tracks plus sampling rate, channel count, and bit depth.
+- Added the synthetic WAV smoke test to the macOS workflow before ZIP creation.
+- Fixed a SwiftUI selection race: when users select another file before the previous inspection finishes, the earlier result can no longer overwrite the currently selected file's report or clear its loading state.
+- Updated the README to describe the new automated media-analysis smoke test.
+
+### Next verification
+
+The commits above trigger a new Actions run. Confirm the new synthetic WAV test and Release artifact upload both pass before treating this added test as validated. The remaining external gate is still a real app launch and media inspection on a Mac without Homebrew, followed by signing, notarization, and DMG release work.
