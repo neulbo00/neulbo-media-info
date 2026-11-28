@@ -2,6 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct ContentView: View {
+    @EnvironmentObject private var appState: MediaInfoAppState
     @State private var files: [URL] = []
     @State private var selectedURL: URL?
     @State private var inspection: MediaInspection?
@@ -27,6 +28,17 @@ struct ContentView: View {
             inspection = nil
             errorMessage = nil
             Task { await inspect(newValue, requestID: requestID) }
+        }
+        .onChange(of: appState.incomingURLs) { _, urls in
+            guard !urls.isEmpty else { return }
+            addFiles(urls)
+            appState.incomingURLs = []
+        }
+        .onAppear {
+            if !appState.incomingURLs.isEmpty {
+                addFiles(appState.incomingURLs)
+                appState.incomingURLs = []
+            }
         }
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             switch result {
