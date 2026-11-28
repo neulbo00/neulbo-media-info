@@ -120,7 +120,8 @@ struct AVFoundationInspector: MediaInspecting {
                 "AVFoundation fallback only. This is not a complete MediaInfoLib report.",
                 "MXF, MTS/M2TS, timecode metadata, field order, pixel aspect ratio and full color metadata require the MediaInfoLib engine."
             ],
-            isComplete: false
+            isComplete: false,
+            rawMetadata: nil
         )
     }
 
