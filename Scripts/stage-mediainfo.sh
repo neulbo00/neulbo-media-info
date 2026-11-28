@@ -101,6 +101,13 @@ install_name_tool -change "$LIBZEN_SOURCE" \
 install_name_tool -id "@rpath/libmediainfo.0.dylib" "$LIBMEDIAINFO_DEST"
 install_name_tool -id "@rpath/libzen.0.dylib" "$LIBZEN_DEST"
 
-echo "Staged MediaInfo CLI and dylibs into:"
+# install_name_tool changes Mach-O load commands and invalidates any signature
+# copied from the Homebrew binaries. Re-sign each modified nested code object
+# after all binary edits so macOS AMFI can validate it at launch.
+codesign --force --sign - --timestamp=none "$LIBZEN_DEST"
+codesign --force --sign - --timestamp=none "$LIBMEDIAINFO_DEST"
+codesign --force --sign - --timestamp=none "$CLI_DEST"
+
+echo "Staged and ad-hoc signed MediaInfo CLI and dylibs into:"
 echo "  $APP_BUNDLE"
 bash "$(dirname "$0")/verify-bundled-mediainfo.sh" "$APP_BUNDLE"
