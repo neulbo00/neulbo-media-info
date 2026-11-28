@@ -663,3 +663,37 @@ Assessment: the completed outer .app bundle has not received a valid bundle-leve
 The packaging sequence must finish all bundle modifications and nested-code signing first, then sign the outer .app last. Ad-hoc signing can be used for engineering verification but is not sufficient for a Gatekeeper-accepted GitHub Release. Public distribution requires Developer ID Application signing, hardened runtime, Apple notarization, and verification/stapling. Do not remove quarantine attributes as a workaround.
 
 Next: inspect the XcodeGen project and Actions workflow, add outer-bundle signing and strict verification after MediaInfo staging, and determine whether Developer ID/notarization credentials are available. No source or workflow change is made in this entry.
+
+
+## 2026-11-29 - Add completed app-bundle signing to CI
+
+### Confirmed failure
+
+The downloaded app's outer bundle reported an ad-hoc linker signature on its main executable, but the bundle itself had no valid resource seal:
+
+- Info.plist=not bound
+- Sealed Resources=none
+- codesign --verify --deep --strict failed with: code has no resources but signature indicates they must be present.
+- spctl --assess --type execute also rejected the unsigned engineering artifact.
+
+The nested MediaInfo CLI and dylib signing fix does not sign the completed .app bundle. The workflow also copies ThirdPartyNotices.md into the app after runtime staging, so the outer bundle must be signed only after all bundle contents are final.
+
+### Changes committed
+
+- Added Scripts/sign-and-verify-app.sh.
+- The script ad-hoc signs the completed app bundle (including nested code) and runs codesign --verify --deep --strict.
+- Updated .github/workflows/macos-build.yml to run the script after copying third-party notices and before ZIP creation.
+
+### Scope and limitations
+
+- This ad-hoc signature is for engineering validation only. It does not satisfy Gatekeeper distribution requirements.
+- Developer ID Application signing, hardened runtime configuration, notarization, and stapling remain release tasks requiring the appropriate Apple Developer credentials.
+- Do not remove quarantine attributes as a workaround.
+- The workflow change is committed but has not yet been validated by a new GitHub Actions run. A downloaded artifact must still be tested on the user's Mac.
+
+### Next steps
+
+- [ ] Confirm GitHub Actions passes the new outer-bundle signing and strict verification step.
+- [ ] Download the new artifact and verify the app bundle with codesign --verify --deep --strict.
+- [ ] Launch the app and test the bundled MediaInfo CLI on the user's Mac.
+- [ ] Plan Developer ID signing and notarization separately for public distribution.
