@@ -7,6 +7,7 @@ Professional media metadata inspector for macOS. Public-distribution architectur
 This repository is the initial application foundation, not a finished MediaInfo replacement.
 
 - Native SwiftUI macOS shell
+- Finder Services integration prototype (`NSServices`) with multi-file pasteboard handoff into the app
 - Multi-file selection and drag & drop
 - Inspector-engine abstraction
 - MediaInfo CLI adapter that reads the official MediaInfoLib JSON report when a bundled or locally installed executable is available
