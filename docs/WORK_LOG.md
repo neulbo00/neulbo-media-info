@@ -928,3 +928,43 @@ This was a source/configuration review only.
 4. Decide how local Xcode builds should stage MediaInfo, without weakening the clean standalone packaging checks.
 5. Generate the Xcode project and perform a local ARM64 build only after checking Git status again.
 6. Record actual build, GUI, media-file, and bundled-runtime test results separately.
+
+
+## 2026-11-29 - GitHub remote audit and workflow verification
+
+### Remote repository state checked directly
+
+- GitHub repository access is connected with read/write permission.
+- Default branch: `main`.
+- Remote `main` HEAD at the time of this check: `e7b0348dfaf7921e447d6937469c21936521018f` (`docs: record source and packaging review`).
+- The latest remote commit is authored and committed as `neulbo00 <tokyocamera.an@gmail.com>`.
+- The local amended commit reported in the terminal, `85786ca` (`docs: clarify CI ad-hoc signing status`), was not found in the remote commit history. Its full SHA and exact changed-file contents have not yet been independently confirmed, so no remote branch ref was moved and no replacement commit was fabricated.
+
+### GitHub Actions verification
+
+- Latest workflow run observed: macOS Build, run #58.
+- Trigger: push to `main`.
+- Commit: `e7b0348`.
+- Result: `completed / success`.
+- This confirms the current remote `main` passed the repository's ARM64 build, MediaInfo staging/verification, synthetic WAV smoke test, and ad-hoc app-bundle signature verification workflow as configured at that commit.
+- It does not confirm a successful GUI launch or media-file test on the user's Mac, and the artifact remains an unsigned-for-distribution engineering build using ad-hoc signing.
+
+### Current decision and next actions
+
+1. Preserve the remote `main` history; do not force-update it based only on the abbreviated local SHA.
+2. On the Mac, inspect `git status --short --branch`, `git rev-parse HEAD`, and `git show --stat --oneline --decorate HEAD` so the exact local commit and any working-tree changes can be reconciled safely.
+3. If the local HEAD is exactly the reported amended commit and its parent is the current remote HEAD, push it normally after confirming the diff. If the parent or branch differs, compare histories before choosing a safe integration method.
+4. Continue with the local Xcode project generation/build and then test the app's GUI and bundled MediaInfo runtime separately from the CI result.
+5. Keep app-bundle ad-hoc signing clearly separate from Developer ID signing, notarization, stapling, and DMG release readiness.
+
+### Status
+
+- [x] Confirm GitHub repository connection and write permission.
+- [x] Confirm current remote `main` commit.
+- [x] Verify latest GitHub Actions run #58 succeeded.
+- [x] Record that the locally amended commit is not yet present in remote history.
+- [ ] Reconcile the exact local HEAD and diff with remote `main`.
+- [ ] Complete local Xcode generation/build and GUI/runtime tests.
+- [ ] Address remaining public-distribution signing and notarization requirements.
+
+This entry records remote GitHub evidence only. No application source, build script, project configuration, or local Mac file was changed in this step.
