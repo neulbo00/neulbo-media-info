@@ -511,3 +511,89 @@ This confirms the build, bundled runtime, raw-report implementation compilation,
 3. Verify file-open and drag/drop permission behavior with real user-selected files.
 4. Configure Developer ID signing credentials, sign the app and bundled Mach-O files, enable hardened runtime, notarize, and package a DMG.
 5. Publish a GitHub Release only after those checks pass.
+
+
+## 2026-11-28 - Local Mac bundled MediaInfo process termination under investigation
+
+### User-provided reproduction
+
+The user tested the downloaded app:
+
+`/Users/neulbo/Downloads/neulbo MEDIA INFO.app`
+
+The app launches and its UI opens, but invoking the bundled executable at:
+
+`Contents/Resources/mediainfo`
+
+results in the shell reporting:
+
+`zsh: killed`
+
+The same termination was observed when invoking the bundled CLI with JSON output against a local MP4 file. The media file itself is not established as the cause.
+
+In the user's local development environment, the Homebrew-installed CLI was previously confirmed to exist at:
+
+`/opt/homebrew/bin/mediainfo`
+
+and to report MediaInfo CLI / MediaInfoLib version `26.10`. This makes the bundled executable/runtime path the current investigation focus, rather than a general inability of the Mac to run MediaInfo.
+
+### Current interpretation
+
+- `zsh: killed` is consistent with the process being terminated by SIGKILL (signal 9).
+- This message alone does **not** identify who or what initiated the termination.
+- A macOS code-signature / AMFI execution-policy issue is one hypothesis, not a confirmed root cause.
+- Other possible causes remain open until the executable metadata and macOS unified logs are inspected.
+- The MP4 analysis result remains unverified because the CLI did not complete.
+
+### Diagnostic commands requested
+
+The user has been asked to run the following checks against the downloaded app bundle:
+
+```bash
+APP="/Users/neulbo/Downloads/neulbo MEDIA INFO.app"
+CLI="$APP/Contents/Resources/mediainfo"
+
+echo "===== ARCHITECTURE ====="
+file "$CLI"
+
+echo "===== CODE SIGNATURE ====="
+codesign -dv --verbose=4 "$CLI" 2>&1
+
+echo "===== SIGNATURE VERIFY ====="
+codesign --verify --verbose=4 "$CLI" 2>&1
+
+echo "===== QUARANTINE ====="
+xattr -l "$CLI"
+
+echo "===== BUNDLED LIBRARIES ====="
+ls -l "$APP/Contents/Frameworks/"
+```
+
+And to inspect recent macOS diagnostics:
+
+```bash
+log show --last 10m --style compact \
+  --predicate 'eventMessage CONTAINS[c] "mediainfo" OR eventMessage CONTAINS[c] "AMFI" OR eventMessage CONTAINS[c] "code signature"' \
+  2>/dev/null | tail -60
+```
+
+### Next actions after diagnostic output arrives
+
+1. Inspect the executable architecture, signature metadata, signature verification result, quarantine attributes, and bundled Frameworks contents.
+2. Correlate those results with the macOS unified log to identify the actual termination reason.
+3. Only after evidence is available, decide whether the packaging workflow, Mach-O dependency handling, signing, or another part of the runtime needs correction.
+4. Add a CI regression check that tests the packaged executable under conditions representative of the downloaded app. CI success alone must not be treated as proof of successful execution on the user's Mac.
+5. Rebuild and retest the downloaded app after the root cause is addressed.
+
+### Current status
+
+- [x] Confirm the app UI launches on the user's Mac.
+- [x] Record that the bundled CLI is terminated with `zsh: killed`.
+- [x] Record that the Homebrew CLI was previously confirmed working at `/opt/homebrew/bin/mediainfo`.
+- [x] Request executable, signature, quarantine, library, and macOS log diagnostics.
+- [ ] Receive and analyze the requested diagnostic output.
+- [ ] Confirm the root cause; code-signature failure remains unproven.
+- [ ] Implement the evidence-based fix and add regression coverage.
+- [ ] Verify the rebuilt downloaded app on the user's Mac.
+
+No source code, build script, workflow, or app binary was changed as part of this investigation entry. This commit records the reproduction and diagnostic plan only.
