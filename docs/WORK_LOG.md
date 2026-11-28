@@ -828,3 +828,45 @@ The local machine's Xcode 27.2 and XcodeGen 2.49.0 setup was recorded in the pre
 - [ ] Resolve signing/runtime issue and re-test a newly built artifact.
 
 No source code, project configuration, app bundle, or local macOS security setting was modified during this conversation. This work-log entry records investigation results and the agreed next-session plan only.
+
+## 2026-11-29 - Local repository clone verified
+
+### User-provided terminal results
+
+The user cloned the GitHub repository to:
+
+`/Users/neulbo/Developer/neulbo-media-info`
+
+The subsequent read-only Git inspection returned:
+
+- Working branch: `main`.
+- Tracking status: local `main` is up to date with `origin/main`.
+- Working tree: clean; no pending changes to commit.
+- Latest commit: `e58f13e` (`docs: record Xcode transition and local app investigation`).
+- Remote fetch/push URL: `https://github.com/neulbo00/neulbo-media-info.git`.
+
+### Repository structure confirmed
+
+The GitHub repository root contains:
+
+- `Sources/` - application source.
+- `Scripts/` - build and packaging scripts.
+- `.github/workflows/` - GitHub Actions workflows.
+- `docs/WORK_LOG.md` - ongoing project work log.
+- `project.yml` - XcodeGen project specification.
+- `README.md` and `THIRD_PARTY_NOTICES.md`.
+
+The existing work log is therefore the canonical place to append subsequent verified development milestones. Continue updating it as work proceeds; do not create a parallel log unless the existing structure becomes unsuitable.
+
+### Assessment and next actions
+
+- [x] Clone the intended repository into `~/Developer/neulbo-media-info`.
+- [x] Verify the current branch is `main`.
+- [x] Verify local `main` matches `origin/main`.
+- [x] Verify the working tree is clean.
+- [x] Confirm the existing canonical work log at `docs/WORK_LOG.md`.
+- [ ] Inspect the source, scripts, XcodeGen configuration, and workflow before choosing the next implementation step.
+- [ ] Generate the Xcode project and run a local build only after reviewing the repository and confirming the local toolchain state.
+
+No application source, project configuration, build script, or workflow was changed in this step. This entry records repository setup and verification only.
+
