@@ -1518,3 +1518,56 @@ This is a native macOS Services integration, following the official MediaInfo ma
 ### Next action
 
 Run the GitHub Actions macOS build. If compilation passes, install the generated app on the user's Mac and test the Services command from Finder with one MP4/MOV file and then multiple selected files. If the menu does not appear, inspect the built app's `Info.plist`, register the service with Launch Services, and check System Settings > Keyboard > Keyboard Shortcuts > Services.
+
+## 2026-11-29 - GitHub Actions run #71 failure analysis and Services API correction
+
+### Test record
+
+- Test ID: CI-071
+- Commit tested: `2d12cdcb778f2306f2ab82a2325ba7ff2bc37a6b`
+- Workflow run: https://github.com/neulbo00/neulbo-media-info/actions/runs/46168254238
+- Job: `build` (job ID `141052025570`)
+- Environment: GitHub-hosted macOS 15.8.2, Apple Silicon arm64 runner, Xcode 16.4, XcodeGen 2.48.0
+- Commands reached:
+  - `brew install xcodegen media-info`: PASS
+  - `xcodegen generate`: PASS
+  - `xcodebuild -project neulbo-media-info.xcodeproj -scheme NeulboMediaInfo -configuration Release -destination 'platform=macOS' -derivedDataPath build/DerivedData ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build`: FAIL
+- Actual compiler error:
+  - `MediaInfoAppDelegate.swift:22:15: error: value of type 'NSApplication' has no member 'setServicesProvider'`
+  - The call `NSApp.setServicesProvider(self)` does not import as a Swift instance method in the current AppKit SDK.
+- Non-blocking warnings also appeared in `AVFoundationInspector.swift` because conditional casts from `CMFormatDescription` to its video/audio type aliases always succeed. They were not the build-stopping error.
+
+### Root cause and correction
+
+The Services provider registration was written using the Objective-C selector spelling as if it were a Swift-imported instance method. Current Apple AppKit documentation exposes this API to Swift as the `NSApplication.servicesProvider` settable property:
+
+https://developer.apple.com/documentation/appkit/nsapplication/servicesprovider
+
+Corrected `MediaInfoAppDelegate.applicationDidFinishLaunching` to:
+
+```swift
+NSApp.servicesProvider = self
+```
+
+The correction is committed separately as:
+- Commit: `db61de43eaeb09392abab93c2a4fc426e25778f8`
+- Message: `fix: use AppKit servicesProvider property`
+
+### Verification status
+
+- [x] Retrieve run #71 job log and identify the exact compiler error.
+- [x] Confirm the Swift API spelling against Apple's AppKit documentation.
+- [x] Replace the invalid method call with the documented settable property.
+- [ ] Re-run the macOS CI build on the correction commit.
+- [ ] Confirm the service provider callback is invoked by a real Services request.
+- [ ] Confirm Finder cold-launch, file handoff, and information-window behavior.
+
+### Outcome and limits
+
+- Run #71 outcome: **FAIL** at Swift compilation.
+- API correction: **IMPLEMENTED**, but not yet compiled in a subsequent CI run.
+- No claim is made that Finder Services works at runtime. The next CI run must first prove compilation; Finder interaction still requires an installed app and a real macOS user session.
+
+### Next action
+
+Verify the new commit's GitHub Actions run. If the build passes, continue with a macOS runtime test of Finder Services before implementing comparison or preference features.
