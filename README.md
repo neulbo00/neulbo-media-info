@@ -2,7 +2,7 @@
 
 Professional media metadata inspector for macOS. Public-distribution architecture, dark native UI, offline-first.
 
-## Current starter status
+## Current implementation status
 
 This repository is the initial application foundation, not a finished MediaInfo replacement.
 
@@ -17,7 +17,7 @@ This repository is the initial application foundation, not a finished MediaInfo 
 - Security-scoped file access during inspection
 - Explicit incomplete-analysis warnings
 
-The MediaInfo adapter currently discovers a bundled `mediainfo` executable in the app Resources folder, or a Homebrew/local executable at `/opt/homebrew/bin/mediainfo` and `/usr/local/bin/mediainfo`. The executable is not yet bundled by this repository, so a local MediaInfo installation is required to use the full engine during development.
+The MediaInfo adapter prefers the bundled `Contents/Resources/mediainfo` executable. For local development, it can also use `/opt/homebrew/bin/mediainfo` or `/usr/local/bin/mediainfo`. The GitHub Actions workflow installs pinned Homebrew runtime components, stages the CLI and required dylibs into the app bundle, verifies their relocated Mach-O dependencies, and uploads an ARM64 app ZIP artifact. The CI artifact is unsigned and intended for engineering validation, not public distribution.
 
 The fallback engine does not provide a full technical report. In particular, MXF/MTS/M2TS, timecode tracks, field order, pixel aspect ratio, complete color metadata, and detailed codec/profile data remain unimplemented.
 
@@ -33,9 +33,9 @@ The intended report is organized into:
 
 Project-only settings (for example, an NLE project's working audio format or input LUT) must be shown separately and only when the project file or application integration actually provides them. They must not be inferred from the media file.
 
-## Analysis engine plan
+## Analysis engine
 
-MediaInfoLib is accessed through the official MediaInfo CLI JSON interface. The Swift adapter is implemented behind the `MediaInspecting` abstraction, with AVFoundation as a fallback when the CLI is unavailable. The CLI executable itself is not yet bundled; public distribution still requires a reproducible, pinned macOS build and app-resource packaging.
+MediaInfoLib is accessed through the official MediaInfo CLI JSON interface. The Swift adapter is implemented behind the `MediaInspecting` abstraction, with AVFoundation as a fallback when the CLI is unavailable. The CI packaging step currently bundles MediaInfo CLI 26.10, libmediainfo 26.10, and libzen 0.4.41_1 for ARM64. The CI verifies the bundled CLI with `DYLD_LIBRARY_PATH` unset; a separate Homebrew-free Mac test is still required.
 
 A separate FFmpeg/FFprobe-based QC layer may be added for signal-level checks. Container/stream metadata and actual media QC results will remain distinct.
 
@@ -44,7 +44,7 @@ See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the current licensing r
 ## Build
 
 1. Install Xcode 16 or later.
-2. Install XcodeGen and MediaInfo: `brew install xcodegen mediainfo`
+2. Install XcodeGen and MediaInfo for local development: `brew install xcodegen media-info`
 3. From this directory run: `xcodegen generate`
 4. Open `neulbo-media-info.xcodeproj` and build the `NeulboMediaInfo` scheme. The app will use the installed `mediainfo` command when available.
 
@@ -53,11 +53,11 @@ Minimum deployment target: macOS 14.0. Apple Silicon is the primary target.
 ## Distribution checklist
 
 Before public release:
-- Integrate and pin MediaInfoLib version.
-- Review and include all third-party license notices.
+- Keep the MediaInfo runtime versions pinned and review updates before changing them.
+- Include the complete third-party license notices in the app/distribution materials.
 - Decide whether FFmpeg is bundled, optional, or excluded.
 - Add automated tests with legally distributable sample media.
-- Add hardened runtime, Developer ID signing, notarization, and DMG packaging.
+- Add Developer ID signing, hardened runtime, notarization, and DMG packaging. The current CI ZIP is unsigned and is not a release build.
 - Verify universal/Intel support separately; it is not promised by this starter.
 
 ## Supported target formats
