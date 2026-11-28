@@ -1477,3 +1477,44 @@ These are implementation references from the current official source. They do no
 ### Next action
 
 Before implementing the preference UI, inspect the official app's actual Preferences window and Compare window. If the app is installed on the user's Mac, capture screenshots of those two screens. Then reconcile the visible controls with this source-derived inventory and mark each setting as free, paid, or not yet verified. After that, implement the minimal `NSServices` prototype in the existing project and test the Finder-to-window flow.
+
+
+## 2026-11-29 - Finder NSServices prototype implementation
+
+### Goal
+
+Implement the first Finder-first interaction in the existing SwiftUI application: select one or more media files in Finder, choose the Services command, and have the application open and inspect those files without requiring the user to open the app first.
+
+### Implementation
+
+- Added a custom app `Info.plist` with an `NSServices` registration named **미디어 정보 보기**.
+- Registered the service message `analyzeService` and a service provider port name matching the app display name.
+- Added `MediaInfoAppDelegate`, registered it with `NSApp.setServicesProvider(self)`, and implemented the service callback.
+- The callback accepts Finder filename pasteboard data, file URL objects, and a file URL string fallback.
+- Added a shared observable app state to pass service-selected URLs into the existing SwiftUI window.
+- Updated `ContentView` to receive incoming files, add them to the library, select the first file, and invoke the existing MediaInfo inspection pipeline.
+- Added ordinary macOS open-file event handling as a secondary path.
+- Updated XcodeGen to use the explicit app Info.plist.
+
+### Design decision
+
+This is a native macOS Services integration, following the official MediaInfo macOS implementation's use of `NSServices`, `NSApp.setServicesProvider`, and a pasteboard service callback. It is not a Finder Sync extension. The intended interaction is Finder > Services > 미디어 정보 보기; contextual-menu placement and visibility can vary by macOS version and Services settings.
+
+### Verification
+
+- [x] Source implementation committed to the repository.
+- [ ] Xcode project generation on macOS.
+- [ ] Swift compilation on macOS 14+.
+- [ ] App bundle contains the expected `NSServices` entry.
+- [ ] Service command appears for selected media files in Finder.
+- [ ] Service launches the app when it is not running.
+- [ ] Selected file paths arrive in the app.
+- [ ] Single-file and multi-file inspection works from Finder.
+
+### Status
+
+**IMPLEMENTED / NOT TESTED ON MACOS.** The source and Info.plist are in place, but this environment cannot execute Xcode, register macOS Services, or verify Finder UI behavior. Do not mark Finder integration PASS until the user's Mac confirms the end-to-end flow.
+
+### Next action
+
+Run the GitHub Actions macOS build. If compilation passes, install the generated app on the user's Mac and test the Services command from Finder with one MP4/MOV file and then multiple selected files. If the menu does not appear, inspect the built app's `Info.plist`, register the service with Launch Services, and check System Settings > Keyboard > Keyboard Shortcuts > Services.
