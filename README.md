@@ -16,6 +16,7 @@ This repository is the initial application foundation, not a finished MediaInfo 
 - Basic audio sample rate, channel count, bit depth and codec FourCC
 - Security-scoped file access during inspection
 - Explicit incomplete-analysis warnings
+- Expandable, selectable raw MediaInfo JSON report for preserving and reviewing the full engine output
 
 The MediaInfo adapter prefers the bundled `Contents/Resources/mediainfo` executable. For local development, it can also use `/opt/homebrew/bin/mediainfo` or `/usr/local/bin/mediainfo`. The GitHub Actions workflow installs pinned Homebrew runtime components, stages the CLI and required dylibs into the app bundle, verifies their relocated Mach-O dependencies, and uploads an ARM64 app ZIP artifact. The CI artifact is unsigned and intended for engineering validation, not public distribution.
 
