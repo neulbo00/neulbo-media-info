@@ -1378,3 +1378,102 @@ A build passing is not proof that the app launches. A CLI test passing is not pr
 - [ ] Complete release signing, notarization, and DMG validation.
 
 This entry supersedes the prior Finder Sync-first recommendation. The new primary path is to reproduce the official macOS MediaInfo app's `NSServices` integration first. Finder Sync remains a fallback only if testing demonstrates that Services cannot satisfy the required menu behavior.
+
+
+## 2026-11-29 - Official macOS Preferences and Compare source inspection
+
+### Purpose
+
+Continue the official macOS MediaInfo feature review before implementing paid-feature parity. This inspection uses the current MediaArea Cocoa source, not assumptions based only on the App Store description.
+
+### Sources inspected
+
+- Official Mac App Store listing: https://apps.apple.com/jp/app/mediainfo/id510620098?mt=12
+- Official MediaInfo change log: https://mediaarea.net/MediaInfo/ChangeLog
+- Official Cocoa source repository:
+  - `Source/GUI/Cocoa/PreferencesWindowController.m`
+  - `Source/GUI/Cocoa/PreferencesWindowController.h`
+  - `Source/GUI/Cocoa/CompareView.m`
+  - `Source/GUI/Cocoa/CompareView.h`
+  - `Source/GUI/Cocoa/AppController.m`
+  - `Source/GUI/Cocoa/MediaInfo-Info.plist`
+
+### Preferences findings from source
+
+The current Preferences controller exposes or initializes these settings:
+
+1. **Language**: language selector; selected value is stored as `prefLanguage`. The UI note indicates a restart is required for the language change.
+2. **Default view**: selector with Easy, Tree, Compare, Text, HTML, XML, JSON, Graph, MPEG-7 variants, PBCore variants, EBUCore variants, FIMS variants, reVTMD, and NISO Z39.87. The selected value is stored as `defaultView`.
+3. **Text size**: selector stored as `textSize`; the source clamps the saved value to -3 through +3.
+4. **Caption display mode**: selector with Content, Command, and Stream; stored as `displayCaptions`.
+5. **ADM graph options**:
+   - Show Track UIDs, stored as `graphAdmShowTrackUIDs`.
+   - Show Channel Formats, stored as `graphAdmShowChannelFormats`.
+
+The controller's `enableSubscription` method enables the default-view selector after subscription activation. This is source evidence that the default-view preference is gated by the paid subscription in this implementation. The source inspected does not establish that every other preference listed above is paid-only.
+
+**Limitation:** the controller source references a Preferences nib and outlets, but the visual layout and exact grouping of all controls have not yet been independently verified from a running app or screenshot. Treat this as a source-derived control inventory, not a completed visual audit.
+
+### Compare view findings from source
+
+The official Compare implementation:
+
+- Builds one column for each loaded media file, with the file name in the column header.
+- Groups metadata fields by stream kind and stream number.
+- Shows each field's value for each file in aligned columns.
+- Tracks whether values are equal across the compared files.
+- Provides three display modes:
+  - All fields
+  - Only differing fields
+  - Only identical fields
+- Uses visual text-color distinction for equal and differing values.
+- Allows closing a file from its column header; the current source also includes a close glyph in the header.
+- Uses the shared text-size preference for table cells and headers.
+
+The implementation's comparison model reads values from the MediaInfo list by stream kind, stream number, and field name. This is more specific than a simple filename-level comparison and should guide the project's comparison data model.
+
+The MediaInfo 26.10 change log separately confirms that the macOS GUI added a close button in the Compare view header.
+
+### Product implications for neulbo MEDIA INFO
+
+The confirmed preference inventory to reproduce or consciously scope is:
+
+- Language
+- Default information view
+- Text size
+- Caption display mode
+- ADM graph Track UID visibility
+- ADM graph Channel Format visibility
+
+The confirmed Compare baseline is:
+
+- Multiple file columns
+- Shared field/stream alignment
+- All / differing-only / identical-only filters
+- Equal-versus-different value indication
+- Per-file removal from the comparison view
+
+These are implementation references from the current official source. They do not prove that every setting is part of the paid tier. The App Store description only broadly identifies “more preference settings” as an in-app purchase feature; the source controller shows subscription gating specifically on the default-view selector.
+
+### Verification status
+
+- [x] Inspect official Preferences controller source.
+- [x] Inventory preference controls and stored keys visible in source.
+- [x] Identify the subscription-gated default-view selector in source.
+- [x] Inspect official Compare view source and its comparison modes.
+- [x] Confirm current Compare header close-button change in MediaInfo 26.10 change log.
+- [ ] Inspect the running official macOS app's actual Preferences screen.
+- [ ] Inspect the running official macOS app's actual Compare screen with representative files.
+- [ ] Verify which individual preferences are paywalled through actual UI behavior.
+- [ ] Convert the verified findings into the neulbo MEDIA INFO feature specification.
+
+### Outcome and limitations
+
+- Outcome: **PASS** for source-code inspection and feature inventory.
+- Outcome: **NOT TESTED** for actual UI appearance, interaction, and paywall behavior.
+- No claim is made that neulbo MEDIA INFO implements these preferences or comparison features.
+- No application source code was changed in this review; this entry records official-source findings only.
+
+### Next action
+
+Before implementing the preference UI, inspect the official app's actual Preferences window and Compare window. If the app is installed on the user's Mac, capture screenshots of those two screens. Then reconcile the visible controls with this source-derived inventory and mark each setting as free, paid, or not yet verified. After that, implement the minimal `NSServices` prototype in the existing project and test the Finder-to-window flow.
