@@ -8,6 +8,7 @@ struct ContentView: View {
     @State private var errorMessage: String?
     @State private var isInspecting = false
     @State private var isDropTargeted = false
+    @State private var inspectionRequestID = UUID()
 
     private let inspector = PreferredMediaInspector()
 
@@ -21,7 +22,11 @@ struct ContentView: View {
         .preferredColorScheme(.dark)
         .onChange(of: selectedURL) { _, newValue in
             guard let newValue else { return }
-            Task { await inspect(newValue) }
+            let requestID = UUID()
+            inspectionRequestID = requestID
+            inspection = nil
+            errorMessage = nil
+            Task { await inspect(newValue, requestID: requestID) }
         }
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             switch result {
@@ -177,12 +182,21 @@ struct ContentView: View {
     }
 
     @MainActor
-    private func inspect(_ url: URL) async {
+    private func inspect(_ url: URL, requestID: UUID) async {
+        guard requestID == inspectionRequestID else { return }
         isInspecting = true
-        defer { isInspecting = false }
+        defer {
+            if requestID == inspectionRequestID {
+                isInspecting = false
+            }
+        }
+
         do {
-            inspection = try await inspector.inspect(url)
+            let result = try await inspector.inspect(url)
+            guard requestID == inspectionRequestID else { return }
+            inspection = result
         } catch {
+            guard requestID == inspectionRequestID else { return }
             inspection = nil
             errorMessage = error.localizedDescription
         }
