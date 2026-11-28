@@ -29,6 +29,7 @@ struct MediaInspection: Identifiable {
     let engineName: String
     let warnings: [String]
     let isComplete: Bool
+    let rawMetadata: String?
 }
 
 enum InspectionState {
