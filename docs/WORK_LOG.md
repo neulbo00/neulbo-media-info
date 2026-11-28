@@ -597,3 +597,53 @@ log show --last 10m --style compact \
 - [ ] Verify the rebuilt downloaded app on the user's Mac.
 
 No source code, build script, workflow, or app binary was changed as part of this investigation entry. This commit records the reproduction and diagnostic plan only.
+
+
+## 2026-11-28 - Bundled MediaInfo signature failure confirmed and packaging fix applied
+
+### User-provided macOS diagnostic evidence
+
+The downloaded app's bundled CLI was reported as:
+
+- ARM64 Mach-O executable.
+- Ad-hoc signed (Signature=adhoc, no TeamIdentifier).
+- codesign --verify --verbose=4 failed with invalid signature (code or signature have been modified).
+- No quarantine attribute was printed for the CLI by xattr -l.
+- Both expected bundled dylibs were present in Contents/Frameworks.
+
+The unified log explicitly reported:
+
+- AMFI classified the CLI as ad-hoc signed.
+- amfid rejected it as invalid (error -423).
+- Kernel logged code signature validation failed.
+- Kernel rejected an invalid executable page and generated a crash report.
+
+### Root cause
+
+The staging script copied already-signed Homebrew Mach-O files and then changed their load commands / dylib IDs with install_name_tool. Those post-signing Mach-O modifications invalidate the embedded code signatures. The script did not re-sign the modified CLI and dylibs afterward.
+
+This matches the local signature-verification failure and AMFI launch rejection. The failure is in the packaging/signature sequence, not evidence of a malformed MP4 or a missing dylib.
+
+### Fix applied to the repository
+
+- Scripts/stage-mediainfo.sh now ad-hoc signs the two dylibs first and the CLI last, after all install_name_tool modifications are complete.
+- Scripts/verify-bundled-mediainfo.sh now runs codesign --verify --strict on all three bundled Mach-O files before its CLI execution smoke test.
+- The existing GitHub Actions workflow invokes these scripts, so its next run will exercise the new signature checks and launch test.
+
+### Validation status and release distinction
+
+- Repository script changes have been committed, but the next macOS GitHub Actions run must still validate the actual signing and launch behavior.
+- The ad-hoc signatures are appropriate for this unsigned engineering artifact and are not Developer ID distribution signatures.
+- Developer ID signing, hardened runtime, notarization, and final app-bundle signing remain separate release tasks. For a notarized release, nested code must be signed with the intended Developer ID identity before the outer app bundle is signed.
+
+### Current status
+
+- [x] Receive and analyze local architecture, signature, quarantine, dylib, and unified-log diagnostics.
+- [x] Identify the post-install_name_tool re-signing omission.
+- [x] Add post-rewrite ad-hoc signing for bundled CLI and dylibs.
+- [x] Add strict signature verification to the bundle verification script.
+- [ ] Confirm the next GitHub Actions run passes the new signature checks and CLI smoke test.
+- [ ] Download that new artifact and verify it on the user's Mac.
+- [ ] Complete Developer ID signing, hardened runtime, notarization, and DMG release validation.
+
+This entry records the source-script fix. It does not claim that the new CI run or local Mac retest has passed.
