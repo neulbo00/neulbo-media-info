@@ -466,3 +466,14 @@ This is an unsigned engineering artifact. The artifact metadata and CI checks ar
 ### Next verification
 
 The commits above trigger a new Actions run. Confirm the new synthetic WAV test and Release artifact upload both pass before treating this added test as validated. The remaining external gate is still a real app launch and media inspection on a Mac without Homebrew, followed by signing, notarization, and DMG release work.
+
+
+### Raw metadata report added
+
+- Extended `MediaInspection` to retain the full parsed MediaInfo JSON document.
+- The MediaInfo CLI adapter now preserves a pretty-printed, key-sorted copy of the complete JSON report.
+- Added a collapsed, expandable, selectable raw JSON section to the inspector UI.
+- The AVFoundation fallback explicitly has no raw MediaInfo JSON payload.
+- Updated the README to document this capability.
+
+These changes are committed but still require the next macOS Actions run to validate compilation and packaging.
