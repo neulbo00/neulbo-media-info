@@ -55,6 +55,11 @@ jobs:
           bash Scripts/stage-mediainfo.sh "$APP_PATH"
           bash Scripts/verify-bundled-mediainfo.sh "$APP_PATH"
 
+      - name: Exercise bundled MediaInfo with synthetic WAV
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release/neulbo MEDIA INFO.app"
+          bash Scripts/test-bundled-mediainfo.sh "$APP_PATH"
+
       - name: Verify app bundle and create ZIP artifact
         run: |
           APP_PATH="build/DerivedData/Build/Products/Release/neulbo MEDIA INFO.app"
