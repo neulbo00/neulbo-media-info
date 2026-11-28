@@ -402,3 +402,36 @@ Sources checked:
 - Homebrew ZenLib formula: https://formulae.brew.sh/formula/libzen
 
 This entry records code and workflow changes; it does not claim that a standalone app has already been built or run successfully.
+
+## 2026-11-28 - Run #28 passed; release-engineering follow-up
+
+### Verified CI result
+
+GitHub Actions Run #28 (`850e616b98af3034cbe4bcda7d57344161eed0d4`) completed successfully.
+
+- Apple Silicon runner assertion passed.
+- Homebrew MediaInfo runtime installation and version checks passed.
+- XcodeGen project generation passed.
+- ARM64 app build passed (`** BUILD SUCCEEDED **`).
+- Runtime staging and independent verification passed.
+- Bundled CLI reported MediaInfoLib 26.10.
+- `otool -L` showed the CLI using app-relative paths to the bundled `libmediainfo` and `libzen`; `libmediainfo` used `@loader_path/libzen.0.dylib`.
+
+The run did not upload an artifact. The artifact listing for Run #28 was empty. This run proves the CI build and bundled CLI smoke test on a GitHub-hosted Apple Silicon runner, not launch of the SwiftUI app on a separate Homebrew-free Mac.
+
+### Follow-up changes
+
+- Switch the CI build configuration to Release.
+- Verify the app executable, bundle identifier, and ARM64 architecture.
+- Create and upload a ZIP containing the standalone `.app` as a 14-day CI artifact.
+- Run the bundled CLI smoke test with `DYLD_LIBRARY_PATH` explicitly unset.
+- Replace the stale README statement that the CLI is not bundled.
+- Include the BSD 2-Clause MediaInfo/MediaInfoLib notice and zlib ZenLib notice, with pinned component versions.
+
+### Remaining release gates
+
+- Validate the new Release workflow and artifact upload in the next Actions run.
+- Install and launch the ZIP app on a Mac without Homebrew; inspect real media samples across MOV/MP4/MXF/MTS/M2TS/audio.
+- Verify application signing, hardened runtime, notarization, and DMG creation before a public release.
+
+The CI artifact is an unsigned engineering build, not a public release candidate.
