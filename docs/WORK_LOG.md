@@ -477,3 +477,37 @@ The commits above trigger a new Actions run. Confirm the new synthetic WAV test 
 - Updated the README to document this capability.
 
 These changes are committed but still require the next macOS Actions run to validate compilation and packaging.
+
+
+## 2026-11-28 - Run #45 passed; media-analysis smoke test verified
+
+GitHub Actions Run #45 (`46088185066`) completed successfully on the latest implementation commit at the time (`8c20389394d4bbebd43de27b2b0fc376156cecb2`).
+
+Verified steps:
+
+- Apple Silicon runner assertion.
+- Homebrew tool/runtime installation and version pins.
+- XcodeGen project generation.
+- Release ARM64 SwiftUI app build, including the raw JSON UI/model changes.
+- MediaInfo CLI and dylib staging plus relocated Mach-O checks.
+- Synthetic WAV test using the bundled CLI with `DYLD_LIBRARY_PATH` unset.
+- JSON assertions for General and Audio tracks, 48,000 Hz sampling rate, 2 channels, and 16-bit depth.
+- App executable, Bundle ID, and ARM64 architecture checks.
+- Third-party notice inclusion, ZIP creation, and artifact upload.
+
+Artifact:
+- Name: `neulbo-media-info-arm64`
+- Artifact ID: `15240435530`
+- Size: 3,396,850 bytes
+- Expires: 2026-12-12
+- SHA-256: `4738a413049b06937bab5264b84fe5660982dfe3dfda4e69f4ac240ce2e94d49`
+
+This confirms the build, bundled runtime, raw-report implementation compilation, and synthetic audio metadata test on GitHub's Apple Silicon runner. It does **not** replace a GUI launch or real-world media test on a separate Mac without Homebrew.
+
+### Remaining release gates
+
+1. Install and launch the artifact on a Homebrew-free Mac.
+2. Test representative MOV/MP4/ProRes/MXF/MTS/M2TS/WAV/MP3 files, including files with multiple audio/video tracks and timecode.
+3. Verify file-open and drag/drop permission behavior with real user-selected files.
+4. Configure Developer ID signing credentials, sign the app and bundled Mach-O files, enable hardened runtime, notarize, and package a DMG.
+5. Publish a GitHub Release only after those checks pass.
