@@ -1102,3 +1102,133 @@ Project-only settings (such as an NLE project's working audio format or input LU
 - [ ] Complete Developer ID signing, notarization, stapling, and DMG release validation.
 
 This entry records the consolidated product direction and known evidence. It does not claim that Finder integration, the Finder-invoked information window, local real-media validation, or public release signing has been implemented.
+
+## 2026-11-29 - Full work-log audit and Finder architecture revalidation
+
+### Audit scope
+
+A full review was performed against the complete current `docs/WORK_LOG.md` history (all entries from 2026-11-28 through the Finder-first consolidation on 2026-11-29), plus the current `main` versions of:
+
+- `README.md`
+- `project.yml`
+- `.github/workflows/macos-build.yml`
+- All six files under `Sources/NeulboMediaInfo/`
+- `Scripts/stage-mediainfo.sh`
+- `Scripts/verify-bundled-mediainfo.sh`
+- `Scripts/test-bundled-mediainfo.sh`
+- `Scripts/sign-and-verify-app.sh`
+- `THIRD_PARTY_NOTICES.md`
+
+Current remote main at the time of this audit: `60de6fe834d8d7b3833f45a80cdde181fc7e419a`.
+
+This is a documentation/source review and architecture revalidation. No app source, project configuration, script, or workflow was changed by this audit.
+
+### Historical work-log audit summary
+
+The chronological entries describe these phases:
+
+1. **MediaInfo runtime investigation:** confirmed the ARM64 Homebrew CLI and its two non-system dylib dependencies (`libmediainfo` and `libzen`); inspected their Mach-O load commands and install IDs.
+2. **Standalone packaging:** added scripts to stage the CLI and dylibs into the app, relocate load commands, verify architecture/dependencies/signatures, and run the CLI without `DYLD_LIBRARY_PATH`.
+3. **CI automation:** moved to an Apple Silicon `macos-15` runner; added Release ARM64 builds, runtime staging, synthetic WAV metadata assertions, bundle verification, ad-hoc signing, and ZIP artifact upload.
+4. **Local launch/signature investigations:** recorded the original bundled CLI invalid-signature/AMFI failure and the subsequent re-sign-after-`install_name_tool` fix; separately recorded the invalid outer app-bundle seal and the later outer-bundle ad-hoc signing step.
+5. **Development environment and repository:** recorded Xcode 27.2, active developer directory correction, XcodeGen 2.49.0, local clone creation, source review, and the unresolved local/remote Git divergence.
+6. **Product direction correction:** changed the product goal from an app-first file importer to a Finder-first media-information workflow.
+
+Earlier entries are retained as historical snapshots. Their old pending checkboxes and statements such as “not yet bundled” or “workflow only builds” describe earlier commits and must not be read as the current state. Later entries supersede those earlier snapshots where explicitly stated.
+
+### Current repository and implementation facts rechecked
+
+- The app is currently a single SwiftUI application target named `NeulboMediaInfo`.
+- `project.yml` has no Finder Sync extension target, no XPC/helper target, and no extension embedding configuration.
+- `NeulboMediaInfoApp.swift` creates a normal `WindowGroup` containing `ContentView`.
+- `ContentView.swift` is app-first: it starts with an empty library and offers an import dialog and drag-and-drop. It inspects one selected URL at a time; multiple imported files are listed, but the detail area displays only the selected file.
+- There is no current Finder menu callback, Finder selection handoff, custom URL/document-open route, or dedicated Finder-invoked detail-window lifecycle.
+- `MediaInfoCLIInspector` and `MediaInspection` are useful reusable foundations. The CLI adapter searches `Bundle.main.resourceURL/mediainfo` and then local Homebrew paths.
+- The existing staging script places the CLI in the containing app's `Contents/Resources` and dylibs in its `Contents/Frameworks`. If the same adapter is executed inside a Finder Sync extension, `Bundle.main` refers to the extension process/bundle, not automatically to the containing app's resource directory. Runtime location and ownership must therefore be redesigned or explicitly resolved for the extension/helper process.
+- The current CI synthetic test verifies a generated WAV report. It does not test the SwiftUI app launch, a real video corpus, Finder extension registration, Finder menu placement, extension activation, selected-file permissions, or the Finder-to-window handoff.
+- The CI workflow installs current Homebrew formulae, while the staging script rejects versions other than its exact pins. This is a known reproducibility/maintenance risk.
+- The outer app is ad-hoc signed in CI and passes the workflow's code-signature verification. This is not Developer ID signing or notarization. README wording that calls the CI ZIP simply “unsigned” is imprecise; the accurate distinction is “ad-hoc signed, not Developer ID-signed or notarized.”
+- The latest remote Actions run observed is run #60 on commit `60de6fe`, completed successfully. It executes the current CI workflow, but it does not add Finder functionality or prove local GUI/Finder behavior.
+- The last reported local branch state included a local-only commit `85786ca` while remote main was `b9039c1`. The local Mac's current HEAD/status has not been rechecked after remote main advanced to `60de6fe`. Preserve both histories and inspect the local graph before synchronizing; no force push.
+
+### Finder integration revalidation against Apple documentation
+
+The earlier work-log entry correctly left the Finder mechanism undecided, but the options can now be ranked more precisely.
+
+**1. Finder Sync is the relevant mechanism for a direct Finder contextual-menu item.**
+
+Apple documents `FIFinderSyncProtocol.menu(for:)` as the API for returning custom Finder menus. The extension can inspect selected items through `FIFinderSyncController.selectedItemURLs()`. It manages configured directories through `FIFinderSyncController.directoryURLs`, and the extension receives directory-observation callbacks for those folders and their descendants.
+
+Apple's documentation also states that Finder Sync is designed primarily for file-synchronization products and is not intended as a general-purpose way to modify Finder. This is a real product-fit caveat, not a reason to assume the API cannot work. A minimal prototype is required.
+
+**2. Finder Sync is scoped to monitored folders, not automatically every file on every volume.**
+
+The containing app must provide a first-run setup experience to let the user choose folders to monitor and enable the Finder extension. Files inside those monitored folders and descendants can receive the contextual menu. A claim that the menu appears for every arbitrary file everywhere would be inaccurate until separately proven.
+
+The reference macOS MediaInfo project by sbarex uses this same Finder Sync model: users launch its containing app to configure monitored folders and enable its Finder Sync extension; the contextual menu then appears for supported files inside those folders. Its README also describes a separate helper/XPC process for analysis and notes limitations for CloudStorage locations. This is strong evidence that Finder Sync is the closest existing implementation pattern for the requested MediaInfo-like workflow, but it is not proof that every implementation detail can be copied unchanged.
+
+**3. Quick Actions and Services are fallbacks, not equivalents to the desired direct menu.**
+
+Apple documents Quick Actions under Finder's “Quick Actions” submenu and Services under “Services”. They can provide a supported file action and may be useful as a broad-coverage fallback, but they do not meet a strict requirement for a first-level custom contextual-menu item.
+
+**4. The user's requested information window differs from the reference MediaInfo menu behavior.**
+
+The sbarex MediaInfo Finder extension describes rendering file metadata as items inside the Finder contextual menu. The user has separately specified a menu command that opens a dedicated information window. These are related but distinct UX requirements.
+
+For neulbo MEDIA INFO, retain the user's stated preference: a Finder command such as “미디어 정보 보기” should open a dedicated information window. Do not silently replace that with a menu full of metadata rows. However, the exact handoff from a Finder Sync extension to the containing app/window must be proven in a prototype; do not assume every app-extension URL-opening API is supported by Finder Sync.
+
+### Design verdict
+
+**The Finder-first direction is correct, but the implementation plan needs a concrete correction before coding.**
+
+- Keep the Finder Sync extension as the primary candidate for a direct contextual-menu command.
+- Add a first-run setup/settings flow in the containing app for choosing monitored folders and enabling the extension. The app need not be manually launched for every file inspection after setup.
+- Keep the Finder extension lightweight. Its menu callback should return promptly. Do not run a potentially slow full `MediaInfo --Full` scan synchronously while Finder is constructing the contextual menu.
+- Prefer a single “미디어 정보 보기” menu command. When selected, hand off the selected file URL(s) to the main app or a suitable helper, open the requested information window, and run the MediaInfo scan asynchronously. The extension-to-app/helper handoff is a prototype gate, not an assumed capability.
+- Reuse the existing MediaInfo parser/model and suitable SwiftUI detail UI, but refactor the analysis engine/runtime path so it works correctly outside the current main-app process.
+- Do not add an always-running login item, XPC broker, or multiple helper processes pre-emptively. First prototype the smallest supported Finder Sync action-to-window path. Add a helper only if sandbox, mounted-volume, latency, or process-lifecycle tests demonstrate the need.
+- Test folder scope and access on the user's actual media locations: a normal local folder, an external disk/volume, and a network-mounted volume if used. Treat CloudStorage/File Provider locations as a separate compatibility test.
+- Keep the existing arm64/macOS 14+ and GitHub Releases/DMG distribution decisions. Finder extension embedding, nested signing, registration, permissions, and notarization become additional release requirements.
+
+### Important UX clarification retained for implementation
+
+The product requirement is not “never launch any app process.” macOS must run the Finder extension and may launch the containing app/helper when the command is selected. The requirement is that the user must not have to open the main app manually before each inspection.
+
+The first installation/setup may require opening the containing app once to select monitored folders and enable/approve the extension. After setup, the intended per-file flow is Finder right-click → “미디어 정보 보기” → information window.
+
+### Corrected implementation sequence
+
+1. **Finder Sync proof of concept:** add a minimal Finder Sync extension target; configure one test folder; return one menu item for selected files; verify actual menu placement and selection URLs on the user's Mac.
+2. **Cold-launch handoff proof:** with the main app not running, click the menu item and verify that the selected file reaches the containing app and a dedicated information window appears. Repeat while the app is already running. If the chosen handoff is unsupported, stop and evaluate the supported alternative before building the rest.
+3. **Connect existing analysis engine:** reuse MediaInfo parsing/models, fix runtime discovery for the extension/helper bundle layout, and run analysis asynchronously after the window opens.
+4. **Permission and volume tests:** local folder, external disk, multiple selection, then network and CloudStorage compatibility where relevant.
+5. **Metadata/UI validation:** test real MP4/MOV first, then ProRes/MXF/MTS/M2TS and audio samples. Verify both structured fields and raw JSON.
+6. **Packaging and release:** embed the extension correctly, sign nested code in the correct order, sign the containing app last, enable Developer ID/hardened runtime as required, notarize/staple, and distribute a DMG.
+7. **Git reconciliation:** check the actual local Mac branch/status and compare it with current remote main before pulling, merging, rebasing, or pushing.
+
+### Source references checked for this audit
+
+- Apple Finder Sync overview: https://developer.apple.com/documentation/FinderSync
+- Apple Finder Sync menu callback: https://developer.apple.com/documentation/findersync/fifindersyncprotocol/menu(for:)
+- Apple Finder Sync selected items and monitored directories: https://developer.apple.com/documentation/findersync/fifindersynccontroller
+- Apple Finder Sync monitored directories: https://developer.apple.com/documentation/findersync/fifindersynccontroller/directoryurls
+- Apple AppKit App Extensions / Quick Actions: https://developer.apple.com/documentation/appkit/app-extensions
+- Apple Services Info.plist key: https://developer.apple.com/documentation/bundleresources/information-property-list/nsservices
+- Reference macOS MediaInfo Finder Sync implementation: https://github.com/sbarex/MediaInfo
+
+### Audit status
+
+- [x] Review the complete historical work log and identify superseded snapshots.
+- [x] Re-check the current README, XcodeGen project, workflow, Swift sources, packaging scripts, test script, and third-party notices.
+- [x] Confirm that Finder Sync is the closest candidate for a direct Finder contextual-menu item.
+- [x] Confirm the monitored-folder scope and first-run setup requirement.
+- [x] Distinguish the requested dedicated information window from the reference app's metadata-in-menu presentation.
+- [x] Record the Finder-to-app handoff and extension runtime path as prototype gates.
+- [ ] Implement and test the Finder Sync proof of concept.
+- [ ] Verify cold-launch handoff and dedicated information window.
+- [ ] Verify file permissions and external/network volume behavior.
+- [ ] Integrate and test the existing MediaInfo engine through the Finder flow.
+- [ ] Reconcile local Git history with remote main.
+- [ ] Complete Developer ID signing, notarization, stapling, and DMG validation.
+
+This audit updates the product/architecture assessment only. It does not claim that a Finder extension, first-run folder setup, app handoff, dedicated Finder-invoked information window, or any new local Mac test has been implemented.
