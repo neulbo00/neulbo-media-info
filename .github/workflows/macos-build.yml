@@ -40,7 +40,7 @@ jobs:
           xcodebuild \
             -project neulbo-media-info.xcodeproj \
             -scheme NeulboMediaInfo \
-            -configuration Debug \
+            -configuration Release \
             -destination 'platform=macOS' \
             -derivedDataPath build/DerivedData \
             ARCHS=arm64 \
@@ -50,7 +50,26 @@ jobs:
 
       - name: Stage and verify standalone MediaInfo runtime
         run: |
-          APP_PATH="build/DerivedData/Build/Products/Debug/neulbo MEDIA INFO.app"
+          APP_PATH="build/DerivedData/Build/Products/Release/neulbo MEDIA INFO.app"
           test -d "$APP_PATH"
           bash Scripts/stage-mediainfo.sh "$APP_PATH"
           bash Scripts/verify-bundled-mediainfo.sh "$APP_PATH"
+
+      - name: Verify app bundle and create ZIP artifact
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release/neulbo MEDIA INFO.app"
+          APP_EXECUTABLE="$APP_PATH/Contents/MacOS/neulbo MEDIA INFO"
+          test -d "$APP_PATH/Contents"
+          test -x "$APP_EXECUTABLE"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Contents/Info.plist")" = "com.neulbo.media-info"
+          test "$(lipo -archs "$APP_EXECUTABLE")" = "arm64"
+          mkdir -p build/artifacts
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" build/artifacts/neulbo-media-info-arm64.zip
+
+      - name: Upload standalone app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: neulbo-media-info-arm64
+          path: build/artifacts/neulbo-media-info-arm64.zip
+          if-no-files-found: error
+          retention-days: 14
