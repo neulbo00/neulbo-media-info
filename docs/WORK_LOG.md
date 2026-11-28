@@ -3,7 +3,7 @@
 Project: neulbo MEDIA INFO  
 Repository: https://github.com/neulbo00/neulbo-media-info  
 Target: macOS 14+, Apple Silicon (arm64) only for initial release  
-Last updated: 2026-11-28 (JST)
+Last updated: 2026-11-29 (JST)
 
 ## 2026-11-28 - MediaInfo CLI dependency and distribution review
 
@@ -117,8 +117,7 @@ The two Homebrew dylibs are strong candidates for app-bundle inclusion. System l
 
 1. Run `otool -L /opt/homebrew/bin/mediainfo` to confirm the CLI's direct dependencies.
 2. Inspect the repository's Swift CLI adapter, project-generation configuration, and resource-copy build phases.
-3. Confirm whether the adapter launches the executable by a bundle-relative path and whether it uses a process environment compatible with relocated dylibs.
-4. Prototype bundling and rewrite install names / loader paths (for example, `@executable_path/../Frameworks` or a suitable `@rpath`) only after the actual bundle layout is confirmed.
+3. Confirm whether the adapter launches the executable by a bundle-relative path and whether it uses a process environment compatible with relocated dylibs.4. Prototype bundling and rewrite install names / loader paths (for example, `@executable_path/../Frameworks` or a suitable `@rpath`) only after the actual bundle layout is confirmed.
 5. Verify `codesign --verify --deep --strict` and run the bundled CLI on a clean macOS account or machine without Homebrew.
 6. Keep signing/notarization as a separate release validation stage.
 
@@ -237,8 +236,7 @@ The user approved the following initial distribution scope for `neulbo MEDIA INF
 - [x] Agree on initial distribution channel and artifact format (GitHub Releases / DMG).
 - [x] Agree on initial architecture and OS scope (Apple Silicon arm64 / macOS 14+).
 - [x] Agree on standalone runtime goal and bundled MediaInfo dependencies.
-- [x] Agree on manual GitHub Releases updates for the initial release.
-- [ ] Inspect Mach-O install IDs and `LC_RPATH` values.
+- [x] Agree on manual GitHub Releases updates for the initial release.- [ ] Inspect Mach-O install IDs and `LC_RPATH` values.
 - [ ] Implement reproducible ARM64 runtime staging and packaging.
 - [ ] Verify the app on a Mac environment without Homebrew / MediaInfo.
 - [ ] Complete signing, hardened runtime, notarization, and release validation.
@@ -357,8 +355,7 @@ This is a runner-selection finding only. The workflow has not yet been changed.
   - Copies the MediaInfo CLI into `Contents/Resources/mediainfo`.
   - Copies `libmediainfo.0.dylib` and `libzen.0.dylib` into `Contents/Frameworks`.
   - Rewrites the CLI and dylib load commands to loader-relative paths and assigns stable dylib IDs.
-  - Invokes the independent verification script after staging.
-- `Scripts/verify-bundled-mediainfo.sh`
+  - Invokes the independent verification script after staging.- `Scripts/verify-bundled-mediainfo.sh`
   - Checks that all three binaries are present and ARM64-only.
   - Rejects non-system absolute dylib dependencies.
   - Checks the expected relocated load commands and dylib IDs.
@@ -477,7 +474,6 @@ The commits above trigger a new Actions run. Confirm the new synthetic WAV test 
 - Updated the README to document this capability.
 
 These changes are committed but still require the next macOS Actions run to validate compilation and packaging.
-
 
 ## 2026-11-28 - Run #45 passed; media-analysis smoke test verified
 
@@ -697,3 +693,46 @@ The nested MediaInfo CLI and dylib signing fix does not sign the completed .app 
 - [ ] Download the new artifact and verify the app bundle with codesign --verify --deep --strict.
 - [ ] Launch the app and test the bundled MediaInfo CLI on the user's Mac.
 - [ ] Plan Developer ID signing and notarization separately for public distribution.
+
+## 2026-11-29 - Local Xcode development environment prepared
+
+### User-provided terminal verification
+
+The user confirmed the following local Mac development environment:
+
+- Xcode application exists at `/Applications/Xcode.app`.
+- Installed Xcode version: `Xcode 27.2`, build `27B52`.
+- The active developer directory was initially `/Library/Developer/CommandLineTools`.
+- The user switched the active developer directory to `/Applications/Xcode.app/Contents/Developer` using `sudo xcode-select --switch`.
+- After the switch, `xcode-select -p` returned `/Applications/Xcode.app/Contents/Developer`.
+- `xcodebuild -version` successfully returned Xcode 27.2 / build 27B52.
+- Homebrew version: `7.0.17`.
+- XcodeGen was installed with `brew install xcodegen`; installed version: `2.49.0`.
+
+### Assessment
+
+The local machine now has the Xcode command-line build tools pointed at the installed Xcode application, and XcodeGen is available. No Xcode reinstall is needed based on the supplied output.
+
+This confirms toolchain setup only. It does not yet confirm that the local repository clone exists, that its working tree is clean, that XcodeGen project generation succeeds, or that the app builds locally.
+
+### Next steps
+
+1. Locate the existing local clone of `neulbo-media-info`.
+2. Inspect its Git branch, latest commit, and working-tree status before changing any files.
+3. Compare the local checkout with the GitHub `main` branch and preserve any uncommitted local work.
+4. Run `xcodegen generate` only after confirming the correct project directory and reviewing the existing project files.
+5. Build the existing `NeulboMediaInfo` scheme for Apple Silicon and record the actual result.
+6. Continue investigating the downloaded app's bundled MediaInfo execution and app-bundle signature behavior; do not treat local toolchain readiness as proof that those issues are fixed.
+
+### Current status
+
+- [x] Confirm Xcode 27.2 is installed.
+- [x] Set the active developer directory to the installed Xcode application.
+- [x] Confirm `xcodebuild -version` works.
+- [x] Install and verify XcodeGen 2.49.0.
+- [ ] Locate and inspect the local repository clone.
+- [ ] Check local Git status and synchronize safely with GitHub.
+- [ ] Generate the Xcode project and complete a local ARM64 build.
+- [ ] Verify the rebuilt app and bundled MediaInfo CLI on the user's Mac.
+
+No repository source code, XcodeGen configuration, build workflow, or app binary was changed as part of this environment-setup entry.
