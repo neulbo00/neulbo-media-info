@@ -1232,3 +1232,149 @@ The first installation/setup may require opening the containing app once to sele
 - [ ] Complete Developer ID signing, notarization, stapling, and DMG validation.
 
 This audit updates the product/architecture assessment only. It does not claim that a Finder extension, first-run folder setup, app handoff, dedicated Finder-invoked information window, or any new local Mac test has been implemented.
+
+## 2026-11-29 - Mid-project review: official macOS MediaInfo, paid features, and integration correction
+
+### Why this review was performed
+
+The user clarified that the project was started on the understanding that the macOS MediaInfo experience and its paid features would be studied and implemented. The user also requires a durable record of every verification, including negative results, and explicit statements when something cannot be achieved.
+
+This entry is a corrective review. It takes precedence over the earlier 2026-11-29 entry that selected Finder Sync as the primary integration candidate. That earlier recommendation was premature and is superseded below.
+
+### Official macOS MediaInfo rechecked
+
+Sources checked on 2026-11-29:
+
+- Mac App Store macOS listing: https://apps.apple.com/jp/app/mediainfo/id510620098?mt=12
+- Official MediaArea macOS download page: https://mediaarea.net/en/MediaInfo/Download/Mac_OS
+- Official MediaInfo source repository: https://github.com/MediaArea/MediaInfo
+- Current Cocoa app Info.plist, fetched from: https://raw.githubusercontent.com/MediaArea/MediaInfo/master/Source/GUI/Cocoa/MediaInfo-Info.plist
+- Apple Services property documentation: https://developer.apple.com/documentation/bundleresources/information-property-list/nsservices
+- Apple archived Services properties documentation: https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/SysServices/Articles/properties.html
+
+**Confirmed macOS product facts**
+
+- MediaArea distributes a native macOS GUI through the Mac App Store for Intel and Apple Silicon. The official download page currently identifies the App Store GUI as the preferred, better-integrated macOS version; it separately lists an older-style free GUI, CLI, and dylib.
+- The Mac App Store listing describes shell integration including drag-and-drop and a Context menu.
+- The current macOS App Store listing describes display formats including text and tree, export formats including text, XML, JSON, and EBUCore, and analysis support for a broad set of containers, video, audio, subtitle, and chapter data.
+- The Japanese Mac App Store listing showed a base price of ¥150 and optional in-app purchases of ¥1,300 lifetime or ¥500 yearly at the time checked. Prices may change by storefront and date.
+- The listing says the in-app purchase adds more preference settings, comparison of several media files, and further features (“more to come”). It does not enumerate every additional preference or promise the details of future features. Do not invent those unspecified features.
+
+### Critical implementation discovery: official MediaInfo uses macOS Services
+
+The official MediaInfo Cocoa app's current `Source/GUI/Cocoa/MediaInfo-Info.plist` was fetched directly from the MediaArea GitHub source. Its `NSServices` declaration contains:
+
+- Menu label: `Analyze with MediaInfo`
+- Handler method: `analyzeService`
+- Service port: `MediaInfo`
+- Accepted file types: `public.movie`, `public.video`, `public.audio`, `public.image`, and `public.subtitle`
+- A file-path context requirement and file-send declarations.
+
+Apple documents `NSServices` as the native macOS mechanism for advertising app-provided Services, including a menu title, invoked method, and accepted file types. This is direct source evidence of the mechanism used by the official macOS MediaInfo GUI; it is not an inference from a third-party Finder extension.
+
+**Correction to the previous architecture recommendation**
+
+The previous audit promoted Finder Sync Extension as the primary implementation route. That was not sufficiently researched and was the wrong first choice for reproducing the official MediaInfo macOS integration.
+
+The project should first prototype the same native macOS Services mechanism (`NSServices`) used by official MediaInfo. It is a much closer match, avoids assuming that Finder Sync's monitored-folder model is required, and is explicitly present in the official app's Info.plist.
+
+Finder Sync is not deleted from consideration. It is a fallback only if a real test shows that Services cannot meet the desired Finder context-menu visibility or behavior. Finder Sync has important monitored-folder and extension lifecycle constraints and should not be added pre-emptively.
+
+**Menu placement qualification**
+
+The official source proves that MediaInfo registers a Services menu command named “Analyze with MediaInfo”. Apple describes this as a Services item. This review does not prove that the item is always displayed at the top level of every Finder contextual menu on every supported macOS version. Menu placement and discoverability must be tested on the user's Mac. Do not describe it as a guaranteed first-level item before testing.
+
+### Paid macOS features: verified scope and project commitment
+
+The paid features explicitly named by the current Mac App Store listing are:
+
+1. **Additional preference settings.** The listing does not enumerate all settings. The project must define and record a concrete preference list based on observed app behavior and the user's workflow before claiming parity.
+2. **Comparison of several media files.** This is explicitly named and is a clear implementation requirement for the project.
+3. **Further features (“more to come”).** This is an open-ended store description, not a defined specification. No one can honestly promise to reproduce unknown future features. Add future features only when MediaArea documents/releases them or the user specifies them.
+
+The user's stated project expectation is to implement the paid functionality, not merely the free/basic metadata display. This commitment is now recorded. It does not mean that every unspecified future feature is already known.
+
+### Feasibility assessment
+
+**Confirmed feasible in principle**
+- Native macOS Services registration using `NSServices`.
+- Receiving selected file URLs through the Services pasteboard mechanism.
+- Launching/activating the containing application when the service is invoked, then presenting a dedicated metadata window.
+- Reusing the existing MediaInfo CLI/runtime and JSON analysis layer.
+- Implementing multi-file comparison in the project's own UI using multiple MediaInfo reports.
+- Implementing additional preferences in the project's own settings UI.
+
+**Not yet verified**
+- That the current XcodeGen SwiftUI app can register and expose the service correctly on the user's current macOS version.
+- Exact placement/visibility of the item in Finder's contextual menu and Services submenu.
+- Whether the service launches the app from a cold state and delivers one or multiple selected file URLs correctly.
+- Access to files on external disks, network volumes, and provider-managed locations when invoked through Services.
+- The exact set and semantics of every paid preference in the official app.
+- Visual/behavioral parity of the comparison view without inspecting the official app directly.
+
+**Not promised / cannot be claimed**
+- Exact reproduction of undocumented or future “more to come” features.
+- Guaranteed first-level Finder context-menu placement on all macOS versions.
+- Complete parity with Windows MediaInfo or the official macOS paid version before a feature-by-feature test matrix passes.
+- A successful implementation based only on a CI build or static source inspection.
+
+### Current project status re-evaluated
+
+The existing repository remains a useful foundation but is not yet a faithful implementation of the requested product:
+
+- The current app is a SwiftUI app-first importer.
+- The current project does not declare the official MediaInfo-style `NSServices` service.
+- The current project does not contain Finder Sync extension code either.
+- The existing MediaInfo CLI adapter and JSON parsing path are reusable.
+- The existing UI does not yet provide verified paid multi-file comparison or the full paid preference set.
+- The CI run validates build/package and a synthetic WAV analysis path, not Finder Services, paid features, or real-world media parity.
+
+No app source code was changed during this review. No Finder integration or paid feature is marked implemented by this documentation entry.
+
+### Verification ledger: required format for future work
+
+Every meaningful test must be recorded in `docs/WORK_LOG.md` with:
+
+- Test ID and date/time.
+- Question/hypothesis being tested.
+- Environment: macOS version, Mac architecture, Xcode/tool versions, app build/commit.
+- Exact steps or command executed.
+- Expected result.
+- Actual result, including full error text or screenshot reference where available.
+- Outcome: PASS, FAIL, BLOCKED, or NOT TESTED.
+- What the result proves.
+- What it does not prove.
+- Next action and responsible party.
+
+A build passing is not proof that the app launches. A CLI test passing is not proof that Finder Services works. A single WAV test is not proof of video/MXF/MTS support. A static code review is not a runtime test. Never upgrade a result beyond the evidence.
+
+### Ordered next steps after this review
+
+1. Inspect the official MediaInfo App Store screenshots and, if possible, the installed app's actual Preferences and Compare screens. Record only observable settings and behaviors; do not guess.
+2. Implement a minimal `NSServices` prototype in the existing project, using the official menu label “Analyze with neulbo MEDIA INFO” or the final agreed wording.
+3. Verify on the user's Mac that Finder's contextual menu exposes the service and that selecting it cold-launches the app and opens a dedicated information window with the selected file.
+4. Test one file, multiple files, local folder, external disk, and network/provider-managed locations separately.
+5. Connect the existing MediaInfo CLI analysis layer to the service flow.
+6. Define the preference parity checklist and implement the verified settings.
+7. Implement multi-file comparison and test with files that differ in codec, frame rate, dimensions, audio layout, duration, and container.
+8. Update CI with a build-time check for the service declaration and add automated tests for argument parsing/comparison logic where possible. Runtime Finder UI tests remain manual on macOS.
+9. Reconcile the local/remote Git histories only after inspecting the current local repository state.
+
+### Audit status
+
+- [x] Recheck the official macOS MediaInfo App Store listing.
+- [x] Recheck the official MediaArea macOS download page.
+- [x] Fetch the official Cocoa `MediaInfo-Info.plist` from the MediaArea source repository.
+- [x] Confirm the official macOS app registers `NSServices` with “Analyze with MediaInfo”.
+- [x] Confirm the App Store listing names multi-file comparison and additional preferences as in-app purchase features.
+- [x] Correct the previous premature Finder Sync-first recommendation.
+- [x] Define a verification-ledger format for future work.
+- [ ] Inspect and document the official app's actual paid Preferences and Compare screens.
+- [ ] Prototype and runtime-test `NSServices` on the user's Mac.
+- [ ] Verify cold launch, selected-file handoff, and information window.
+- [ ] Implement and test paid multi-file comparison.
+- [ ] Define, implement, and test the verified additional preferences.
+- [ ] Test representative video/audio formats and external media storage.
+- [ ] Complete release signing, notarization, and DMG validation.
+
+This entry supersedes the prior Finder Sync-first recommendation. The new primary path is to reproduce the official macOS MediaInfo app's `NSServices` integration first. Finder Sync remains a fallback only if testing demonstrates that Services cannot satisfy the required menu behavior.
