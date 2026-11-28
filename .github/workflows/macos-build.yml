@@ -69,6 +69,11 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Contents/Info.plist")" = "com.neulbo.media-info"
           test "$(lipo -archs "$APP_EXECUTABLE")" = "arm64"
           cp THIRD_PARTY_NOTICES.md "$APP_PATH/Contents/Resources/ThirdPartyNotices.md"
+
+      - name: Sign and verify completed app bundle
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release/neulbo MEDIA INFO.app"
+          bash Scripts/sign-and-verify-app.sh "$APP_PATH"
           mkdir -p build/artifacts
           ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" build/artifacts/neulbo-media-info-arm64.zip
 
