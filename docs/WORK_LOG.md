@@ -248,7 +248,6 @@ This entry records a product/distribution decision only; it does not claim that 
 ## 2026-11-28 - Mach-O install IDs and run-path inspection received
 
 ### User-provided terminal results
-
 The user ran `otool -D` and inspected `LC_RPATH` / `LC_ID_DYLIB` load commands for the CLI executable and both dylibs.
 
 - `mediainfo`: `otool -D` returned only the file heading and no install ID. This is expected for an executable rather than a dylib.
@@ -497,7 +496,6 @@ Artifact:
 - Size: 3,396,850 bytes
 - Expires: 2026-12-12
 - SHA-256: `4738a413049b06937bab5264b84fe5660982dfe3dfda4e69f4ac240ce2e94d49`
-
 This confirms the build, bundled runtime, raw-report implementation compilation, and synthetic audio metadata test on GitHub's Apple Silicon runner. It does **not** replace a GUI launch or real-world media test on a separate Mac without Homebrew.
 
 ### Remaining release gates
@@ -870,3 +868,63 @@ The existing work log is therefore the canonical place to append subsequent veri
 
 No application source, project configuration, build script, or workflow was changed in this step. This entry records repository setup and verification only.
 
+
+## 2026-11-29 - Local project, packaging scripts, and Swift source review
+
+### User-provided local repository inspection
+
+The user supplied read-only terminal output from the local clone at `/Users/neulbo/Developer/neulbo-media-info`.
+
+- `git status --short` returned no entries, confirming the working tree was clean at the time of inspection.
+- `project.yml` defines the `NeulboMediaInfo` macOS application target, bundle identifier `com.neulbo.media-info`, product/display name `neulbo MEDIA INFO`, minimum macOS 14.0, Swift 5.10, and Hardened Runtime build setting.
+- The XcodeGen target lists `Sources/NeulboMediaInfo` as its source directory. It does not declare a MediaInfo resource or a build phase to stage MediaInfo runtime files.
+
+### Repository file inventory
+
+Six Swift source files were confirmed:
+
+- `AVFoundationInspector.swift`
+- `ContentView.swift`
+- `MediaInfoCLIInspector.swift`
+- `MediaInspecting.swift`
+- `MediaModels.swift`
+- `NeulboMediaInfoApp.swift`
+
+Four shell scripts were confirmed:
+
+- `Scripts/stage-mediainfo.sh`
+- `Scripts/verify-bundled-mediainfo.sh`
+- `Scripts/test-bundled-mediainfo.sh`
+- `Scripts/sign-and-verify-app.sh`
+
+The workflow file is `.github/workflows/macos-build.yml`.
+
+### Static review findings
+
+1. **Runtime lookup:** `MediaInfoCLIInspector` checks `Bundle.main.resourceURL/mediainfo` first, then local executable paths including Homebrew. This preserves the intended packaged path while allowing development on a machine with Homebrew.
+2. **Analysis engine selection:** `PreferredMediaInspector` falls back to AVFoundation only for `InspectorError.engineUnavailable`. Launch failures, non-zero CLI exits, and invalid JSON are surfaced as errors rather than silently switching engines. This is current behavior, not yet classified as a defect; the desired fallback policy remains a product decision.
+3. **Fallback scope:** `AVFoundationInspector` accepts MOV, MP4, M4V, WAV, and MP3, and explicitly marks its report incomplete. It warns that MXF/MTS/M2TS and several detailed broadcast/video metadata fields require MediaInfoLib.
+4. **UI behavior:** `ContentView` provides file import, multi-file selection, drag-and-drop, an analysis progress indicator, stream/field display, warnings, and expandable raw MediaInfo JSON. The UI displays the selected engine name and warnings.
+5. **Bundling sequence:** `stage-mediainfo.sh` checks ARM64 and exact formula versions, copies the CLI and two dylibs, rewrites load commands/install IDs, signs the modified nested Mach-O files, and invokes the verifier. The verifier checks signatures, architecture, relocated dependencies, install IDs, and CLI version. A synthetic WAV smoke test validates JSON parsing and basic audio metadata.
+6. **Outer app signing:** `sign-and-verify-app.sh` ad-hoc signs the completed app bundle and performs strict deep verification. The workflow runs it after copying third-party notices and before creating the ZIP artifact.
+7. **CI reproducibility risk:** the staging script requires exact versions (`media-info 26.10`, `libmediainfo 26.10`, `libzen 0.4.41_1`), while the workflow installs unpinned Homebrew formulae. A future formula update could make CI fail at the version assertion. This is a maintenance risk to address with an explicit dependency pinning strategy; no change has been made yet.
+8. **Local-vs-CI distinction:** the workflow stages MediaInfo after the Xcode build. Since `project.yml` has no corresponding resource-copy phase, a plain local Xcode build does not by itself prove that the app contains a standalone MediaInfo runtime. On this development Mac the adapter may instead find the Homebrew CLI. A separate local staging/test step or an Xcode build phase will be needed to validate the packaged runtime locally.
+
+### Validation boundaries
+
+This was a source/configuration review only.
+
+- No source code, project configuration, scripts, workflow, generated Xcode project, or app bundle was modified.
+- No `xcodegen generate`, local `xcodebuild`, GUI launch, or new GitHub Actions run was performed in this review.
+- The supplied clean Git status was observed before any proposed implementation changes.
+- The script logic was read, but its current behavior has not been re-executed locally in this step.
+- Ad-hoc signing remains engineering validation only; Developer ID signing, notarization, stapling, and DMG release validation remain outstanding.
+
+### Next steps
+
+1. Inspect the README and third-party notices against the current implementation.
+2. Decide the intended fallback policy for MediaInfo launch/analysis errors.
+3. Choose a reproducible Homebrew dependency pinning approach for CI.
+4. Decide how local Xcode builds should stage MediaInfo, without weakening the clean standalone packaging checks.
+5. Generate the Xcode project and perform a local ARM64 build only after checking Git status again.
+6. Record actual build, GUI, media-file, and bundled-runtime test results separately.
