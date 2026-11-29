@@ -767,6 +767,33 @@ GitHub 기록 원칙:
 - 다음: 사용자 Mac에서 대표 MXF/MTS/M2TS 파일에 대해 `mdls -name kMDItemContentType -name kMDItemContentTypeTree`를 실행하고, 필요 시 Swift `UTType` conformance 확인. 실측 전 `UTImportedTypeDeclarations`를 추측으로 추가하지 않는다.
 - 판정: **UTI MAPPING NOT VERIFIED / NO PLIST CHANGE YET**.
 
+### PR-TRACKING-001 — Finder 전달/선택 후속 수정 진행 상태
+
+- 날짜: 2026-11-30 (JST)
+- PR #3 [Select the latest file received from Finder Services](https://github.com/neulbo00/neulbo-media-info/pull/3)
+  - 브랜치: `fix/finder-select-latest-requested-file`
+  - head: `2feca12514b5dab7bba4f25bfc661b8fb291ef53`
+  - 수정: 새 Finder 요청의 첫 번째 유효 file URL을 항상 선택해 상세창이 새 요청 파일로 전환되도록 함.
+  - Actions #114 / Run ID `46282135136`: 기록 시점 **IN PROGRESS**.
+  - 사용자 Mac A→B 전환/복수 파일/동일 파일 재요청 검증: pending.
+- PR #4 [Handle raw file paths in Finder Services fallback](https://github.com/neulbo00/neulbo-media-info/pull/4)
+  - 브랜치: `fix/finder-file-path-fallback`
+  - head: `c1680a6167f8d35e607b847c325dceab776df4f3`
+  - 수정: raw absolute POSIX path는 `URL(fileURLWithPath:)`, serialized file URL은 `URL(string:)`로 구분 처리.
+  - Actions workflow: PR 생성 직후 아직 run 확인 전.
+  - 사용자 Mac pasteboard 실측: pending.
+- 두 PR 모두 main에 아직 병합하지 않았다. CI 결과 확인 후 각각 검토한다.
+
+
+### UTI-INVESTIGATION-002 — Apple 시스템 UTI 문서 대조
+
+- 날짜: 2026-11-30 (JST)
+- Apple 공식 문서 [System-declared uniform type identifiers](https://developer.apple.com/documentation/uniformtypeidentifiers/system-declared-uniform-type-identifiers)에는 `UTType.mpeg2TransportStream`이 MPEG-2 transport stream movie format을 나타내는 시스템 타입으로 등재되어 있다.
+- Apple 공식 문서 [UTType.video](https://developer.apple.com/documentation/uniformtypeidentifiers/uttype-swift.struct/video)는 `public.video`가 `UTType.movie`에 conform한다고 명시한다.
+- 다만 확인한 문서 내용만으로 `public.mpeg-2-transport-stream`이 `public.movie`에 conform하는지, 사용자 Mac의 .mts/.m2ts 확장자가 실제로 그 타입으로 해석되는지까지 확정할 수 없다.
+- 확인한 Apple 시스템 타입 목록에는 MXF 전용 시스템 UTI가 명시적으로 확인되지 않았다. 서드파티 앱이 등록한 UTI일 가능성은 있으나 사용자 Mac의 실제 등록 상태는 미확인.
+- 결론: 공식 문서만으로 NSSendFileTypes를 추가/수정하지 않는다. 사용자 Mac에서 .mxf, .mts, .m2ts 각각의 `kMDItemContentType` 및 `kMDItemContentTypeTree`를 실측한 후 필요한 UTI 선언을 결정한다.
+- 판정: **APPLE MPEG-2 TS TYPE CONFIRMED / MOVIE CONFORMANCE AND LOCAL EXTENSION MAPPING UNVERIFIED / MXF UTI UNVERIFIED**.
 
 ### FIX-FINDER-SECOND-FILE-001 — Finder 새 요청 파일 선택 버그 수정
 
@@ -779,7 +806,7 @@ GitHub 기록 원칙:
   - 요청 URL이 이미 라이브러리에 있더라도 이번 Finder 요청의 첫 파일을 항상 선택해 상세 화면이 해당 요청 대상으로 전환되게 한다.
   - 복수 파일 요청에서는 첫 번째 전달 파일을 선택하고 나머지는 라이브러리에 보존한다. 현재 UI는 단일 선택형이므로 이 동작을 명시한다.
 - Finder Services/AppDelegate/Info.plist 등록은 수정하지 않는다.
-- 검증: 코드 변경 검토 완료. macOS CI 및 사용자 Mac에서 앱 실행 중 A→B 전환, 단일/복수 선택, 동일 파일 재요청 테스트는 pending.
+- 검증: 코드 변경 검토 완료. Actions #114 빌드/패키징 단계 성공. 사용자 Mac에서 앱 실행 중 A→B 전환, 단일/복수 파일, 동일 파일 재요청 테스트는 pending.
 - 테스트 인프라: 저장소에서 XCTest 검색 결과가 없고 project.yml에도 테스트 타깃이 없다. 이번 단순 UI 상태 수정에 별도 테스트 타깃을 새로 도입하지 않고, CI 빌드와 명시적 수동 회귀 절차로 검증한다.
 - 수동 회귀 절차:
   1. 앱을 실행하고 Finder Services로 파일 A를 연다.
@@ -787,4 +814,4 @@ GitHub 기록 원칙:
   3. 왼쪽 목록에 A/B가 있고 상세 제목 및 정보가 B로 바뀌는지 확인한다.
   4. B를 다시 요청해도 B가 선택되는지 확인한다.
   5. 복수 파일을 선택해 서비스 실행 시 첫 전달 파일이 표시되고 다른 파일도 목록에 남는지 확인한다.
-- 판정: **CODE FIX PREPARED / CI AND MAC GUI REGRESSION PENDING**.
+- 판정: **CODE FIX / CI BUILD AND PACKAGING PASS / MAC GUI REGRESSION PENDING**.
