@@ -74,8 +74,9 @@ let images = [
     (256, "AppIcon-256.png", "1x"), (256, "AppIcon-256-2x.png", "2x"),
     (512, "AppIcon-512.png", "1x"), (512, "AppIcon-512-2x.png", "2x")
 ]
-let entries = images.map { size, filename, scale in
-    """
+let entries = images.map { item in
+    let (size, filename, scale) = item
+    return """
     { "filename": "\(filename)", "idiom": "mac", "scale": "\(scale)", "size": "\(size)x\(size)" }
     """
 }.joined(separator: ",\n    ")
