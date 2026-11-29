@@ -1216,3 +1216,46 @@ GitHub 기록 원칙:
   4. 원본 JSON 전체 보기 기능은 유지해 데이터 손실을 방지한다.
   5. 여러 실제 포맷의 MediaInfo JSON을 대조한 뒤 필드 순서를 확정하고 테스트 fixture로 회귀 검증한다.
 - 판정: **CURRENT FIELD ORDER RULE IDENTIFIED / USER-CENTRIC PRIORITY ORDER NOT IMPLEMENTED / DESIGN AND FIXTURE REVIEW REQUIRED**.
+
+
+### MAC-UI-METADATA-DESIGN-RESEARCH-001 — MediaInfo 공식 표시 방식 및 항목 우선순위 조사
+
+- 날짜: 2026-11-30 (JST)
+- 사용자 확인: 최신 앱이 실제로 실행되는 것을 확인. Finder Services 실행 대상이 구형 앱인지 여부는 이번 표시 구성 조사와 별개로 처리.
+- 조사한 공개 자료:
+  - MediaArea 공식 MediaInfo 소개: General/Container, Video, Audio, Text, Chapters에 표시되는 대표 정보 범위.
+  - MediaArea 공식 Screenshots: MXF 예제의 General, Video, Audio 다중 트랙, Text(EIA-608/EIA-708), Other(Time code) 출력 구조.
+  - MediaArea 공식 Fields 사전: General, Video, Audio, Text, Other의 필드 의미 및 정의.
+- 핵심 조사 결과:
+  - MediaInfo는 파일 전체(General)와 개별 스트림(Video/Audio/Text/Other)을 분리한다.
+  - 같은 종류의 스트림이 여러 개면 Audio #1, Audio #2처럼 각각 독립적으로 표시한다.
+  - MXF 예제에서 타임코드는 Video 필드에만 두지 않고 Other 스트림으로도 표시한다.
+  - 영상 기술 필드에는 포맷/코덱, 해상도, 프레임레이트, 색 공간, 크로마 서브샘플링, 비트 심도, 스캔 방식, 타임코드 등이 포함된다.
+  - 오디오 필드에는 포맷/코덱, 채널 수/배치, 샘플레이트, 비트 심도, 비트레이트, 언어 등이 포함된다.
+  - MediaArea 공식 소개: https://mediaarea.net/ko/MediaInfo
+  - 공식 Screenshots: https://mediaarea.net/en/MediaInfo/Screenshots
+  - 공식 Fields 사전: https://mediaarea.net/en/MediaInfo/Support/Fields
+- 현재 앱 구현과 비교:
+  - 현재 상위 트랙 순서는 MediaInfo JSON track 배열 순서.
+  - 각 트랙의 필드는 키 알파벳순.
+  - 화면은 2열 LazyVGrid 카드이며 고정 우선순위나 하위 그룹이 없다.
+  - Raw JSON은 별도 DisclosureGroup으로 보존.
+- 제안하는 표시 규칙(설계안, 아직 구현하지 않음):
+  1. 섹션 순서: General → Video → Audio → Text → Other → Menu(존재할 때).
+  2. 각 트랙은 개별 카드/섹션으로 유지하고 트랙 번호, ID, Language, Title, Default/Forced 등 식별 정보를 보존.
+  3. General 우선순위: 파일명/경로, 컨테이너/상용 포맷, 크기, 재생시간, 전체 비트레이트, 대표 프레임레이트, 인코딩/작성 정보, 날짜 및 태그.
+  4. Video 하위 그룹: Format & Codec → Dimensions & Aspect → Frame & Timecode → Color & HDR → Bitrate & Compression → Encoding details.
+  5. Audio 하위 그룹: Format & Codec → Track identity & Language → Channels & Layout → Sampling & Bit depth → Bitrate & Compression → Duration/Delay/Encoding details.
+  6. Text 하위 그룹: Format/Codec → Language/Title → Muxing mode → Default/Forced → 기타.
+  7. Other/Menu는 타입에 맞는 필드를 보존하며 타임코드 및 챕터를 누락하지 않는다.
+  8. 표시 레이아웃은 2열 임의 카드보다 정렬된 Key-Value 표를 우선 검토한다. 트랙별 접기/펼치기 및 추가 정보 접기를 지원한다.
+  9. 필드가 없으면 표시하지 않는다. 값의 의미를 바꾸는 임의 추론/환산은 하지 않고, 단위 표기 및 사람이 읽기 쉬운 라벨만 일관되게 적용한다.
+  10. 미리 정의하지 않은 필드는 버리지 않고 Additional information에 보존하며 Raw JSON은 계속 유지한다.
+  11. 모든 필드는 포맷별 fixture를 통해 표시 여부, 순서, 값 보존을 회귀 테스트한다.
+- 방송/영상 제작 관점에서 특히 중요하게 다룰 항목: MXF/QuickTime 컨테이너 프로파일, 코덱/상용 포맷명, 해상도, frame rate 및 mode, scan type/order, chroma subsampling, bit depth, color primaries/transfer/matrix, HDR, timecode source/start, audio channel count/layout, sample rate/bit depth, 다중 오디오/자막 트랙.
+- 주의 및 한계:
+  - 공식 Fields 사전은 필드 정의를 제공하지만 모든 포맷에서 모든 필드가 존재한다는 뜻은 아니다.
+  - MediaInfo의 실제 GUI 모드별 화면과 우리 앱의 최종 디자인을 동일시하지 않는다. 이번 안은 공식 분류/필드/예제 출력에 기반한 앱 자체 UI 제안이다.
+  - 채널 수만으로 채널별 실제 콘텐츠/마이크 소스를 추정하지 않는다.
+  - TimeCode 정보는 데이터가 발견된 위치/스트림 유형을 존중하며 임의로 합치지 않는다.
+- 판정: **OFFICIAL FIELD TAXONOMY AND MXF EXAMPLE REVIEWED / PROPOSED DISPLAY ORDER DOCUMENTED / IMPLEMENTATION NOT STARTED**.
