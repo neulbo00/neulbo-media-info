@@ -568,7 +568,7 @@ GitHub 기록 원칙:
 - 제공 ZIP: `media-info-test-fixtures.zip` (4.4 MB), SHA-256 `fdc4d0d6d20cd3d6b447baa772c2530ae91bed8f432c11e498b6c8eb97b69c7b`.
 - 포함 실행 스크립트: `run_app6_test.sh`. 사용자의 앱 6 번들 CLI를 직접 호출해 각 파일별 exit code, stdout byte 수, stderr 및 JSON `media.track` 유효성을 출력하도록 구성.
 - 검증 한계: 현재 작업 실행 환경은 Linux이며 macOS 앱 6/번들 MediaInfo CLI를 실행할 수 없다. 따라서 현재 PASS는 **파일 생성/컨테이너 유효성/스크립트 구문/ZIP 무결성**에 한정한다. 앱 6 MediaInfo JSON 분석 검증은 아직 실행되지 않았으며 PASS로 기록하지 않는다.
-- 다음 단계: 사용자가 ZIP을 Mac에서 풀고 `./run_app6_test.sh "$HOME/Downloads/neulbo MEDIA INFO 6.app"` 실행. 6개 결과를 통해 일본어 경로 문제와 컨테이너/CLI 문제를 분리한다. 이후 동일 파일을 Finder 우클릭으로 실행해 CLI 직접 검사와 Finder Services/UI 경로를 비교한다.
+- 다음 단계: 앱 6 CLI 직접 검사는 `MAC-CLI-FIXTURE-001`에서 6/6 PASS로 완료됐다. 동일한 6개 파일을 Finder 우클릭으로 실행해 CLI 직접 검사와 Finder Services/UI 경로를 비교한다.
 - 판정: **FIXTURE GENERATION PASS / FFMPEG PROBE PASS / APP6 CLI TEST PASS (6/6)**.
 
 
