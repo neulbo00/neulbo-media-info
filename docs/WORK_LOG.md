@@ -804,3 +804,14 @@ GitHub 기록 원칙:
 - PR #5 Actions #117 / Run ID `46282327201`: 기록 시점 **IN PROGRESS**.
 - PR #6 Actions: 기록 시점 아직 run 확인 전.
 - 두 PR은 최신 main에서 시작해 작업 일지 충돌을 피하도록 재작성했다. CI 통과 후 병합한다.
+### PR-TRACKING-003 — 최신 코드 전용 PR 상태
+
+- 날짜: 2026-11-30 (JST)
+- 이전 PR #3/#4/#5/#6은 작업 일지 변경 충돌을 피하기 위한 재작성 과정에서 모두 닫았으며, 병합되지 않았다.
+- 현재 활성 PR은 모두 최신 main 기반이며 코드 파일만 변경한다. 작업 일지는 main에서 통합 기록한다.
+  - PR #7: [Select the latest file received from Finder Services](https://github.com/neulbo00/neulbo-media-info/pull/7), head `cef04bf1b83a6d24ba7577371e799b56b27d5e15`, Actions #120 / Run ID `46282442328`.
+  - PR #8: [Handle raw file paths in Finder Services fallback](https://github.com/neulbo00/neulbo-media-info/pull/8), head `7878b2fca475ffea58e746ec238166532a0bf1d3`, Actions #121 / Run ID `46282446181`.
+  - PR #9: [Remove text-only context filter from Finder file service](https://github.com/neulbo00/neulbo-media-info/pull/9), head `9205fcde3da053a461ba86a6f755ae309860fe3a`, Actions #122 / Run ID `46282451510`.
+- 기록 시점 세 PR의 macOS Build workflow는 모두 **IN PROGRESS**.
+- PR #9은 Apple Services Properties 문서 근거에 따라 `NSRequiredContext`를 빈 딕셔너리로 바꾸며, `NSSendFileTypes`와 Finder service provider 코드는 보존한다.
+- 병합 후 각 PR의 CI 결과와 실제 Finder GUI 검증 대기 항목을 이 문서에 반영한다.
