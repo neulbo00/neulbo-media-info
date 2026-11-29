@@ -205,8 +205,17 @@ struct ContentView: View {
     }
 
     private func addFiles(_ urls: [URL]) {
-        for url in urls where !files.contains(url) { files.append(url) }
-        if selectedURL == nil { selectedURL = urls.first }
+        let incomingFiles = urls.filter { $0.isFileURL && !$0.hasDirectoryPath }
+        guard let firstIncomingFile = incomingFiles.first else { return }
+
+        for url in incomingFiles where !files.contains(url) {
+            files.append(url)
+        }
+
+        // A Finder Services request represents a new user selection. Always
+        // switch the detail view to that request, even when another file is
+        // already selected or the requested URL is already in the library.
+        selectedURL = firstIncomingFile
     }
 
     @MainActor
