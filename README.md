@@ -47,10 +47,14 @@ See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the current licensing r
 
 1. Install Xcode 16 or later.
 2. Install XcodeGen and MediaInfo for local development: `brew install xcodegen media-info`
-3. From this directory run: `xcodegen generate`
+3. From this directory run: `swift Scripts/generate-app-icon.swift` then `xcodegen generate`
 4. Open `neulbo-media-info.xcodeproj` and build the `NeulboMediaInfo` scheme. The app will use the installed `mediainfo` command when available.
 
 Minimum deployment target: macOS 14.0. Apple Silicon is the primary target.
+
+## App version and icon
+
+The development version is `0.1.0` (build `1`). The version is embedded in the app bundle for Finder's Get Info panel and shown in the app's About panel and sidebar. The custom macOS AppIcon asset catalog is generated from `Sources/NeulboMediaInfo/Resources/AppIcon.svg` by `Scripts/generate-app-icon.swift`.
 
 ## Distribution checklist
 

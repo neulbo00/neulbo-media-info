@@ -29,6 +29,9 @@ jobs:
           brew install xcodegen media-info
           brew list --versions xcodegen media-info libmediainfo libzen
 
+      - name: Generate app icon asset catalog
+        run: swift Scripts/generate-app-icon.swift
+
       - name: Generate Xcode project
         run: xcodegen generate
 
@@ -74,6 +77,10 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :NSServices:0:NSPortName' "$INFO_PLIST")" = "neulbo MEDIA INFO"
           test "$(/usr/libexec/PlistBuddy -c 'Print :NSServices:0:NSMenuItem:default' "$INFO_PLIST")" = "미디어 정보 보기"
           test "$(lipo -archs "$APP_EXECUTABLE")" = "arm64"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$INFO_PLIST")" = "0.1.0"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$INFO_PLIST")" = "1"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconName' "$INFO_PLIST")" = "AppIcon"
+          test -s "$APP_PATH/Contents/Resources/Assets.car"
           cp THIRD_PARTY_NOTICES.md "$APP_PATH/Contents/Resources/ThirdPartyNotices.md"
 
       - name: Sign and verify completed app bundle

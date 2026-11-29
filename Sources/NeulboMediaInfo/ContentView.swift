@@ -13,6 +13,14 @@ struct ContentView: View {
 
     private let inspector = PreferredMediaInspector()
 
+    private var appVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Unknown"
+    }
+
+    private var buildVersion: String {
+        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "Unknown"
+    }
+
     var body: some View {
         HStack(spacing: 0) {
             sidebar
@@ -92,7 +100,12 @@ struct ContentView: View {
                 }
             }
             Spacer()
-            Text("LOCAL ANALYSIS • OFFLINE FIRST").font(.system(size: 9, weight: .medium, design: .monospaced)).foregroundStyle(.tertiary)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("LOCAL ANALYSIS • OFFLINE FIRST").font(.system(size: 9, weight: .medium, design: .monospaced)).foregroundStyle(.tertiary)
+                Text("APP VERSION  \(appVersion)  ·  BUILD  \(buildVersion)")
+                    .font(.system(size: 9, weight: .medium, design: .monospaced))
+                    .foregroundStyle(.tertiary)
+            }
         }
         .padding(18)
         .frame(width: 255)
