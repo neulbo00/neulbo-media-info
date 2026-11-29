@@ -1,7 +1,7 @@
 # neulbo MEDIA INFO — 작업 일지
 
 - 저장소: https://github.com/neulbo00/neulbo-media-info
-- 브랜치: `main` | 기준일: 2026-11-29 (JST)
+- 브랜치: `main` | 기준일: 2026-11-30 (JST)
 - 목표 플랫폼: macOS 14+, Apple Silicon (arm64)
 - 배포 목표: GitHub Releases / 독립 실행형 DMG
 - 상세 원문 이력: [WORK_LOG_HISTORY.md](WORK_LOG_HISTORY.md)
@@ -43,6 +43,7 @@ Finder-first 방향은 고정한다. 단순 드래그앤드롭 앱이나 앱을 
 | 영역 | 상태 | 근거 / 남은 검증 |
 |---|---|---|
 | SwiftUI 앱 기반 | 구현됨 / CI PASS | ARM64 빌드 성공 |
+| 사용자 Mac Xcode Release ARM64 빌드 | PASS | 2026-11-30 로컬 xcodebuild 성공; 앱 번들 생성 확인 |
 | MediaInfo CLI 어댑터 | 구현됨 | JSON 분석 경로 및 원본 JSON 보존 확인 |
 | CLI 및 dylib 번들링 | CI 및 앱 6 로컬 PASS | 앱 6에서 v26.10 실행 및 MOV JSON 분석 성공 |
 | Finder Services 등록 | 구현됨 | Info.plist NSServices 및 서비스 Provider 코드 |
@@ -246,8 +247,7 @@ Preferences 소스에서 확인:
 - 사용자가 새로 실행한 앱 화면 캡처 확인: 빈 라이브러리의 메인 화면이며 화면에 MediaInfo 엔진 버전 표시는 보이지 않음.
 - 사용자가 이어서 실행한 첫 번째 터미널 진단은 계속 `~/Downloads/neulbo MEDIA INFO.app`을 대상으로 함. 따라서 이 결과는 이전 Downloads 앱의 CLI 해시 `3620b142...`, 서명 FAIL, 종료 코드 137을 다시 확인한 것이며 새 Actions Artifact의 상태를 검증한 결과가 아님.
 - 두 번째 진단은 `~/Desktop/neulbo MEDIA INFO.app`을 대상으로 했으나 해당 경로에 앱이 없어 모든 검사에서 `No such file or directory` / 종료 코드 127. 이 결과는 새 Artifact의 실패가 아니라 지정한 경로에 앱이 없다는 뜻임.
-- 정정: 이전 안내에서 Actions ZIP이 자동으로 사용자 Mac의 Desktop에 앱으로 설치/압축 해제된 것처럼 `~/Desktop/neulbo MEDIA INFO.app` 경로를 예시로 사용한 것은 부정확했음. ZIP 다운로드 및 macOS 설치 위치는 사용자가 수행한 단계에 따라 달라지므로 실제 앱 경로를 먼저 찾아야 함.
-- 현재 상태: 검증된 Actions #90 Artifact 앱의 로컬 CLI 실행/서명은 아직 검증되지 않음. 화면 캡처만으로 실행 중인 앱의 설치 경로나 번들 버전을 식별할 수 없음.
+- 정정: 이전 안내에서 Actions ZIP이 자동으로 사용자 Mac의 Desktop에 앱으로 설치/압축 해제된 것처럼 `~/Desktop/neulbo MEDIA INFO.app` 경로를 예시로 사용한 것은 부정확했음. ZIP 다운로드 및 macOS 설치 위치는 사용자가 수행한 단계에 따라 달라지므로 실제 앱 경로를 먼저 찾아야 함.- 현재 상태: 검증된 Actions #90 Artifact 앱의 로컬 CLI 실행/서명은 아직 검증되지 않음. 화면 캡처만으로 실행 중인 앱의 설치 경로나 번들 버전을 식별할 수 없음.
 - 다음: Mac에서 Spotlight 메타데이터로 앱 복사본 위치를 검색하고, 결과 중 사용자가 실제 실행한 앱의 경로를 확정한 뒤 그 경로에 대해 CLI 해시/서명/버전을 확인. 별도로 UI의 버전 표시는 제품 요구사항인지 확인하고, 필요하면 About/Settings 또는 화면 하단에 엔진 버전을 명시하는 설계를 검토한다.
 - 제품 방향(Finder 우클릭 → 미디어 정보 보기 → 정보창)은 변경하지 않는다.
 
@@ -428,7 +428,6 @@ GitHub 기록 원칙:
 - 증명 범위: 해당 앱 6, 해당 MOV, 해당 사용자 Mac 환경의 CLI 분석 성공. 앱 UI의 JSON 처리/표시, 기존에 오류가 났던 별도 MOV(`KOUGEI EXPO_DAY1_05高校生花イケパフォーマンス PGM.MOV`), Finder 콜드 런치 및 서비스 동작까지 성공했다는 뜻은 아님.
 - 다음: 앱 6을 실행 대상으로 고정해 Finder Services가 실제로 이 앱에 연결되는지 확인하고, 기존 문제 MOV도 동일 CLI로 독립 분석한다. 이후 UI에서 분석 결과 표시까지 확인한다. 사용자의 로컬 디스크/외장 볼륨에 대한 접근은 현재 대화 도구에서 직접 보장되지 않으므로 해당 로컬 검증은 사용자 실행 결과가 필요하다.
 
-
 ### CHECKPOINT-2026-11-29-001 — 중간 진행 점검 및 상태 대시보드 정정
 
 - 기준: 2026-11-29 (JST), main 브랜치.
@@ -597,8 +596,7 @@ GitHub 기록 원칙:
   - 이 테스트 세트에 대해서는 일본어 파일명 자체가 CLI 실패 원인이 아니다.
 - 이 결과가 증명하지 않는 것:
   - Finder Services의 pasteboard 파일 전달, 메뉴 노출, 앱 cold launch.
-  - Finder에서 전달된 실제 파일 URL/보안 접근 권한.
-  - 앱 내부 Swift JSON 어댑터 및 정보창 렌더링.
+  - Finder에서 전달된 실제 파일 URL/보안 접근 권한.  - 앱 내부 Swift JSON 어댑터 및 정보창 렌더링.
   - 이전에 오류가 보고된 실제 촬영 원본 MOV/MP4/MXF의 분석 성공.
   - 복수 파일 선택/비교 기능.
 - 해석 및 후속:
@@ -797,8 +795,7 @@ GitHub 기록 원칙:
 ### PR-TRACKING-002 — Finder 후속 PR 최신 상태 정정
 
 - 날짜: 2026-11-30 (JST)
-- PR #3과 PR #4는 main의 최신 WORK_LOG 기록과 병합 충돌이 발생해 병합하지 않고 닫았다. 코드 변경을 폐기한 것은 아니다.
-- 동일 수정은 최신 main을 기준으로 새 PR로 재작성했다:
+- PR #3과 PR #4는 main의 최신 WORK_LOG 기록과 병합 충돌이 발생해 병합하지 않고 닫았다. 코드 변경을 폐기한 것은 아니다.- 동일 수정은 최신 main을 기준으로 새 PR로 재작성했다:
   - PR #5 [Select the latest file received from Finder Services](https://github.com/neulbo00/neulbo-media-info/pull/5), branch `fix/finder-select-latest-requested-file-v2`, head `9a635eef6da09021337af914482d7c0691907dc1`.
   - PR #6 [Handle raw file paths in Finder Services fallback](https://github.com/neulbo00/neulbo-media-info/pull/6), branch `fix/finder-file-path-fallback-v2`, head `f067860216d532002628af97ecc9dbf8f45e8b14`.
 - PR #5 Actions #117 / Run ID `46282327201`: 기록 시점 **IN PROGRESS**.
@@ -880,3 +877,29 @@ GitHub 기록 원칙:
 - 최신 main 코드 확인: `ContentView.addFiles`가 새 요청 파일을 항상 선택하고, `MediaInfoAppDelegate`가 raw absolute path를 안전하게 file URL로 변환하며, `Info.plist`의 `NSRequiredContext`는 빈 딕셔너리다.
 - 실제 Finder 메뉴 노출, cold launch, 일본어 파일명 파일 정보창 표시, 두 번째 파일 전환, MXF/MTS/M2TS 확장자별 메뉴 노출은 사용자 Mac end-to-end 검증 전까지 pending.
 - 판정: **LATEST MAIN CODE MERGED / PR CI PASS / USER MAC END-TO-END PENDING**.
+
+### MAC-XCODE-RELEASE-BUILD-001 — 최신 main 로컬 Release ARM64 빌드
+
+- 날짜: 2026-11-30 (JST)
+- 사용자 Mac 환경: Apple Silicon MacBook Air, Xcode 27.2, XcodeGen 2.49.0.
+- 로컬 저장소: `$HOME/Developer/neulbo-media-info`.
+- 기준 브랜치: `sync/github-main-20261130-011559`, HEAD `fc65cb7` (당시 `origin/main`과 동일).
+- XcodeGen으로 `neulbo-media-info.xcodeproj` 생성 및 `NeulboMediaInfo` scheme 확인 완료. 생성된 `.xcodeproj`는 의도대로 untracked 상태이며 커밋 대상이 아니다.
+- 실행 구성: Release / arm64 / generic macOS destination / DerivedData `build/DerivedData`.
+- 결과: **BUILD SUCCEEDED / BUILD PASS**. `neulbo MEDIA INFO.app`이 `build/DerivedData/Build/Products/Release/` 아래 생성된 것을 `ls -ld`로 확인.
+- Xcode 로그의 CodeSign 단계는 `Sign to Run Locally` identity를 사용해 로컬 ad-hoc 서명을 수행했다.
+- 컴파일 경고 2건:
+  - `AVFoundationInspector.swift:62`: `CMFormatDescription`에서 `CMVideoFormatDescription`으로의 조건부 캐스팅이 항상 성공한다는 경고.
+  - `AVFoundationInspector.swift:93`: `CMFormatDescription`에서 `CMAudioFormatDescription`으로의 조건부 캐스팅이 항상 성공한다는 경고.
+  - 두 항목 모두 warning이며 빌드는 성공했다. 기능 오류나 빌드 실패로 판정하지 않는다. 후속 코드 정리 후보로 남긴다.
+- Xcode 로그에 `Supported platforms ... is empty` 및 App Intents metadata extraction skipped 경고도 출력됐으나, 현재 빌드 결과는 성공이며 앱 번들이 생성됐다. 해당 경고의 런타임 영향은 별도 문제가 관찰되기 전까지 단정하지 않는다.
+- 이 결과가 증명하는 것: 최신 main 소스가 사용자 Mac의 Xcode 27.2에서 Release arm64로 컴파일·링크되고 앱 번들이 생성됨.
+- 이 결과가 증명하지 않는 것: MediaInfo CLI/dylib가 앱에 스테이징되었다는 것, 번들 CLI 실행/JSON 분석, 최종 앱 서명 검증, Finder Services 메뉴 노출, cold launch, 실제 파일 정보 표시.
+- 다음 순서(저장소 스크립트 기준):
+  1. `bash Scripts/stage-mediainfo.sh "build/DerivedData/Build/Products/Release/neulbo MEDIA INFO.app"`
+  2. `bash Scripts/verify-bundled-mediainfo.sh "build/DerivedData/Build/Products/Release/neulbo MEDIA INFO.app"`
+  3. `bash Scripts/test-bundled-mediainfo.sh "build/DerivedData/Build/Products/Release/neulbo MEDIA INFO.app"`
+  4. `THIRD_PARTY_NOTICES.md`를 앱 Resources에 복사한 뒤 `bash Scripts/sign-and-verify-app.sh "build/DerivedData/Build/Products/Release/neulbo MEDIA INFO.app"` 실행.
+  5. 완성된 앱에서 Finder Services GUI end-to-end 검증.
+- 주의: 위 단계는 GitHub Actions workflow 및 저장소 스크립트의 순서를 따른다. 현재는 1차 Xcode build까지만 PASS이며, 번들 런타임 스테이징/검증과 Finder GUI 검증은 아직 실행 전이다.
+- 판정: **LOCAL RELEASE ARM64 BUILD PASS / BUNDLED MEDIAINFO AND FINDER E2E NOT TESTED**.
