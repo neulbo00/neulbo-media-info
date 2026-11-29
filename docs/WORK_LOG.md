@@ -1869,3 +1869,57 @@ Target executable:
 - [ ] Retest Finder workflow.
 
 No application source code or parser implementation was changed in this diagnostic step.
+
+
+## 2026-11-29 - Local bundled MediaInfo signature verification failure
+
+### User-provided terminal results
+
+For `$HOME/Downloads/neulbo MEDIA INFO.app/Contents/Resources/mediainfo`:
+
+- `file`: Mach-O 64-bit executable, arm64.
+- `xattr -l`: no extended attributes were listed for the executable.
+- `codesign -dv --verbose=4`: reports an ad-hoc signature, no TeamIdentifier, and an embedded CodeDirectory.
+- `codesign --verify --deep --strict`: fails with:
+  `invalid signature (code or signature have been modified)`.
+- `spctl --assess --type execute -vv`: also reports invalid signature; exit status 1.
+
+### Repository implementation reviewed
+
+The current `Scripts/stage-mediainfo.sh`:
+- Copies the pinned Homebrew CLI and dylibs into the app.
+- Rewrites Mach-O load commands with `install_name_tool`.
+- Re-signs the modified libzen, libmediainfo, and CLI with ad-hoc signatures after those edits.
+- Calls `Scripts/verify-bundled-mediainfo.sh`, which verifies each nested runtime signature before running `mediainfo --Version`.
+
+The CI workflow then runs `Scripts/sign-and-verify-app.sh`, which applies an ad-hoc deep signature to the completed app bundle and verifies the bundle.
+
+### Assessment
+
+- The executable has the expected ARM64 architecture, so architecture mismatch is not indicated by the `file` result.
+- No extended attributes were reported on the executable; this does not establish the absence of attributes on every item in the app bundle.
+- The local nested executable's signature verification failure is a concrete integrity/signing problem. An ad-hoc signature by itself is not proof of validity; the cryptographic verification must pass.
+- `spctl` rejection alone is not a reliable diagnosis of a broken binary because this engineering build is ad-hoc signed and has no Developer ID identity. However, the separate `codesign --verify` failure is not expected and must be investigated.
+- The shell's earlier exit status 137 shows the process was killed, but the present results do not conclusively establish that the signature failure caused the kill.
+- CI run #76 previously passed its bundle verification and smoke test. The local downloaded copy now failing signature verification means the local artifact must be compared against a fresh CI artifact or original Homebrew binary before changing packaging code.
+
+### Next diagnostic steps
+
+1. Verify the outer app bundle signature separately from the nested CLI signature.
+2. Run `codesign --verify --strict --verbose=4` on the CLI and each bundled dylib to identify the exact failing code object.
+3. Record SHA-256 hashes for the bundled CLI and the local Homebrew CLI; run the Homebrew CLI's `--Version` as a control.
+4. Inspect extended attributes on the app bundle recursively, without removing or changing them.
+5. If necessary, download a fresh CI artifact and compare hashes before making any packaging changes.
+
+### Current status
+
+- [x] Confirm bundled CLI is arm64.
+- [x] Confirm no extended attributes are listed on the CLI itself.
+- [x] Confirm the CLI is ad-hoc signed.
+- [x] Confirm CLI signature verification fails locally.
+- [ ] Determine whether the outer app bundle and bundled dylibs also fail verification.
+- [ ] Compare local bundled CLI against Homebrew CLI and a fresh CI artifact.
+- [ ] Identify why the local binary's signature is invalid and why the process is killed.
+- [ ] Restore a verified runnable bundled runtime and resume MOV/MP4 diagnostics.
+
+No source code or packaging script was changed in this diagnostic step.
