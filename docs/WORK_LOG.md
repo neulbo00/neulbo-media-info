@@ -1024,3 +1024,18 @@ GitHub 기록 원칙:
 - 앞서 사용자가 Finder 메뉴 선택 시 Downloads의 `neulbo MEDIA INFO 7.app`이 실행됐다고 보고한 사실은 유지한다. 이번 프로세스 스냅샷은 그 과거 재현을 반증하지 않는다.
 - 다음: Finder에서 서비스를 다시 실행하고 정보창이 표시된 상태에서 `ps -axo pid=,ppid=,comm=,args=` 전체 목록을 앱 이름의 대소문자 비구분 검색으로 확인한다. 검색된 PID가 있으면 `lsof -a -p PID -d txt`로 실제 실행 파일 경로를 확인한다.
 - 판정: **NO MATCHING PROCESS IN THIS SNAPSHOT / SERVICE PROVIDER PATH STILL UNKNOWN**.
+
+
+### MAC-FINDER-INFO-WINDOW-VISIBILITY-001 — Finder 서비스 실행 후 정보창 표시 확인
+
+- 날짜: 2026-11-30 (JST)
+- 사용자가 Finder 파일 우클릭 → `미디어 정보 보기`를 실행했을 때 최종적으로 미디어 정보창이 표시된다고 확인.
+- 사용성 문제: 서비스 실행 직후 앱/정보창이 전면에 나타나지 않아 사용자가 별도로 프로그램을 찾아 확인해야 했음.
+- 이번 확인으로 Finder 서비스 요청, 앱 실행, 파일 분석 후 정보창 표시까지의 동작은 사용자 보고 기준으로 확인됐다.
+- 아직 미확인:
+  - 정보창이 표시되기까지의 지연 및 창이 뒤에 표시되는 정확한 상태.
+  - Finder 서비스가 호출한 앱의 실제 경로/버전. Downloads 7 실행 재현은 기존 기록에 유지하되, 이번 확인만으로 현재 서비스 제공자를 특정하지 않는다.
+  - 앱 활성화 및 창 전면 표시 코드의 원인.
+- 직전 프로세스 검색 스냅샷에서 일치 프로세스가 없었던 결과는 검색 시점/조건에 한정하며, 이번 정보창 표시 보고와 모순으로 처리하지 않는다.
+- 다음: 앱 활성화 및 창 표시 구현을 소스에서 검토하고, 서비스 요청 시 앱 활성화와 정보창 전면 표시가 보장되는지 확인한다. 서비스 제공자 경로 식별은 별도 진단으로 계속한다.
+- 판정: **FINDER SERVICE RESULT WINDOW DISPLAY CONFIRMED (USER-REPORTED) / FOREGROUND ACTIVATION ISSUE OPEN / SERVICE PROVIDER PATH UNKNOWN**.
