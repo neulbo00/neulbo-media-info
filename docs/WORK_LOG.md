@@ -1823,3 +1823,49 @@ Consequently, the current alert does not distinguish malformed/non-JSON stdout, 
 - [ ] Capture MOV and MP4 stdout/stderr/exit statuses.
 - [ ] Identify and correct the MOV report parsing failure.
 - [ ] Re-run Finder regression tests for MP4 and MOV.
+
+
+## 2026-11-29 - Bundled MediaInfo executable killed during version check
+
+### User-provided terminal result
+
+The user ran the version check against the executable inside the downloaded app bundle:
+
+```text
+zsh: killed "$BIN" --Version
+종료 코드: 137
+표준 출력: empty
+오류 출력: empty
+```
+
+Target executable:
+`$HOME/Downloads/neulbo MEDIA INFO.app/Contents/Resources/mediainfo`
+
+### Assessment
+
+- The bundled MediaInfo process is terminated even for the lightweight `--Version` invocation.
+- Exit status 137 is consistent with termination by signal 9 (SIGKILL) in the shell's reported status; the shell output alone does not identify which macOS subsystem or policy caused the kill.
+- This failure occurs before any MOV/MP4 JSON report is produced. Therefore the current diagnostic blocker is executable launch/termination, not yet the Swift JSON parser.
+- The stdout and stderr capture files were created by shell redirection, but both are empty.
+- Do not modify the JSON parser or claim a MOV-specific parser root cause until the bundled executable can be run and its report captured.
+
+### Next diagnostics
+
+1. Inspect the executable's file type and architecture using `file`.
+2. Inspect extended attributes and quarantine metadata using `xattr -l`.
+3. Inspect code-signing metadata and verification using `codesign -dv --verbose=4` and `codesign --verify --deep --strict` (capture errors).
+4. Inspect Gatekeeper assessment using `spctl --assess --type execute -vv` where applicable.
+5. Compare the bundled executable's hash and metadata with the known-good Homebrew executable at `/opt/homebrew/bin/mediainfo`, without assuming they are identical.
+6. Review relevant macOS crash/termination logs only if the preceding checks do not explain the kill.
+
+### Current status
+
+- [x] Confirm bundled executable exists and has executable permission.
+- [x] Run bundled executable version check and capture exit status.
+- [x] Confirm the process is killed with shell exit status 137 and produces no output.
+- [ ] Identify the macOS cause of termination.
+- [ ] Restore a runnable bundled MediaInfo executable.
+- [ ] Capture MOV and MP4 JSON/stderr and resume parser investigation.
+- [ ] Retest Finder workflow.
+
+No application source code or parser implementation was changed in this diagnostic step.
