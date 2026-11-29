@@ -48,7 +48,7 @@ Finder-first 방향은 고정한다. 단순 드래그앤드롭 앱이나 앱을 
 | CLI 및 dylib 번들링 | CI 및 최신 로컬 앱 PASS | 최신 로컬 Release 앱에서 v26.10, arm64, 서명 및 의존성 검증 성공; 합성 WAV 분석 PASS |
 | Finder Services 등록 | 구현됨 | Info.plist NSServices 및 서비스 Provider 코드 |
 | Finder 파일 전달 | 부분 PASS | 사용자 Mac MP4 한 건 전달 성공; cold-launch/복수 파일 미검증 |
-| MP4 정보 표시 | 부분 PASS | 테스트한 MP4 한 건에서 정보 표시 |
+| 실제 테스트 미디어 파일 정보 표시 | PASS (사용자 보고) | 최신 로컬 Release 앱에서 사용자가 테스트 파일들을 열어 정보 표시 정상 확인; 구체적 포맷/파일 목록 및 Finder 실행 경로는 미기록 |
 | MOV 분석 | 부분 PASS | 앱 6에서 별도 ProRes MOV 성공; 기존 문제 MOV는 미재검증 |
 | CI ARM64 빌드 | PASS | Actions #76 및 #90 |
 | CI 앱/내부 바이너리 서명 | PASS | #76/#90 로그, ad-hoc 서명 |
@@ -929,3 +929,15 @@ GitHub 기록 원칙:
 - 서명 범위: 현재 서명은 로컬 개발·검증용 ad-hoc 서명이다. Developer ID 서명, Hardened Runtime 배포 설정 및 Apple notarization은 완료되지 않았다.
 - 다음 단계: 이 완성된 앱을 구분 가능한 임시 위치에 설치/복사한 뒤 앱을 완전히 종료하고 Finder에서 테스트 파일 우클릭 → `미디어 정보 보기`를 실행한다. 메뉴 노출, cold launch, 선택 파일의 정보 표시, 앱 실행 중 다른 파일을 다시 요청했을 때 상세 화면이 새 파일로 전환되는지 순서대로 검증한다.
 - 판정: **LOCAL RELEASE APP / BUNDLED MEDIAINFO WAV SMOKE TEST / AD-HOC APP SIGNATURE PASS / FINDER GUI END-TO-END PENDING**.
+
+
+### MAC-LOCAL-MEDIA-FILES-001 — 실제 미디어 파일 정보 표시 확인
+
+- 날짜: 2026-11-30 (JST)
+- 대상 앱: `build/DerivedData/Build/Products/Release/neulbo MEDIA INFO.app` (최신 로컬 Release 앱).
+- 사용자가 테스트 미디어 파일들을 실행/열어 정보 표시를 확인했고, 파일들의 정보가 문제없이 표시되었다고 보고함.
+- 결과: **PASS (사용자 보고)**.
+- 범위: 실제 미디어 파일에서 앱의 분석 결과와 정보 표시가 정상 동작한 것으로 기록한다. 다만 이번 보고에는 구체적인 파일명·컨테이너/코덱·파일 수가 포함되지 않아 포맷별 테스트 매트릭스는 확정하지 않는다.
+- Finder에서 앱을 종료한 상태로 우클릭 메뉴를 선택해 cold launch한 것인지, 앱 실행 중 파일을 연 것인지가 명시되지 않았다. 따라서 Finder Services 메뉴 노출, cold launch, Finder 파일 전달 및 A→B 재요청은 별도 GUI E2E 확인 전까지 pending으로 유지한다.
+- 기존 합성 WAV smoke test PASS 및 최종 앱 ad-hoc signature PASS는 MAC-LOCAL-BUNDLE-VERIFY-001에 기록되어 있다.
+- 판정: **LOCAL APP REAL-MEDIA DISPLAY PASS (USER-REPORTED) / FINDER SERVICES END-TO-END PENDING**.
