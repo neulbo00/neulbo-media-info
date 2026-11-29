@@ -1923,3 +1923,55 @@ The CI workflow then runs `Scripts/sign-and-verify-app.sh`, which applies an ad-
 - [ ] Restore a verified runnable bundled runtime and resume MOV/MP4 diagnostics.
 
 No source code or packaging script was changed in this diagnostic step.
+
+
+## 2026-11-29 - Full app and nested runtime signature checks
+
+### User-provided terminal results
+
+For `~/Downloads/neulbo MEDIA INFO.app`:
+
+- Outer app: `codesign --verify --deep --strict --verbose=4` failed with `code has no resources but signature indicates they must be present`.
+- Bundled `Contents/Resources/mediainfo`: failed with `invalid signature (code or signature have been modified)`.
+- Bundled `Contents/Frameworks/libmediainfo.0.dylib`: same invalid-signature result.
+- Bundled `Contents/Frameworks/libzen.0.dylib`: same invalid-signature result.
+- Local Homebrew `/opt/homebrew/bin/mediainfo --Version`: succeeded and reported MediaInfoLib v26.10.
+- SHA-256:
+  - Bundled CLI: `3620b142ffa57996e675c414f040b3018c9553a461b462a971a454d1e33bc2ca`
+  - Homebrew CLI path: `c2384f09444e14c9a31b1fc774e798c9e5183ba301e551bdc6fb6e2ab3259e05`
+
+### Assessment
+
+- The Homebrew CLI runs successfully, so the local Homebrew installation is a working control.
+- All three bundled Mach-O code objects fail strict signature verification. This points to a bundle staging, signing, artifact transfer, or post-sign modification issue affecting the packaged runtime; the exact stage is not yet known.
+- The bundled CLI hash is expected to differ from the Homebrew source if the staging script's `install_name_tool` rewrites its load commands. Hash inequality alone does not prove corruption.
+- The outer app's resource-seal error is an additional bundle-level signature problem.
+- These results still do not prove which macOS component sent SIGKILL (exit status 137), nor whether signature verification failure is the direct cause of termination.
+- No parser diagnosis or source-code change is justified yet.
+
+### Repository implementation already reviewed
+
+- `Scripts/stage-mediainfo.sh` copies the CLI and dylibs, modifies load commands, then ad-hoc signs each nested file.
+- `Scripts/verify-bundled-mediainfo.sh` verifies each nested signature before running the CLI.
+- `Scripts/sign-and-verify-app.sh` applies an ad-hoc deep signature to the app and verifies the completed bundle.
+- The workflow runs the staging verification and later the app signing verification before creating the ZIP artifact.
+
+### Next steps
+
+1. Establish how the user obtained and extracted the app artifact, and whether any post-download operation modified bundle contents.
+2. Inspect signatures and hashes directly on a freshly downloaded CI artifact before copying or moving the app.
+3. Inspect recursive extended attributes and the app's resource layout.
+4. Compare the CI artifact's verification output with the local downloaded copy.
+5. If the CI artifact itself fails, fix signing/archive order in the workflow; if it passes, isolate the download/extraction/transfer step.
+
+### Current status
+
+- [x] Verify local Homebrew MediaInfo runs.
+- [x] Verify all three bundled runtime code objects fail signature verification.
+- [x] Verify outer app signature fails resource-seal validation.
+- [ ] Determine whether the original CI artifact is valid before local extraction/transfer.
+- [ ] Identify the stage that invalidates the code signatures.
+- [ ] Produce and test a locally runnable standalone app.
+- [ ] Resume MOV metadata diagnostics after runtime launch works.
+
+No repository source or packaging script was changed in this diagnostic step.
