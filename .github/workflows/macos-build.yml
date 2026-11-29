@@ -60,13 +60,19 @@ jobs:
           APP_PATH="build/DerivedData/Build/Products/Release/neulbo MEDIA INFO.app"
           bash Scripts/test-bundled-mediainfo.sh "$APP_PATH"
 
-      - name: Verify app bundle and create ZIP artifact
+      - name: Verify app bundle and Services registration
         run: |
           APP_PATH="build/DerivedData/Build/Products/Release/neulbo MEDIA INFO.app"
           APP_EXECUTABLE="$APP_PATH/Contents/MacOS/neulbo MEDIA INFO"
+          INFO_PLIST="$APP_PATH/Contents/Info.plist"
           test -d "$APP_PATH/Contents"
           test -x "$APP_EXECUTABLE"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Contents/Info.plist")" = "com.neulbo.media-info"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$INFO_PLIST")" = "com.neulbo.media-info"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundlePackageType' "$INFO_PLIST")" = "APPL"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$INFO_PLIST")" = "neulbo MEDIA INFO"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :NSServices:0:NSMessage' "$INFO_PLIST")" = "analyzeService"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :NSServices:0:NSPortName' "$INFO_PLIST")" = "neulbo MEDIA INFO"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :NSServices:0:NSMenuItem:default' "$INFO_PLIST")" = "미디어 정보 보기"
           test "$(lipo -archs "$APP_EXECUTABLE")" = "arm64"
           cp THIRD_PARTY_NOTICES.md "$APP_PATH/Contents/Resources/ThirdPartyNotices.md"
 
