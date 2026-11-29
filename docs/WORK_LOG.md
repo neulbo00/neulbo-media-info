@@ -1075,3 +1075,18 @@ GitHub 기록 원칙:
   4. 서비스 제공자 경로를 특정한 뒤에만 중복 앱 정리 및 서비스 등록 정돈을 수행한다.
 - 안전 제한: 앱 복사본 삭제/이동, Launch Services 전체 초기화, 임의 서비스 재등록은 실제 서비스 제공자 경로를 특정하기 전까지 하지 않는다.
 - 판정: **CORE FILE-TO-INFO FLOW CONFIRMED BY USER / FOREGROUND PRESENTATION ISSUE OPEN / DUPLICATE APP DISPATCH ISSUE OPEN / DISTRIBUTION NOT READY**.
+
+
+### MAC-FINDER-FOREGROUND-FIX-CANDIDATE-001 — 서비스 요청 후 창 전면화 지연 처리
+
+- 날짜: 2026-11-30 (JST)
+- 별도 브랜치: `fix/finder-service-window-foreground`.
+- 변경 파일: `Sources/NeulboMediaInfo/MediaInfoAppDelegate.swift`.
+- 변경 내용:
+  - Finder Services 및 일반 `openFiles` 요청에서 파일 상태를 먼저 갱신한 뒤 `DispatchQueue.main.async`로 창 표시 작업을 다음 메인 큐 실행 시점에 예약.
+  - 예약된 작업에서 앱 unhide/activate를 수행하고, key 가능 창을 찾아 `makeKeyAndOrderFront(nil)` 호출.
+  - 기존의 즉시 활성화/즉시 창 탐색 호출을 공통 메서드로 통합.
+- 변경 의도: cold launch 시 Finder 서비스 요청 처리와 SwiftUI `WindowGroup`/상태 반영보다 창 탐색이 먼저 실행될 가능성을 줄인다.
+- 검증 상태: 코드 변경 작성 완료. GitHub Actions 빌드/테스트 결과 및 사용자 Mac GUI 동작은 아직 확인 전.
+- 주의: 이 변경은 전면 표시 문제의 원인을 확정하거나 해결을 보장하지 않는다. macOS에서 cold-launch Finder 서비스 호출로 검증하기 전까지 후보 수정으로만 취급한다.
+- 판정: **IMPLEMENTED ON FEATURE BRANCH / CI PENDING / MAC FINDER COLD-LAUNCH VERIFICATION PENDING**.
