@@ -794,3 +794,14 @@ GitHub 기록 원칙:
 - 확인한 Apple 시스템 타입 목록에는 MXF 전용 시스템 UTI가 명시적으로 확인되지 않았다. 서드파티 앱이 등록한 UTI일 가능성은 있으나 사용자 Mac의 실제 등록 상태는 미확인.
 - 결론: 공식 문서만으로 NSSendFileTypes를 추가/수정하지 않는다. 사용자 Mac에서 .mxf, .mts, .m2ts 각각의 `kMDItemContentType` 및 `kMDItemContentTypeTree`를 실측한 후 필요한 UTI 선언을 결정한다.
 - 판정: **APPLE MPEG-2 TS TYPE CONFIRMED / MOVIE CONFORMANCE AND LOCAL EXTENSION MAPPING UNVERIFIED / MXF UTI UNVERIFIED**.
+
+### FIX-FINDER-SECOND-FILE-001 — Finder 새 요청 파일 선택 버그 수정
+
+- 날짜: 2026-11-30 (JST)
+- PR: [#5 Select the latest file received from Finder Services](https://github.com/neulbo00/neulbo-media-info/pull/5)
+- 확인된 결함: 기존 addFiles(_:)는 selectedURL이 nil일 때만 첫 URL을 선택했다. 앱이 파일 A를 표시하는 중 Finder Services로 파일 B를 전달하면 B가 목록에 추가되어도 상세 화면은 A에 남을 수 있다.
+- 수정: file URL이며 디렉터리가 아닌 항목만 수용하고, 중복은 방지하면서, 각 요청의 첫 파일을 항상 선택한다. 이미 목록에 있는 파일을 다시 요청해도 해당 파일로 전환한다. 복수 파일 요청에서는 첫 전달 파일을 선택하고 나머지는 라이브러리에 보존한다.
+- Finder Services/AppDelegate/Info.plist 등록은 수정하지 않았다.
+- 테스트 인프라: 저장소에 XCTest 타깃이 없다. CI ARM64 빌드/패키징과 사용자 Mac 수동 회귀 절차로 검증한다.
+- 수동 회귀: 앱에서 A 열기 → 앱을 종료하지 않고 Finder에서 B 실행 → 상세 제목/정보가 B로 전환되는지 확인. B 재요청 및 복수 선택에서도 첫 전달 파일이 표시되고 나머지가 목록에 남는지 확인.
+- 판정: **CODE FIX PREPARED / CI AND MAC GUI REGRESSION PENDING**.
