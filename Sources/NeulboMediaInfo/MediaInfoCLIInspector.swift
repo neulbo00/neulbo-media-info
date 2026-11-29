@@ -46,25 +46,25 @@ struct MediaInfoCLIInspector: MediaInspecting {
         } catch let error as InspectorError {
             throw error
         } catch {
-            throw InspectorError.invalidEngineOutput("JSON parsing failed: \\(error.localizedDescription)")
+            throw InspectorError.invalidEngineOutput("JSON parsing failed: \(error.localizedDescription)")
         }
 
         guard let root = rootObject as? [String: Any] else {
             throw InspectorError.invalidEngineOutput("The JSON root was not an object.")
         }
         guard let media = root["media"] as? [String: Any] else {
-            throw InspectorError.invalidEngineOutput("The JSON report did not contain a media object. Root keys: \\(root.keys.sorted().joined(separator: ", ")).")
+            throw InspectorError.invalidEngineOutput("The JSON report did not contain a media object. Root keys: \(root.keys.sorted().joined(separator: ", ")).")
         }
         guard let tracks = media["track"] as? [[String: Any]], !tracks.isEmpty else {
             let mediaKeys = media.keys.sorted().joined(separator: ", ")
-            throw InspectorError.invalidEngineOutput("The media object did not contain a non-empty track array. Media keys: \\(mediaKeys).")
+            throw InspectorError.invalidEngineOutput("The media object did not contain a non-empty track array. Media keys: \(mediaKeys).")
         }
 
         var streams: [MediaStream] = []
         for (index, track) in tracks.enumerated() {
             guard let type = track["@type"] as? String else { continue }
             let kind = Self.streamKind(for: type)
-            let title = type == "General" ? "General" : "\\(type) #\\(Self.trackNumber(track, fallback: index))"
+            let title = type == "General" ? "General" : "\(type) #\(Self.trackNumber(track, fallback: index))"
             let fields = track.keys
                 .filter { !$0.hasPrefix("@") }
                 .sorted()
@@ -162,12 +162,12 @@ struct MediaInfoCLIInspector: MediaInspecting {
             let diagnostic = stderrText.isEmpty ? nil : String(stderrText.prefix(1200))
 
             guard process.terminationStatus == 0 else {
-                let detail = diagnostic ?? "No diagnostic text was written to stderr. stdout bytes: \\(capturedStdout.count)."
+                let detail = diagnostic ?? "No diagnostic text was written to stderr. stdout bytes: \(capturedStdout.count)."
                 throw InspectorError.engineFailed(process.terminationStatus, diagnostic: detail)
             }
 
             guard let text = String(data: capturedStdout, encoding: .utf8) else {
-                throw InspectorError.invalidEngineOutput("MediaInfo stdout was not valid UTF-8. stdout bytes: \\(capturedStdout.count).")
+                throw InspectorError.invalidEngineOutput("MediaInfo stdout was not valid UTF-8. stdout bytes: \(capturedStdout.count).")
             }
             return text
         }.value
