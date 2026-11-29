@@ -1775,3 +1775,51 @@ Consequently, the current alert does not distinguish malformed/non-JSON stdout, 
 - Report parsing for the reported MOV: **BLOCKED pending CLI stdout/stderr diagnostics**.
 - Broad format compatibility: **NOT TESTED** beyond the individual fixtures/results recorded above.
 - No claim is made that all MOV files, MXF, MTS/M2TS, ProRes, or DNxHD/DNxHR are currently supported.
+
+
+## 2026-11-29 - MOV diagnostic setup check and cross-conversation continuity
+
+### User-provided terminal results
+
+- Current shell directory: `/Users/neulbo`.
+- The expected diagnostic output directory `$HOME/Desktop/MediaInfo-Diagnostic` does not exist.
+- The expected archive `$HOME/Desktop/MediaInfo-Diagnostic.zip` does not exist.
+- The app bundle exists at:
+  - `/Users/neulbo/Downloads/neulbo MEDIA INFO.app`
+- The alternative `/Applications/neulbo MEDIA INFO.app` path does not exist.
+- The bundled executable exists and is executable at:
+  - `/Users/neulbo/Downloads/neulbo MEDIA INFO.app/Contents/Resources/mediainfo`
+- The user's pasted terminal output showed no visible version text after invoking `--Version`; that command's exit status was not captured, so executable health is not yet established.
+- The Desktop directory exists at `/Users/neulbo/Desktop`.
+
+### Assessment
+
+- The diagnostic collection script has not yet produced its expected output folder or ZIP archive. The evidence does not establish whether the script was never run, stopped before creating the folder, or failed for another reason.
+- Shell working directory is not the cause of the missing output: the script uses absolute paths under `$HOME/Desktop`.
+- The app bundle and bundled MediaInfo executable are present at the Downloads path. A direct version/exit-status check is still required before collecting the MOV and MP4 reports.
+- No source code was changed and no application behavior was modified during this check.
+
+### Cross-conversation recordkeeping clarification
+
+- The user raised concern that project progress across multiple ChatGPT conversations may not be durably recorded.
+- This entry confirms the current status in the repository's canonical `docs/WORK_LOG.md`.
+- Going forward, distinguish clearly between (1) notes summarized in a conversation, (2) changes actually written to this work log, and (3) changes committed/pushed to GitHub. Only report GitHub persistence after verifying the repository write/commit result.
+- The agreed product goal remains Finder-first operation: invoke a media-information command from Finder without manually opening the app first, then show the selected file's information window. Do not silently change this product direction.
+
+### Next actions
+
+1. Run the bundled MediaInfo executable's version check with stdout, stderr, and exit status captured explicitly.
+2. If it runs successfully, collect stdout, stderr, and exit status for the reported MOV and known-good MP4.
+3. Inspect the reports and update the Swift adapter only after the failure mode is evidenced.
+4. Retest the MOV and MP4 through Finder.
+5. Keep this log updated at each meaningful milestone and verify each GitHub write.
+
+### Current status
+
+- [x] Confirm app bundle path.
+- [x] Confirm bundled MediaInfo executable path and executable permission.
+- [x] Confirm diagnostic output folder and ZIP are absent.
+- [ ] Confirm bundled MediaInfo version command and exit status.
+- [ ] Capture MOV and MP4 stdout/stderr/exit statuses.
+- [ ] Identify and correct the MOV report parsing failure.
+- [ ] Re-run Finder regression tests for MP4 and MOV.
