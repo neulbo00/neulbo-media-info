@@ -80,6 +80,7 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$INFO_PLIST")" = "0.1.0"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$INFO_PLIST")" = "1"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconName' "$INFO_PLIST")" = "AppIcon"
+          test -s "$APP_PATH/Contents/Resources/Assets.car"
           cp THIRD_PARTY_NOTICES.md "$APP_PATH/Contents/Resources/ThirdPartyNotices.md"
 
       - name: Sign and verify completed app bundle
