@@ -606,3 +606,41 @@ GitHub 기록 원칙:
   - Finder 테스트는 우선 앱 6을 종료한 상태에서 단일 파일로 cold launch를 확인하고, 이어 앱 실행 상태 및 복수 파일 전달을 별도로 확인한다.
   - 실제 원본 오류 파일은 합성 fixture와 별개로 재검증한다.
   - 현재 결과만으로 Swift 코드 변경은 하지 않는다.
+
+
+
+### FIX-MEDIAINFO-DIAGNOSTICS-001 — MediaInfo 실행/JSON 오류 진단 개선안
+
+- 날짜: 2026-11-30 (JST)
+- 작업 기준: GitHub `main`의 Finder Services 구현 및 Info.plist를 보존하는 별도 브랜치 `fix/mediainfo-json-diagnostics`.
+- 브랜치 생성 및 코드 수정은 완료했으며, macOS CI 및 사용자 Mac 실행 검증은 아직 대기 중이다.
+- 변경 파일:
+  - `Sources/NeulboMediaInfo/MediaInspecting.swift`
+  - `Sources/NeulboMediaInfo/MediaInfoCLIInspector.swift`
+- 수정 내용:
+  1. MediaInfo stderr를 더 이상 버리지 않고 캡처한다.
+  2. stdout과 stderr 파이프를 동시에 읽어 stderr 버퍼가 가득 찰 때 발생할 수 있는 프로세스 교착을 방지한다.
+  3. CLI 비정상 종료 시 exit code, stderr 진단 내용(최대 1,200자), stderr가 비어 있을 때 stdout byte 수를 오류 메시지에 포함한다.
+  4. UTF-8 BOM 및 앞뒤 공백/개행을 제거한 뒤 JSON을 파싱한다.
+  5. 빈 stdout, UTF-8 디코딩 실패, JSON 파싱 실패, JSON root 형식 오류, media 객체 누락, 비어 있거나 잘못된 track 배열을 구분해 오류 메시지를 제공한다.
+  6. Finder/파일 선택창에서 전달된 file URL을 검사하고 standardizedFileURL을 기준으로 읽기 확인, CLI 인자 및 파일 크기 조회를 일관되게 수행한다. shell command 문자열로 경로를 조합하지 않는다.
+  7. 파싱된 track에 인식 가능한 스트림이 하나도 없는 경우도 별도 진단한다.
+- 보존 확인:
+  - `MediaInfoAppDelegate.swift`의 `NSApp.servicesProvider`, `analyzeService`, Finder pasteboard 수신 로직은 수정하지 않았다.
+  - `Info.plist`의 `NSServices` 등록과 메뉴 이름 `미디어 정보 보기`는 수정하지 않았다.
+  - `project.yml`의 기존 XcodeGen/Info.plist 연결도 변경하지 않았다.
+- 검증 상태:
+  - 코드 변경 및 별도 브랜치 기록: 완료.
+  - macOS ARM64 Release 빌드: CI 대기.
+  - 기존 합성 MOV/MP4/MXF 6개 회귀 테스트: CI/사용자 Mac 재검증 대기.
+  - Finder Services 콜드 런치/메뉴/복수 파일 end-to-end: 미검증.
+- 주의:
+  - 이번 변경은 실패 원인을 화면에 드러내기 위한 진단 개선이며, 기존 오류의 근본 원인을 이미 해결했다는 뜻은 아니다.
+  - 현재 로컬 main은 이전 점검에서 origin/main보다 44개 커밋 뒤처지고 로컬 수정 및 미추적 파일이 존재했다. 이 브랜치는 GitHub main에서 시작했으며, 로컬 변경을 덮어쓰거나 자동 병합하지 않았다.
+  - 로컬 수정 사항은 별도 백업/차이 검토 후 필요한 부분만 이 브랜치에 통합한다. Finder Services 구현을 대체하는 로컬 AppDelegate 구조는 채택하지 않는다.
+- 다음:
+  1. Pull Request의 macOS ARM64 CI 빌드 결과 확인.
+  2. CI 실패 시 로그를 확인하고 수정.
+  3. 사용자 Mac에서 새 빌드를 실행해 실제 오류 메시지(stderr/JSON 진단)를 수집.
+  4. 확보한 실제 오류에 근거해 근본 원인을 수정하고 Finder end-to-end 회귀 테스트.
+- 판정: **DIAGNOSTIC PATCH PREPARED / BUILD AND RUNTIME VERIFICATION PENDING**.
