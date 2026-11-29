@@ -766,3 +766,19 @@ GitHub 기록 원칙:
 - Antigravity의 MXF/MTS/M2TS 노출 우려는 타당한 검증 항목이나, 현재 실제 사용자 Mac의 파일 UTI 결과가 없으므로 메뉴가 누락된다고 확정하지 않는다.
 - 다음: 사용자 Mac에서 대표 MXF/MTS/M2TS 파일에 대해 `mdls -name kMDItemContentType -name kMDItemContentTypeTree`를 실행하고, 필요 시 Swift `UTType` conformance 확인. 실측 전 `UTImportedTypeDeclarations`를 추측으로 추가하지 않는다.
 - 판정: **UTI MAPPING NOT VERIFIED / NO PLIST CHANGE YET**.
+
+
+### FIX-FINDER-RAW-PATH-001 — Finder pasteboard 문자열 경로 fallback 보완
+
+- 날짜: 2026-11-30 (JST)
+- 기준 브랜치: `fix/finder-file-path-fallback`.
+- 기존 마지막 fallback은 pasteboard 문자열을 무조건 `URL(string:)`로 파싱한 뒤 file URL인 경우에만 수용했다.
+- 문제 가능성: Finder가 raw POSIX path를 문자열로 제공하면 URL 문자열과 filesystem path는 서로 다른 표현이다. 공백/비ASCII 문자가 있는 raw path를 URL(string:)에 맡기는 것은 신뢰할 수 없다.
+- 수정:
+  - 문자열 앞뒤 공백/개행을 제거한다.
+  - `/`로 시작하는 absolute POSIX path는 `URL(fileURLWithPath:)`로 생성한다.
+  - 그 외에는 URL 문자열로 파싱하고 file URL인 경우에만 수용한다.
+  - 기존 우선 처리인 `NSFilenamesPboardType` 및 NSURL file URL 경로는 그대로 유지한다.
+  - 임의의 일반 텍스트나 http(s) URL을 파일 경로로 오인하지 않는다.
+- 검증: 코드 정적 검토 완료. 공백/일본어/한글이 포함된 raw path 및 file:// URL을 Finder pasteboard에서 실제로 전달하는 macOS GUI 검증은 pending.
+- 판정: **FALLBACK PATH HANDLING IMPROVED / MAC PASTEBOARD RUNTIME TEST PENDING**.
