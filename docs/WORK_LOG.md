@@ -1729,3 +1729,49 @@ The CI script `Scripts/sign-and-verify-app.sh` uses an **ad-hoc signature** (`co
 - Finder Services runtime: **NOT TESTED**.
 - Cold-launch/file-handoff/information-window flow: **NOT TESTED**.
 - Paid comparison/preferences implementation remains deferred until the core Finder-to-information-window flow is verified on a real Mac.
+
+
+## 2026-11-29 - Real Finder test: MOV JSON parsing failure
+
+### User-observed result
+
+- The user invoked the app by right-clicking a video file in Finder and selecting the app's Finder Services command.
+- The previously tested MP4 opened successfully and displayed metadata in the app.
+- A separate MOV file, `KOUGEI EXPO_DAY1_05高校生花イケパフォーマンス PGM.MOV`, triggered the app alert:
+  `MediaInfo returned an unreadable JSON report.`
+- The app window showed the selected MOV filename, but no metadata was displayed.
+
+### What is verified
+
+- Finder Services invocation and file handoff: **PASS** for the user's tested MP4 path.
+- MediaInfo analysis and metadata display: **PASS** for the tested MP4.
+- MOV analysis for this specific file: **FAIL / unresolved** at the app's JSON-output decoding/parsing stage.
+- Universal format compatibility: **NOT ESTABLISHED**. The successful MP4 test and CI-generated WAV smoke test do not prove all MOV/MXF/MTS/ProRes/DNx formats work.
+
+### Source-code assessment
+
+The current `MediaInfoCLIInspector`:
+
+1. Runs the bundled CLI with `--Output=JSON --Full --Language=raw`.
+2. Discards standard error by directing it to `FileHandle.nullDevice`.
+3. Requires stdout to decode as UTF-8 JSON with a root `media` object and a `track` array.
+4. Maps any failure in those checks to the generic `invalidEngineOutput` error.
+
+Consequently, the current alert does not distinguish malformed/non-JSON stdout, UTF-8 decoding failure, unexpected JSON shape, or another report-generation issue. The exact root cause for the user's MOV has **not** been identified.
+
+### Next diagnostic and corrective work
+
+1. Re-run the bundled MediaInfo CLI directly against the exact MOV and capture stdout, stderr, and exit status without discarding diagnostics.
+2. Validate the captured stdout independently as JSON and inspect its top-level shape.
+3. Compare the result with the successful MP4 report.
+4. Fix the adapter based on the observed output; improve error reporting so future failures identify the failing stage rather than displaying a generic unreadable-JSON message.
+5. Add a representative MOV fixture or a reproducible sanitized test case to CI where licensing and file size permit.
+6. Retest the same MOV from Finder and retain the MP4 regression test.
+
+### Current status
+
+- Finder Services handoff: **PASS** for the tested MP4; MOV handoff appears to reach the app but requires further validation.
+- MP4 metadata display: **PASS**.
+- Report parsing for the reported MOV: **BLOCKED pending CLI stdout/stderr diagnostics**.
+- Broad format compatibility: **NOT TESTED** beyond the individual fixtures/results recorded above.
+- No claim is made that all MOV files, MXF, MTS/M2TS, ProRes, or DNxHD/DNxHR are currently supported.
