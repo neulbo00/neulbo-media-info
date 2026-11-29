@@ -52,7 +52,11 @@ See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the current licensing r
 
 Minimum deployment target: macOS 14.0. Apple Silicon is the primary target.
 
-## App version and icon\n\nThe development version is `0.1.0` (build `1`). The version is embedded in the app bundle for Finder's Get Info panel and shown in the app's About panel and sidebar. The custom macOS AppIcon asset catalog is generated from `Sources/NeulboMediaInfo/Resources/AppIcon.svg` by `Scripts/generate-app-icon.swift`.\n\n## Distribution checklist
+## App version and icon
+
+The development version is `0.1.0` (build `1`). The version is embedded in the app bundle for Finder's Get Info panel and shown in the app's About panel and sidebar. The custom macOS AppIcon asset catalog is generated from `Sources/NeulboMediaInfo/Resources/AppIcon.svg` by `Scripts/generate-app-icon.swift`.
+
+## Distribution checklist
 
 Before public release:
 - Keep the MediaInfo runtime versions pinned and review updates before changing them.
