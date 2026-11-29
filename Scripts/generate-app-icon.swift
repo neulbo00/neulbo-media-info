@@ -7,7 +7,8 @@ let source = root.appendingPathComponent("Sources/NeulboMediaInfo/Resources/AppI
 let output = root.appendingPathComponent("Sources/NeulboMediaInfo/Assets.xcassets/AppIcon.appiconset")
 let manager = FileManager.default
 
-guard let image = NSImage(contentsOf: source), let sourceRep = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
+guard let image = NSImage(contentsOf: source),
+      image.cgImage(forProposedRect: nil, context: nil, hints: nil) != nil else {
     fputs("Unable to load AppIcon.svg with AppKit.\n", stderr)
     exit(1)
 }
@@ -26,6 +27,7 @@ let renditions: [(size: Int, filename: String)] = [
     (512, "AppIcon-512.png"),
     (1024, "AppIcon-512-2x.png")
 ]
+
 for rendition in renditions {
     let size = rendition.size
     guard let bitmap = NSBitmapImageRep(
@@ -48,15 +50,16 @@ for rendition in renditions {
     let context = NSGraphicsContext(bitmapImageRep: bitmap)!
     NSGraphicsContext.current = context
     context.imageInterpolation = .high
-    image.draw(in: NSRect(x: 0, y: 0, width: size, height: size),
-               from: NSRect(origin: .zero, size: image.size),
-               operation: .copy,
-               fraction: 1.0)
+    image.draw(
+        in: NSRect(x: 0, y: 0, width: size, height: size),
+        from: NSRect(origin: .zero, size: image.size),
+        operation: .copy,
+        fraction: 1.0
+    )
     context.flushGraphics()
     NSGraphicsContext.restoreGraphicsState()
 
-    let filename = "AppIcon-\(size).png"
-    let destination = output.appendingPathComponent(filename)
+    let destination = output.appendingPathComponent(rendition.filename)
     guard let data = bitmap.representation(using: .png, properties: [:]) else {
         fputs("Unable to encode icon bitmap at \(size).\n", stderr)
         exit(1)
@@ -73,13 +76,13 @@ let images = [
 ]
 let entries = images.map { size, filename, scale in
     """
-    { "filename": "\\(filename)", "idiom": "mac", "scale": "\\(scale)", "size": "\\(size)x\\(size)" }
+    { "filename": "\(filename)", "idiom": "mac", "scale": "\(scale)", "size": "\(size)x\(size)" }
     """
-}.joined(separator: ",\\n    ")
+}.joined(separator: ",\n    ")
 let json = """
 {
   "images": [
-    \\(entries)
+    \(entries)
   ],
   "info": { "author": "xcode", "version": 1 }
 }
