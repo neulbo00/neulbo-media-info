@@ -1124,3 +1124,24 @@ GitHub 기록 원칙:
   4. 다른 파일에 같은 서비스를 다시 실행해 파일 전환 여부 확인.
   5. 실패하면 실제 실행 앱 경로와 Launch Services 등록 상태를 별도 진단한다. 확인 전 Launch Services 전체 초기화는 하지 않는다.
 - 판정: **PR #10 CI PASS / MERGED TO MAIN / DUPLICATE APP COPIES REPORTED DELETED BY USER / MAC FINDER FOREGROUND E2E PENDING**.
+
+
+### MAC-APP-BRANDING-001 — 앱 버전 정보 및 전용 아이콘 추가
+
+- 날짜: 2026-11-30 (JST)
+- 사용자 요청: 앱 자체 버전 정보를 표시하고, 전문적인 전용 앱 아이콘을 제작해 실제 앱 번들에 적용.
+- 버전 정책:
+  - 초기 개발 버전: `0.1.0`
+  - 빌드 번호: `1`
+  - XcodeGen `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`으로 관리.
+  - `Info.plist`의 `CFBundleShortVersionString` / `CFBundleVersion`에 주입되어 Finder 정보 가져오기에서도 표시되도록 구성.
+  - 앱 메뉴의 About 패널과 사이드바 하단에도 앱 버전 및 빌드 번호 표시.
+  - MediaInfo 엔진 버전과 앱 버전을 혼동하지 않도록 별도 항목으로 구분.
+- 아이콘:
+  - 영상 필름 프레임, 재생 심볼, 돋보기 및 오디오 레벨 미터를 조합한 네이비/시안 계열 macOS 아이콘 디자인.
+  - 원본 벡터: `Sources/NeulboMediaInfo/Resources/AppIcon.svg`.
+  - `Scripts/generate-app-icon.swift`가 AppKit을 이용해 macOS AppIcon asset catalog용 PNG 크기 세트를 생성.
+  - XcodeGen 설정에 `ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon` 지정.
+- CI workflow에서 XcodeGen 이전에 아이콘 생성 스크립트를 실행하도록 수정.
+- 검증 상태: 코드/설정 반영 후 GitHub Actions 빌드에서 아이콘 컴파일, 앱 번들 버전 키, Finder Get Info 표시값을 확인할 예정. 사용자 Mac GUI의 아이콘 표시와 About 패널은 별도 확인 전까지 pending.
+- 판정: **IMPLEMENTED ON FEATURE BRANCH / CI PENDING / MAC GUI BRANDING VERIFICATION PENDING**.
