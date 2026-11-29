@@ -11,7 +11,15 @@ struct ContentView: View {
     @State private var isDropTargeted = false
     @State private var inspectionRequestID = UUID()
 
-    private let inspector = PreferredMediaInspector()\n\n    private var appVersion: String {\n        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Unknown"\n    }\n\n    private var buildVersion: String {\n        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "Unknown"\n    }
+    private let inspector = PreferredMediaInspector()
+
+    private var appVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Unknown"
+    }
+
+    private var buildVersion: String {
+        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "Unknown"
+    }
 
     var body: some View {
         HStack(spacing: 0) {
