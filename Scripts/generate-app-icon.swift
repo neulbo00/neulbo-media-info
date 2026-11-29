@@ -14,8 +14,20 @@ guard let image = NSImage(contentsOf: source), let sourceRep = image.cgImage(for
 
 try manager.createDirectory(at: output, withIntermediateDirectories: true)
 
-let sizes = [16, 32, 64, 128, 256, 512, 1024]
-for size in sizes {
+let renditions: [(size: Int, filename: String)] = [
+    (16, "AppIcon-16.png"),
+    (32, "AppIcon-16-2x.png"),
+    (32, "AppIcon-32.png"),
+    (64, "AppIcon-32-2x.png"),
+    (128, "AppIcon-128.png"),
+    (256, "AppIcon-128-2x.png"),
+    (256, "AppIcon-256.png"),
+    (512, "AppIcon-256-2x.png"),
+    (512, "AppIcon-512.png"),
+    (1024, "AppIcon-512-2x.png")
+]
+for rendition in renditions {
+    let size = rendition.size
     guard let bitmap = NSBitmapImageRep(
         bitmapDataPlanes: nil,
         pixelsWide: size,
@@ -53,20 +65,21 @@ for size in sizes {
 }
 
 let images = [
-    (16, "AppIcon-16.png", "1x"), (32, "AppIcon-32.png", "1x"),
-    (32, "AppIcon-64.png", "2x"), (128, "AppIcon-128.png", "1x"),
-    (256, "AppIcon-256.png", "1x"), (256, "AppIcon-512.png", "2x"),
-    (512, "AppIcon-512.png", "1x"), (512, "AppIcon-1024.png", "2x")
+    (16, "AppIcon-16.png", "1x"), (16, "AppIcon-16-2x.png", "2x"),
+    (32, "AppIcon-32.png", "1x"), (32, "AppIcon-32-2x.png", "2x"),
+    (128, "AppIcon-128.png", "1x"), (128, "AppIcon-128-2x.png", "2x"),
+    (256, "AppIcon-256.png", "1x"), (256, "AppIcon-256-2x.png", "2x"),
+    (512, "AppIcon-512.png", "1x"), (512, "AppIcon-512-2x.png", "2x")
 ]
 let entries = images.map { size, filename, scale in
     """
-    { "filename": "\(filename)", "idiom": "mac", "scale": "\(scale)", "size": "\(size)x\(size)" }
+    { "filename": "\\(filename)", "idiom": "mac", "scale": "\\(scale)", "size": "\\(size)x\\(size)" }
     """
-}.joined(separator: ",\n    ")
+}.joined(separator: ",\\n    ")
 let json = """
 {
   "images": [
-    \(entries)
+    \\(entries)
   ],
   "info": { "author": "xcode", "version": 1 }
 }
