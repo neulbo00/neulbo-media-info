@@ -1975,3 +1975,51 @@ For `~/Downloads/neulbo MEDIA INFO.app`:
 - [ ] Resume MOV metadata diagnostics after runtime launch works.
 
 No repository source or packaging script was changed in this diagnostic step.
+
+
+## 2026-11-29 - Downloaded app has no resource seal; CI artifact signature verified
+
+### User-provided local inspection
+
+For `~/Downloads/neulbo MEDIA INFO.app`:
+
+- `Contents/_CodeSignature` does not exist.
+- `Contents` contains `Frameworks`, `Info.plist`, `MacOS`, `PkgInfo`, and `Resources`.
+- Recursive `xattr -lr` output lists only app-root `com.apple.macl` and `com.apple.provenance`; it does not list `com.apple.quarantine`.
+- `codesign -dvvv` identifies the main executable as arm64 and reports an ad-hoc linker signature, `Sealed Resources=none`, and no TeamIdentifier.
+
+### GitHub Actions artifact verification
+
+Inspected GitHub Actions run #76 for commit `22c6da876d8b311ecf939b022bc2d25322b493e1`:
+
+- Run conclusion: success.
+- Artifact `neulbo-media-info-arm64` exists, artifact ID `15311575361`, SHA-256 digest `0cb6f224f3266a7a6ba9e8e0e9cc493ef50cd344d429ad54c448c249a910fd76`.
+- CI logs show the bundled CLI, libmediainfo, and libzen all passed signature verification (valid on disk / satisfies designated requirement).
+- CI logs show the bundled CLI successfully ran and reported MediaInfoLib v26.10.
+- CI logs show the completed outer app had `Sealed Resources version=2 rules=13 files=4` and printed `App bundle signature verification passed.`
+- Artifact upload completed successfully.
+
+### Assessment
+
+- The local Downloads app's signature metadata is materially different from the app that CI logged immediately before artifact upload: local app has no `_CodeSignature` resource seal, while the CI-built app had a sealed resource directory and passed strict verification.
+- This strongly suggests the inspected Downloads app is not an untouched extraction of the verified run #76 artifact, or that some later copy/packaging operation changed which app contents were retained. The exact cause is not established.
+- `com.apple.macl` and `com.apple.provenance` are the only attributes shown at the app root; no quarantine attribute was shown. These results do not establish that extended attributes caused the missing resource seal.
+- The CI artifact is still available at the time of inspection (artifact ID `15311575361`, expiry 2026-12-13T12:48:16Z).
+- No source code or packaging script was changed.
+
+### Next steps
+
+1. Confirm exactly where the currently inspected Downloads app came from (Actions artifact, Release, local Xcode build, or another copy).
+2. If it came from another source, download the exact run #76 artifact `neulbo-media-info-arm64` from the Actions run page and extract it directly.
+3. Before launching the fresh copy, run `codesign --verify --deep --strict --verbose=2` on the extracted app and `codesign --verify --strict --verbose=2` on the bundled CLI and dylibs.
+4. Compare its app signature metadata with the current Downloads copy. Do not strip signatures or disable Gatekeeper.
+5. Only after confirming a valid extracted artifact, retest `mediainfo --Version` and the Finder Services workflow.
+
+### Current status
+
+- [x] Local app lacks `Contents/_CodeSignature` and reports no sealed resources.
+- [x] CI run #76's nested runtime and outer app signature verification passed in recorded logs.
+- [x] CI artifact identity and ZIP SHA-256 digest recorded.
+- [ ] Confirm provenance of the local Downloads app.
+- [ ] Test a fresh extraction of the exact verified CI artifact.
+- [ ] Resume runtime and MOV metadata investigation using the verified package.
