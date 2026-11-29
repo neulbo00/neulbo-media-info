@@ -94,7 +94,7 @@ struct ContentView: View {
             Spacer()
             VStack(alignment: .leading, spacing: 4) {
                 Text("LOCAL ANALYSIS • OFFLINE FIRST").font(.system(size: 9, weight: .medium, design: .monospaced)).foregroundStyle(.tertiary)
-                Text("APP VERSION  \\(appVersion)  ·  BUILD  \\(buildVersion)")
+                Text("APP VERSION  \(appVersion)  ·  BUILD  \(buildVersion)")
                     .font(.system(size: 9, weight: .medium, design: .monospaced))
                     .foregroundStyle(.tertiary)
             }
