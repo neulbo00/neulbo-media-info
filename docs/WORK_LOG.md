@@ -696,3 +696,24 @@ GitHub 기록 원칙:
 - 현재 판단: GitHub main의 진단 개선 코드와 ARM64 빌드/패키징은 검증 완료. 단, 실제 MOV/MP4/MXF 오류 파일의 Swift JSON 어댑터 처리 및 Finder end-to-end는 사용자 Mac에서 재시험해야 한다.
 - 다음 재개 작업: 로컬 저장소를 백업/보존한 뒤 GitHub main 기준으로 전환하고, 이 Artifact 또는 동일 main 소스에서 앱을 실행해 실제 오류 진단을 확보한다. 로컬의 대체 AppDelegate는 Finder Services 구현을 덮어쓰므로 채택하지 않는다.
 - 판정: **MERGED TO MAIN / MAIN CI PASS / USER-MAC MEDIA UI TEST PENDING**.
+
+
+### MAC-APP7-LOCALE-UTF8-001 — GUI 유사 환경에서 MediaInfo 출력 인코딩 차이 확인
+
+- 날짜: 2026--11-30 (JST)
+- 대상 앱: `~/Downloads/neulbo MEDIA INFO 7.app`
+- 대상 파일: 사용자가 Finder에서 오류를 보고한 일본어 파일명 MP4 원본.
+- 동일 파일을 앱 번들 MediaInfo CLI로 두 환경에서 실행한 결과:
+  - 일반 터미널 환경: exit 0, stdout 7,464 bytes, stderr 비어 있음, Python UTF-8 decode PASS, Swift Foundation UTF-8 decode PASS.
+  - 깨끗한 GUI 유사 환경(`env -i`, `LANG=C`, `LC_ALL=C`): exit 0, stdout 7,464 bytes, stderr 비어 있음. 단, 일본어 파일명 문자가 `?`로 치환되고 Python UTF-8 decode FAIL (byte 170, invalid continuation byte), Swift Foundation UTF-8 decode FAIL.
+  - 두 출력은 byte-for-byte 동일하지 않음. 파일 경로 및 CompleteName/FileName 계열 문자열에서 차이가 관찰됨.
+- 해석:
+  - MediaInfo 분석 자체와 exit status는 정상이며, locale 환경에 따라 일본어 경로 문자열의 출력 인코딩/치환 동작이 달라진다는 재현 증거를 확보했다.
+  - 앱 7에서 보고된 UTF-8 디코딩 오류의 유력 원인은 Finder/GUI 실행 환경의 locale이 UTF-8이 아닌 상태로 MediaInfo CLI에 상속되는 것이다.
+  - 단, Finder 프로세스의 실제 환경변수는 아직 직접 확인하지 않았으며, 앱 내부에서 명시적으로 UTF-8 locale을 지정한 재검증도 아직 하지 않았다. 따라서 원인은 강하게 특정됐으나 최종 확정 및 수정 완료로 판정하지 않는다.
+- 다음 단계:
+  1. 앱의 MediaInfo `Process`에 `LANG=en_US.UTF-8` 및 `LC_ALL=en_US.UTF-8`를 명시했을 때 UTF-8 출력이 유지되는지 사용자 Mac에서 확인한다.
+  2. 확인되면 `MediaInfoCLIInspector.run`에서 자식 프로세스 환경을 명시적으로 UTF-8 locale로 설정한다.
+  3. CI 빌드 후 앱 8에서 실제 일본어 파일명 원본을 Finder Services로 다시 검사한다.
+  4. Finder Services 메뉴/콜드 런치/정보창 표시 경로는 별도 end-to-end PASS 전까지 미검증으로 유지한다.
+- 판정: **LOCALE-DEPENDENT INVALID UTF-8 REPRODUCED / ROOT CAUSE HIGHLY LIKELY / APP FIX NOT YET APPLIED**.
