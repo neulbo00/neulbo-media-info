@@ -766,3 +766,25 @@ GitHub 기록 원칙:
 - Antigravity의 MXF/MTS/M2TS 노출 우려는 타당한 검증 항목이나, 현재 실제 사용자 Mac의 파일 UTI 결과가 없으므로 메뉴가 누락된다고 확정하지 않는다.
 - 다음: 사용자 Mac에서 대표 MXF/MTS/M2TS 파일에 대해 `mdls -name kMDItemContentType -name kMDItemContentTypeTree`를 실행하고, 필요 시 Swift `UTType` conformance 확인. 실측 전 `UTImportedTypeDeclarations`를 추측으로 추가하지 않는다.
 - 판정: **UTI MAPPING NOT VERIFIED / NO PLIST CHANGE YET**.
+
+
+### FIX-FINDER-SECOND-FILE-001 — Finder 새 요청 파일 선택 버그 수정
+
+- 날짜: 2026-11-30 (JST)
+- 기준 브랜치: `fix/finder-select-latest-requested-file`, UTF-8 locale 수정 main 반영 이후 생성.
+- 확인된 결함: 기존 `addFiles(_:) `는 `selectedURL == nil`일 때만 첫 URL을 선택했다. 앱이 파일 A를 표시하는 중 Finder Services로 파일 B를 전달하면 B가 목록에 추가되어도 상세 화면은 A에 남을 수 있다.
+- 수정:
+  - file URL이며 디렉터리가 아닌 incoming 항목만 처리한다.
+  - 새 URL을 라이브러리에 추가하되 기존 URL 중복은 유지하지 않는다.
+  - 요청 URL이 이미 라이브러리에 있더라도 이번 Finder 요청의 첫 파일을 항상 선택해 상세 화면이 해당 요청 대상으로 전환되게 한다.
+  - 복수 파일 요청에서는 첫 번째 전달 파일을 선택하고 나머지는 라이브러리에 보존한다. 현재 UI는 단일 선택형이므로 이 동작을 명시한다.
+- Finder Services/AppDelegate/Info.plist 등록은 수정하지 않는다.
+- 검증: 코드 변경 검토 완료. macOS CI 및 사용자 Mac에서 앱 실행 중 A→B 전환, 단일/복수 선택, 동일 파일 재요청 테스트는 pending.
+- 테스트 인프라: 저장소에서 XCTest 검색 결과가 없고 project.yml에도 테스트 타깃이 없다. 이번 단순 UI 상태 수정에 별도 테스트 타깃을 새로 도입하지 않고, CI 빌드와 명시적 수동 회귀 절차로 검증한다.
+- 수동 회귀 절차:
+  1. 앱을 실행하고 Finder Services로 파일 A를 연다.
+  2. 앱을 종료하지 않고 Finder에서 파일 B에 대해 동일 서비스를 실행한다.
+  3. 왼쪽 목록에 A/B가 있고 상세 제목 및 정보가 B로 바뀌는지 확인한다.
+  4. B를 다시 요청해도 B가 선택되는지 확인한다.
+  5. 복수 파일을 선택해 서비스 실행 시 첫 전달 파일이 표시되고 다른 파일도 목록에 남는지 확인한다.
+- 판정: **CODE FIX PREPARED / CI AND MAC GUI REGRESSION PENDING**.
