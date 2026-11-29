@@ -1039,3 +1039,39 @@ GitHub 기록 원칙:
 - 직전 프로세스 검색 스냅샷에서 일치 프로세스가 없었던 결과는 검색 시점/조건에 한정하며, 이번 정보창 표시 보고와 모순으로 처리하지 않는다.
 - 다음: 앱 활성화 및 창 표시 구현을 소스에서 검토하고, 서비스 요청 시 앱 활성화와 정보창 전면 표시가 보장되는지 확인한다. 서비스 제공자 경로 식별은 별도 진단으로 계속한다.
 - 판정: **FINDER SERVICE RESULT WINDOW DISPLAY CONFIRMED (USER-REPORTED) / FOREGROUND ACTIVATION ISSUE OPEN / SERVICE PROVIDER PATH UNKNOWN**.
+
+
+### MAC-PROJECT-MIDPOINT-AUDIT-001 — Finder 동작 중간 점검 및 전면 표시 코드 검토
+
+- 날짜: 2026-11-30 (JST)
+- 사용자 최종 확인: Finder 파일 우클릭 → `미디어 정보 보기` 실행 후 **미디어 정보창 자체는 최종적으로 표시됨**. 따라서 서비스 요청 수신, 앱 실행, 파일 분석 및 정보 화면 렌더링의 기본 경로는 사용자 보고 기준으로 동작한다.
+- 사용자 경험 문제: 앱/정보창이 처음부터 전면에 나타나지 않아 사용자가 Dock 또는 다른 방식으로 프로그램을 찾아야 하는 상황이 발생.
+- 현재 main 소스 검토:
+  - `MediaInfoAppDelegate.analyzeService`는 파일 URL을 수신한 뒤 `appState.open(urls)`, `NSApp.activate(ignoringOtherApps: true)`, `NSApp.unhide(nil)`, 기존 `NSApp.windows` 중 key 가능 창의 `makeKeyAndOrderFront(nil)`를 순서대로 즉시 실행한다.
+  - `MediaInfoAppState.open`은 `@Published incomingURLs`를 변경한다.
+  - `ContentView`는 SwiftUI `onChange(of: appState.incomingURLs)`에서 파일을 추가/선택하고, `onChange(of: selectedURL)`에서 비동기 분석을 시작한다.
+  - 앱은 SwiftUI `WindowGroup`을 사용하며, 서비스 핸들러가 창 활성화 요청을 보내는 시점과 SwiftUI가 새 파일 상태를 반영하고 실제 창을 준비하는 시점 사이에 비동기/런루프 순서 차이가 있을 수 있다.
+- 코드 분석 판정: 현재 서비스 핸들러에 전면 표시 요청은 이미 존재한다. 따라서 단순히 `activate` 호출을 추가하는 것으로 해결되는 문제가 아니다. 즉시 실행되는 창 탐색/전면화가 SwiftUI 상태 전달 및 창 준비보다 앞설 가능성을 우선 조사한다. 이는 소스 기반 가설이며 macOS GUI에서 원인이 재현·확정된 것은 아니다.
+- 별도 실행 대상 혼선:
+  - 동일 Bundle ID `com.neulbo.media-info`를 가진 앱 10개 경로가 Spotlight에서 발견됨.
+  - 사용자 재현으로 Downloads 7이 Finder 서비스 선택 시 실행된 사례가 있다.
+  - 해시 비교에서 현재 Release와 Finder Test 앱 실행 파일은 동일, Downloads 7 및 다른 구형 앱은 서로 다른 세대의 바이너리임이 확인됐다.
+  - 이번에 수집한 프로세스 목록은 MediaInfo 앱 경로를 식별하지 못했으며, Finder 서비스 제공자 경로는 여전히 미확정이다.
+- 사용자 Mac에서 확인된 기능/품질:
+  - 합성 WAV 번들 MediaInfo 분석 smoke test PASS.
+  - 앱 번들 ad-hoc strict signature 검증 PASS.
+  - 실제 미디어 파일 정보 표시 PASS (사용자 보고).
+  - Finder 서비스 실행 후 정보창 표시 PASS (사용자 보고).
+  - 앱이 처음부터 전면에 표시되는 동작은 미해결.
+- 배포/완성도 미완료:
+  - Developer ID 서명, Hardened Runtime 배포 서명 및 notarization 미완료.
+  - DMG 배포 패키지 및 공개 릴리스 미완료.
+  - 대표 포맷별 실제 파일 회귀 테스트와 Finder cold-launch/다중 파일 전환 테스트 매트릭스 미완료.
+  - 다중 파일 비교 및 환경설정 기능은 구현/검증 범위 밖의 후속 기능.
+- 다음 엔지니어링 작업:
+  1. Finder 서비스 요청 처리 후 앱 상태 업데이트와 창 활성화/전면화가 같은 순간에 실행되지 않도록 런루프 이후 시점에서 순서를 보장하는 변경을 별도 브랜치에서 구현한다.
+  2. CI 빌드/테스트를 실행하고 결과를 확인한다.
+  3. 사용자의 Mac에서 최신 Release 앱을 다시 빌드해 cold-launch Finder GUI 테스트를 진행한다.
+  4. 서비스 제공자 경로를 특정한 뒤에만 중복 앱 정리 및 서비스 등록 정돈을 수행한다.
+- 안전 제한: 앱 복사본 삭제/이동, Launch Services 전체 초기화, 임의 서비스 재등록은 실제 서비스 제공자 경로를 특정하기 전까지 하지 않는다.
+- 판정: **CORE FILE-TO-INFO FLOW CONFIRMED BY USER / FOREGROUND PRESENTATION ISSUE OPEN / DUPLICATE APP DISPATCH ISSUE OPEN / DISTRIBUTION NOT READY**.
