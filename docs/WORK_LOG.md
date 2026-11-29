@@ -43,16 +43,16 @@ Finder-first 방향은 고정한다. 단순 드래그앤드롭 앱이나 앱을 
 | 영역 | 상태 | 근거 / 남은 검증 |
 |---|---|---|
 | SwiftUI 앱 기반 | 구현됨 / CI PASS | ARM64 빌드 성공 |
-| 사용자 Mac Xcode Release ARM64 빌드 | PASS | 2026-11-30 로컬 xcodebuild 성공; 앱 번들 생성 확인 |
+| 사용자 Mac Xcode Release ARM64 빌드 | PASS | 2026-11-30 로컬 xcodebuild 성공; 앱 번들 생성 및 후속 런타임 패키징 완료 |
 | MediaInfo CLI 어댑터 | 구현됨 | JSON 분석 경로 및 원본 JSON 보존 확인 |
-| CLI 및 dylib 번들링 | CI 및 앱 6 로컬 PASS | 앱 6에서 v26.10 실행 및 MOV JSON 분석 성공 |
+| CLI 및 dylib 번들링 | CI 및 최신 로컬 앱 PASS | 최신 로컬 Release 앱에서 v26.10, arm64, 서명 및 의존성 검증 성공; 합성 WAV 분석 PASS |
 | Finder Services 등록 | 구현됨 | Info.plist NSServices 및 서비스 Provider 코드 |
 | Finder 파일 전달 | 부분 PASS | 사용자 Mac MP4 한 건 전달 성공; cold-launch/복수 파일 미검증 |
 | MP4 정보 표시 | 부분 PASS | 테스트한 MP4 한 건에서 정보 표시 |
 | MOV 분석 | 부분 PASS | 앱 6에서 별도 ProRes MOV 성공; 기존 문제 MOV는 미재검증 |
 | CI ARM64 빌드 | PASS | Actions #76 및 #90 |
 | CI 앱/내부 바이너리 서명 | PASS | #76/#90 로그, ad-hoc 서명 |
-| 앱 6 전체 서명 및 CLI 실행 | 로컬 PASS | 전체 strict deep signature, CLI v26.10, ProRes MOV 및 합성 MOV/MP4/MXF 6개 JSON 검사 PASS |
+| 최신 로컬 Release 앱 번들 서명 및 CLI smoke test | 로컬 PASS | 합성 WAV 메타데이터 assertion PASS; 최종 앱 ad-hoc strict deep signature PASS |
 | 구형 Downloads 앱 1/2 | FAIL | CLI 해시 불일치, 서명 검증 실패, 종료 코드 137 |
 | Downloads 앱 3/4 | 부분 PASS / 실행 FAIL | CLI 해시 및 서명은 PASS, --Version 실행은 종료 코드 137 |
 | 다중 파일 비교 | 미구현 또는 미검증 | 공식 동작 조사 완료 |
@@ -901,7 +901,7 @@ GitHub 기록 원칙:
   3. `bash Scripts/test-bundled-mediainfo.sh "build/DerivedData/Build/Products/Release/neulbo MEDIA INFO.app"`
   4. `THIRD_PARTY_NOTICES.md`를 앱 Resources에 복사한 뒤 `bash Scripts/sign-and-verify-app.sh "build/DerivedData/Build/Products/Release/neulbo MEDIA INFO.app"` 실행.
   5. 완성된 앱에서 Finder Services GUI end-to-end 검증.
-- 주의: 위 단계는 GitHub Actions workflow 및 저장소 스크립트의 순서를 따른다. 현재는 1차 Xcode build까지만 PASS이며, 번들 런타임 스테이징/검증과 Finder GUI 검증은 아직 실행 전이다.
+- 후속 결과 정정: MAC-LOCAL-BUNDLE-VERIFY-001에서 MediaInfo 런타임 스테이징/검증, 합성 WAV smoke test, Third-party Notices 복사 및 최종 앱 ad-hoc 서명 검증까지 사용자 Mac에서 PASS했다. Finder GUI end-to-end 검증은 여전히 pending이다.
 - 판정: **LOCAL RELEASE ARM64 BUILD PASS / BUNDLED MEDIAINFO AND FINDER E2E NOT TESTED**.
 
 
