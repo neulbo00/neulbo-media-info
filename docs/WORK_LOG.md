@@ -700,7 +700,7 @@ GitHub 기록 원칙:
 
 ### MAC-APP7-LOCALE-UTF8-001 — GUI 유사 환경에서 MediaInfo 출력 인코딩 차이 확인
 
-- 날짜: 2026--11-30 (JST)
+- 날짜: 2026-11-30 (JST)
 - 대상 앱: `~/Downloads/neulbo MEDIA INFO 7.app`
 - 대상 파일: 사용자가 Finder에서 오류를 보고한 일본어 파일명 MP4 원본.
 - 동일 파일을 앱 번들 MediaInfo CLI로 두 환경에서 실행한 결과:
