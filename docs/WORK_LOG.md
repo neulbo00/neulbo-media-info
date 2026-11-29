@@ -794,3 +794,13 @@ GitHub 기록 원칙:
 - 확인한 Apple 시스템 타입 목록에는 MXF 전용 시스템 UTI가 명시적으로 확인되지 않았다. 서드파티 앱이 등록한 UTI일 가능성은 있으나 사용자 Mac의 실제 등록 상태는 미확인.
 - 결론: 공식 문서만으로 NSSendFileTypes를 추가/수정하지 않는다. 사용자 Mac에서 .mxf, .mts, .m2ts 각각의 `kMDItemContentType` 및 `kMDItemContentTypeTree`를 실측한 후 필요한 UTI 선언을 결정한다.
 - 판정: **APPLE MPEG-2 TS TYPE CONFIRMED / MOVIE CONFORMANCE AND LOCAL EXTENSION MAPPING UNVERIFIED / MXF UTI UNVERIFIED**.
+### PR-TRACKING-002 — Finder 후속 PR 최신 상태 정정
+
+- 날짜: 2026-11-30 (JST)
+- PR #3과 PR #4는 main의 최신 WORK_LOG 기록과 병합 충돌이 발생해 병합하지 않고 닫았다. 코드 변경을 폐기한 것은 아니다.
+- 동일 수정은 최신 main을 기준으로 새 PR로 재작성했다:
+  - PR #5 [Select the latest file received from Finder Services](https://github.com/neulbo00/neulbo-media-info/pull/5), branch `fix/finder-select-latest-requested-file-v2`, head `9a635eef6da09021337af914482d7c0691907dc1`.
+  - PR #6 [Handle raw file paths in Finder Services fallback](https://github.com/neulbo00/neulbo-media-info/pull/6), branch `fix/finder-file-path-fallback-v2`, head `f067860216d532002628af97ecc9dbf8f45e8b14`.
+- PR #5 Actions #117 / Run ID `46282327201`: 기록 시점 **IN PROGRESS**.
+- PR #6 Actions: 기록 시점 아직 run 확인 전.
+- 두 PR은 최신 main에서 시작해 작업 일지 충돌을 피하도록 재작성했다. CI 통과 후 병합한다.
