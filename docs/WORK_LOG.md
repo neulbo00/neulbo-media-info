@@ -48,7 +48,7 @@ Finder-first 방향은 고정한다. 단순 드래그앤드롭 앱이나 앱을 
 | Finder Services 등록 | 구현됨 | Info.plist의 NSServices |
 | Finder 파일 전달 | 부분 PASS | 사용자 Mac MP4 테스트 |
 | MP4 정보 표시 | 부분 PASS | 테스트한 MP4 한 건 |
-| MOV 분석 | FAIL / 번들 실행 문제 재현 | 별도 MOV: Homebrew PASS, 다운로드 앱 번들 CLI FAIL (종료 코드 137, stdout 0 bytes); 원인 미확정 |
+| MOV 분석 | FAIL / 번들 CLI 서명 검증 실패 확인 | 다운로드 앱의 CLI는 --Version부터 종료 코드 137, codesign 검증 FAIL; 원인 경로 조사 중 |
 | CI ARM64 빌드 | PASS | Actions #76 |
 | CI 앱/내부 바이너리 서명 | PASS | #76 로그 기준, ad-hoc 서명 |
 | Downloads 앱 서명 | FAIL | _CodeSignature 없음, 앱 및 내부 바이너리 검증 실패 |
@@ -219,6 +219,22 @@ Preferences 소스에서 확인:
   - 필드 이름은 기계적으로 공백/대문자 변환하므로 MediaInfo 고유 용어의 가독성 개선 여지가 있다.
   - General / Video / Audio / Other 트랙의 실제 필드는 원본 JSON을 통해 보존되지만, 핵심 요약 카드나 사용자 지정 표시 순서는 아직 확인되지 않았다.
 - 결정: 원본 JSON 보존은 유지한다. 향후 UI는 핵심 요약과 트랙별 상세를 분리하고, 전체 원본 정보는 계속 열람할 수 있게 설계한다. 구체적인 필드 우선순위는 여러 포맷의 실제 JSON을 대조한 뒤 확정한다.
+
+### MAC-CLI-SIGN-002 — 다운로드 앱 번들 CLI 상세 진단
+
+- 날짜: 2026-11-29
+- 대상: `~/Downloads/neulbo MEDIA INFO.app/Contents/Resources/mediainfo`
+- 파일 형식: `Mach-O 64-bit executable arm64`
+- `lipo -archs` 실행은 zsh에서 killed로 보고되어 결과를 얻지 못함.
+- 단독 `mediainfo --Version`: zsh killed, 종료 코드 137.
+- 서명 검증: `codesign --verify --strict --verbose=2` 결과 `invalid signature (code or signature have been modified)`, 종료 코드 1.
+- 서명 상세: `Signature=adhoc`, `TeamIdentifier=not set`, `Sealed Resources=none`, `Info.plist=not bound`.
+- `xattr -l`: 출력 없음(해당 CLI 파일에 표시되는 확장 속성 없음).
+- 의존성: CoreFoundation 및 시스템 라이브러리, 번들 `@executable_path/../Frameworks/libmediainfo.0.dylib`, `libzen.0.dylib`를 참조. 출력된 install name은 번들 상대 경로로 구성되어 있음.
+- SHA-256: `3620b142ffa57996e675c414f040b3018c9553a461b462a971a454d1e33bc2ca`.
+- 판정: **다운로드된 앱의 번들 CLI 서명 무결성 검증 FAIL, 단독 실행 FAIL**.
+- 주의: 이 결과만으로 서명 손상 시점(빌드, 패키징, 다운로드, 압축 해제, 후처리)이나 SIGKILL의 직접 원인을 확정할 수 없다. `lipo`가 killed된 현상도 별도 재현/환경 확인이 필요하다.
+- 다음: CI #76 원본 Artifact를 별도 폴더에 새로 내려받아 앱 전체와 CLI/dylib의 서명 검증, SHA-256, `--Version`을 검사한다. 현재 Downloads 앱은 수정하거나 재서명하지 않고 비교 기준으로 보존한다. CLI뿐 아니라 두 dylib와 앱 번들 자체의 서명도 검사한다.
 
 ### MAC-SIGN-001 — Downloads 앱 서명 검사
 
