@@ -51,7 +51,7 @@ Finder-first 방향은 고정한다. 단순 드래그앤드롭 앱이나 앱을 
 | MOV 분석 | 부분 PASS | 앱 6에서 별도 ProRes MOV 성공; 기존 문제 MOV는 미재검증 |
 | CI ARM64 빌드 | PASS | Actions #76 및 #90 |
 | CI 앱/내부 바이너리 서명 | PASS | #76/#90 로그, ad-hoc 서명 |
-| 앱 6 전체 서명 및 CLI 실행 | 로컬 PASS | 전체 strict deep signature, CLI v26.10, MOV JSON parser PASS |
+| 앱 6 전체 서명 및 CLI 실행 | 로컬 PASS | 전체 strict deep signature, CLI v26.10, ProRes MOV 및 합성 MOV/MP4/MXF 6개 JSON 검사 PASS |
 | 구형 Downloads 앱 1/2 | FAIL | CLI 해시 불일치, 서명 검증 실패, 종료 코드 137 |
 | Downloads 앱 3/4 | 부분 PASS / 실행 FAIL | CLI 해시 및 서명은 PASS, --Version 실행은 종료 코드 137 |
 | 다중 파일 비교 | 미구현 또는 미검증 | 공식 동작 조사 완료 |
@@ -569,4 +569,40 @@ GitHub 기록 원칙:
 - 포함 실행 스크립트: `run_app6_test.sh`. 사용자의 앱 6 번들 CLI를 직접 호출해 각 파일별 exit code, stdout byte 수, stderr 및 JSON `media.track` 유효성을 출력하도록 구성.
 - 검증 한계: 현재 작업 실행 환경은 Linux이며 macOS 앱 6/번들 MediaInfo CLI를 실행할 수 없다. 따라서 현재 PASS는 **파일 생성/컨테이너 유효성/스크립트 구문/ZIP 무결성**에 한정한다. 앱 6 MediaInfo JSON 분석 검증은 아직 실행되지 않았으며 PASS로 기록하지 않는다.
 - 다음 단계: 사용자가 ZIP을 Mac에서 풀고 `./run_app6_test.sh "$HOME/Downloads/neulbo MEDIA INFO 6.app"` 실행. 6개 결과를 통해 일본어 경로 문제와 컨테이너/CLI 문제를 분리한다. 이후 동일 파일을 Finder 우클릭으로 실행해 CLI 직접 검사와 Finder Services/UI 경로를 비교한다.
-- 판정: **FIXTURE GENERATION PASS / FFMPEG PROBE PASS / APP6 MEDIainfo TEST PENDING**.
+- 판정: **FIXTURE GENERATION PASS / FFMPEG PROBE PASS / APP6 CLI TEST PASS (6/6)**.
+
+
+### MAC-CLI-FIXTURE-001 — 앱 6 번들 CLI의 MOV/MP4/MXF 및 일본어 파일명 6종 직접 분석
+
+- 날짜: 2026-11-29
+- 기준 앱: `~/Downloads/neulbo MEDIA INFO 6.app`
+- 테스트 세트: `media-info-test-fixtures.zip`에 포함된 합성 미디어 6개.
+- 사용자 실행 명령:
+  ```bash
+  cd ~/Downloads/media-info-test-fixtures
+  ./run_app6_test.sh "$HOME/Downloads/neulbo MEDIA INFO 6.app"
+  ```
+- 사용자 Mac에서 확인된 결과:
+  - `ASCII_MOV_test.mov`: PASS, exit 0, stdout 5,521 bytes, General/Video/Audio.
+  - `日本語ファイル名_撮影テスト.mov`: PASS, exit 0, stdout 5,625 bytes, General/Video/Audio.
+  - `ASCII_MP4_test.mp4`: PASS, exit 0, stdout 7,376 bytes, General/Video/Audio.
+  - `日本語ファイル名_確認テスト.mp4`: PASS, exit 0, stdout 7,480 bytes, General/Video/Audio.
+  - `ASCII_MXF_test.mxf`: PASS, exit 0, stdout 8,522 bytes, General/Video/Audio/Other×3.
+  - `日本語ファイル名_放送素材テスト.mxf`: PASS, exit 0, stdout 8,650 bytes, General/Video/Audio/Other×3.
+  - 최종 결과: **6/6 PASS, 0 FAIL**.
+- 판정: **APP 6 BUNDLED MEDIainfo CLI DIRECT TEST PASS**. 세 포맷(MOV/MP4/MXF) 모두 유효한 JSON 및 비어 있지 않은 `media.track` 구조를 반환했고, 일본어 파일명도 직접 CLI 분석에서 정상 처리됐다.
+- 이 결과가 증명하는 것:
+  - 앱 6 번들 MediaInfo CLI는 위 6개 합성 파일을 모두 정상 분석했다.
+  - 해당 파일명과 포맷 조합에서 CLI 실행/JSON 출력/기본 track 구조 검사가 통과했다.
+  - 이 테스트 세트에 대해서는 일본어 파일명 자체가 CLI 실패 원인이 아니다.
+- 이 결과가 증명하지 않는 것:
+  - Finder Services의 pasteboard 파일 전달, 메뉴 노출, 앱 cold launch.
+  - Finder에서 전달된 실제 파일 URL/보안 접근 권한.
+  - 앱 내부 Swift JSON 어댑터 및 정보창 렌더링.
+  - 이전에 오류가 보고된 실제 촬영 원본 MOV/MP4/MXF의 분석 성공.
+  - 복수 파일 선택/비교 기능.
+- 해석 및 후속:
+  - 기존 오류 보고를 해결 완료로 닫지 않는다. 합성 파일 CLI 직접 검사가 통과했으므로 다음은 동일 6개 파일을 Finder 우클릭 **미디어 정보 보기**로 실행해 서비스 전달부터 정보창 표시까지 검증한다.
+  - Finder 테스트는 우선 앱 6을 종료한 상태에서 단일 파일로 cold launch를 확인하고, 이어 앱 실행 상태 및 복수 파일 전달을 별도로 확인한다.
+  - 실제 원본 오류 파일은 합성 fixture와 별개로 재검증한다.
+  - 현재 결과만으로 Swift 코드 변경은 하지 않는다.
