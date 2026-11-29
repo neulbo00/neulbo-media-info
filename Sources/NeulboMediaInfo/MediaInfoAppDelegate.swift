@@ -24,7 +24,7 @@ final class MediaInfoAppDelegate: NSObject, NSApplicationDelegate {
 
     func application(_ application: NSApplication, openFiles filenames: [String]) {
         appState.open(filenames.map { URL(fileURLWithPath: $0) })
-        NSApp.activate(ignoringOtherApps: true)
+        presentMainWindowAfterStateUpdate()
         application.reply(toOpenOrPrint: .success)
     }
 
@@ -68,9 +68,23 @@ final class MediaInfoAppDelegate: NSObject, NSApplicationDelegate {
         }
 
         appState.open(urls)
-        NSApp.activate(ignoringOtherApps: true)
-        NSApp.unhide(nil)
-        NSApp.windows.first(where: { $0.canBecomeKey })?.makeKeyAndOrderFront(nil)
+        presentMainWindowAfterStateUpdate()
+    }
+
+    /// Let SwiftUI consume the incoming file request before bringing its window
+    /// to the front. Finder Services can arrive during a cold launch, when the
+    /// WindowGroup view and its key window are not ready yet.
+    private func presentMainWindowAfterStateUpdate() {
+        DispatchQueue.main.async { [weak self] in
+            guard self != nil else { return }
+
+            NSApp.unhide(nil)
+            NSApp.activate(ignoringOtherApps: true)
+
+            if let window = NSApp.windows.first(where: { $0.canBecomeKey }) {
+                window.makeKeyAndOrderFront(nil)
+            }
+        }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
