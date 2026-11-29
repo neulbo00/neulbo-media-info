@@ -672,3 +672,27 @@ GitHub 기록 원칙:
   - Finder Services 메뉴 노출, cold launch, 복수 파일 전달 및 실제 원본 파일 end-to-end.
 - 판정: **FINAL BRANCH BUILD AND PACKAGING PASS / MEDIA UI AND FINDER END-TO-END PENDING**.
 - 다음: 최종 Artifact를 사용자 Mac에서 테스트해 상세 오류 진단이 실제로 표시되는지 확인한다. 오류 메시지와 같은 파일의 CLI 직접 실행 결과를 대조해 근본 원인을 특정한다.
+
+
+### MERGE-DIAGNOSTICS-001 — 진단 개선 main 반영 및 최종 CI 확인
+
+- 날짜: 2026-11-30 (JST)
+- PR #1은 squash merge 완료.
+- main 반영 커밋: `0db8f60fa6bbc6b6bc8c00120889f9027aaf8cda`.
+- 기존 Finder Services 구현, Info.plist NSServices, project.yml 연결은 그대로 유지됨.
+- main push 후 Actions #107 / Run ID `46279773947`: **PASS**.
+  - ARM64 Release build PASS.
+  - MediaInfo CLI/dylib staging 및 verification PASS.
+  - WAV smoke test PASS.
+  - NSServices plist registration verification PASS.
+  - app ad-hoc signature verification PASS.
+  - Artifact upload PASS.
+- 최종 main Artifact:
+  - 이름: `neulbo-media-info-arm64`
+  - Artifact ID: `15317218709`
+  - SHA-256: `2726f0e116afbc4acf367c4f67e9017038ae21bb2a6ab76ee260923691d76103`
+  - Actions run: https://github.com/neulbo00/neulbo-media-info/actions/runs/46279773947
+  - 만료 예정: 2026-12-13 15:42 UTC.
+- 현재 판단: GitHub main의 진단 개선 코드와 ARM64 빌드/패키징은 검증 완료. 단, 실제 MOV/MP4/MXF 오류 파일의 Swift JSON 어댑터 처리 및 Finder end-to-end는 사용자 Mac에서 재시험해야 한다.
+- 다음 재개 작업: 로컬 저장소를 백업/보존한 뒤 GitHub main 기준으로 전환하고, 이 Artifact 또는 동일 main 소스에서 앱을 실행해 실제 오류 진단을 확보한다. 로컬의 대체 AppDelegate는 Finder Services 구현을 덮어쓰므로 채택하지 않는다.
+- 판정: **MERGED TO MAIN / MAIN CI PASS / USER-MAC MEDIA UI TEST PENDING**.
