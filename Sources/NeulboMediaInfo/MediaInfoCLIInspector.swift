@@ -14,7 +14,14 @@ struct MediaInfoCLIInspector: MediaInspecting {
             }
         }
 
-        guard FileManager.default.isReadableFile(atPath: url.path) else {
+        guard url.isFileURL else {
+            throw InspectorError.cannotReadFile
+        }
+
+        // Normalize the file URL once and use the same path for access checks,
+        // MediaInfo and file metadata. Do not rebuild the path through a shell.
+        let fileURL = url.standardizedFileURL
+        guard FileManager.default.isReadableFile(atPath: fileURL.path) else {
             throw InspectorError.cannotReadFile
         }
 
@@ -22,19 +29,42 @@ struct MediaInfoCLIInspector: MediaInspecting {
             throw InspectorError.engineUnavailable
         }
 
-        let output = try await Self.run(executableURL: executableURL, fileURL: url)
-        guard let data = output.data(using: .utf8),
-              let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let media = root["media"] as? [String: Any],
-              let tracks = media["track"] as? [[String: Any]] else {
-            throw InspectorError.invalidEngineOutput
+        let output = try await Self.run(executableURL: executableURL, fileURL: fileURL)
+        let jsonText = output.hasPrefix("\u{FEFF}") ? String(output.dropFirst()) : output
+        let trimmedJSON = jsonText.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard !trimmedJSON.isEmpty else {
+            throw InspectorError.invalidEngineOutput("MediaInfo stdout was empty.")
+        }
+
+        let rootObject: Any
+        do {
+            guard let data = trimmedJSON.data(using: .utf8) else {
+                throw InspectorError.invalidEngineOutput("MediaInfo stdout was not valid UTF-8.")
+            }
+            rootObject = try JSONSerialization.jsonObject(with: data)
+        } catch let error as InspectorError {
+            throw error
+        } catch {
+            throw InspectorError.invalidEngineOutput("JSON parsing failed: \\(error.localizedDescription)")
+        }
+
+        guard let root = rootObject as? [String: Any] else {
+            throw InspectorError.invalidEngineOutput("The JSON root was not an object.")
+        }
+        guard let media = root["media"] as? [String: Any] else {
+            throw InspectorError.invalidEngineOutput("The JSON report did not contain a media object. Root keys: \\(root.keys.sorted().joined(separator: ", ")).")
+        }
+        guard let tracks = media["track"] as? [[String: Any]], !tracks.isEmpty else {
+            let mediaKeys = media.keys.sorted().joined(separator: ", ")
+            throw InspectorError.invalidEngineOutput("The media object did not contain a non-empty track array. Media keys: \\(mediaKeys).")
         }
 
         var streams: [MediaStream] = []
         for (index, track) in tracks.enumerated() {
             guard let type = track["@type"] as? String else { continue }
             let kind = Self.streamKind(for: type)
-            let title = type == "General" ? "General" : "\(type) #\(Self.trackNumber(track, fallback: index))"
+            let title = type == "General" ? "General" : "\\(type) #\\(Self.trackNumber(track, fallback: index))"
             let fields = track.keys
                 .filter { !$0.hasPrefix("@") }
                 .sorted()
@@ -45,11 +75,15 @@ struct MediaInfoCLIInspector: MediaInspecting {
             streams.append(MediaStream(kind: kind, title: title, fields: fields))
         }
 
-        let fileSize = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init)
+        guard !streams.isEmpty else {
+            throw InspectorError.invalidEngineOutput("The track array contained no recognizable MediaInfo stream types.")
+        }
+
+        let fileSize = (try? fileURL.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init)
         let prettyJSON = try? JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys])
         let rawMetadata = prettyJSON.flatMap { String(data: $0, encoding: .utf8) }
         return MediaInspection(
-            url: url,
+            url: fileURL,
             fileSize: fileSize,
             streams: streams,
             engineName: engineName,
@@ -77,10 +111,12 @@ struct MediaInfoCLIInspector: MediaInspecting {
         try await Task.detached(priority: .userInitiated) {
             let process = Process()
             let stdout = Pipe()
+            let stderr = Pipe()
             process.executableURL = executableURL
             process.arguments = ["--Output=JSON", "--Full", "--Language=raw", fileURL.path]
             process.standardOutput = stdout
-            process.standardError = FileHandle.nullDevice
+            process.standardError = stderr
+            process.standardInput = FileHandle.nullDevice
 
             do {
                 try process.run()
@@ -88,13 +124,50 @@ struct MediaInfoCLIInspector: MediaInspecting {
                 throw InspectorError.engineLaunchFailed(error.localizedDescription)
             }
 
-            let data = stdout.fileHandleForReading.readDataToEndOfFile()
-            process.waitUntilExit()
-            guard process.terminationStatus == 0 else {
-                throw InspectorError.engineFailed(process.terminationStatus)
+            // Drain both pipes concurrently. Reading stdout first and stderr
+            // second can deadlock when a verbose failure fills the stderr pipe.
+            let readers = DispatchGroup()
+            let lock = NSLock()
+            var stdoutData = Data()
+            var stderrData = Data()
+
+            readers.enter()
+            DispatchQueue.global(qos: .userInitiated).async {
+                let data = stdout.fileHandleForReading.readDataToEndOfFile()
+                lock.lock()
+                stdoutData = data
+                lock.unlock()
+                readers.leave()
             }
-            guard let text = String(data: data, encoding: .utf8) else {
-                throw InspectorError.invalidEngineOutput
+
+            readers.enter()
+            DispatchQueue.global(qos: .userInitiated).async {
+                let data = stderr.fileHandleForReading.readDataToEndOfFile()
+                lock.lock()
+                stderrData = data
+                lock.unlock()
+                readers.leave()
+            }
+
+            process.waitUntilExit()
+            readers.wait()
+
+            lock.lock()
+            let capturedStdout = stdoutData
+            let capturedStderr = stderrData
+            lock.unlock()
+
+            let stderrText = String(decoding: capturedStderr, as: UTF8.self)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let diagnostic = stderrText.isEmpty ? nil : String(stderrText.prefix(1200))
+
+            guard process.terminationStatus == 0 else {
+                let detail = diagnostic ?? "No diagnostic text was written to stderr. stdout bytes: \\(capturedStdout.count)."
+                throw InspectorError.engineFailed(process.terminationStatus, diagnostic: detail)
+            }
+
+            guard let text = String(data: capturedStdout, encoding: .utf8) else {
+                throw InspectorError.invalidEngineOutput("MediaInfo stdout was not valid UTF-8. stdout bytes: \\(capturedStdout.count).")
             }
             return text
         }.value
