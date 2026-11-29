@@ -48,7 +48,7 @@ Finder-first 방향은 고정한다. 단순 드래그앤드롭 앱이나 앱을 
 | Finder Services 등록 | 구현됨 | Info.plist의 NSServices |
 | Finder 파일 전달 | 부분 PASS | 사용자 Mac MP4 테스트 |
 | MP4 정보 표시 | 부분 PASS | 테스트한 MP4 한 건 |
-| MOV 분석 | MIXED / 원인 미확정 | 기존 문제 MOV는 FAIL 미해결. 별도 MOV는 Homebrew CLI 분석 PASS, 번들 CLI 비교 필요 |
+| MOV 분석 | FAIL / 번들 실행 문제 재현 | 별도 MOV: Homebrew PASS, 다운로드 앱 번들 CLI FAIL (종료 코드 137, stdout 0 bytes); 원인 미확정 |
 | CI ARM64 빌드 | PASS | Actions #76 |
 | CI 앱/내부 바이너리 서명 | PASS | #76 로그 기준, ad-hoc 서명 |
 | Downloads 앱 서명 | FAIL | _CodeSignature 없음, 앱 및 내부 바이너리 검증 실패 |
@@ -184,6 +184,25 @@ Preferences 소스에서 확인:
 - 증명하는 것: 이 별도 MOV는 Homebrew MediaInfo 26.10에서 정상 분석되고 유효한 JSON을 생성한다.
 - 증명하지 않는 것: 기존 문제 MOV의 원인, 앱 번들 MediaInfo 실행 성공, Finder 전달 성공.
 - 다음: 동일한 파일을 앱 번들 `Contents/Resources/mediainfo`로 분석해 Homebrew 결과와 비교한다. 이어 기존 문제 MOV도 같은 방식으로 별도 검사한다.
+
+### MAC-MOV-BUNDLED-001 — 동일 MOV의 앱 번들 CLI 분석
+
+- 날짜: 2026-11-29
+- 앱: `~/Downloads/neulbo MEDIA INFO.app`
+- CLI: `Contents/Resources/mediainfo`
+- 대상: `/Volumes/tcAN_1TB/KOUGEI EXPO/SGNCL_S001_S001_T006_ISO1.MOV`
+- 옵션: `--Output=JSON --Full --Language=raw`, `DYLD_LIBRARY_PATH` 제거
+- 결과: **FAIL**
+  - CLI 경로 및 실행 가능 여부 확인 단계 통과
+  - MOV 분석 명령 종료 코드 137
+  - stdout JSON 0 bytes
+  - stderr 비어 있음
+  - JSON 파싱 실패(빈 파일)
+- 같은 파일·같은 옵션의 Homebrew MediaInfo 26.10 결과는 MAC-MOV-BASELINE-001에서 종료 코드 0, JSON 9,260 bytes로 PASS.
+- 해석: 현재 Downloads 앱의 번들 CLI 실행/분석 경로에서 강제 종료가 재현된다. 종료 코드 137은 SIGKILL에 해당하지만, 이 기록만으로 메모리 부족, 서명/격리, 런타임 라이브러리 문제 중 원인을 특정할 수 없다.
+- 주의: 이번 로그는 `--Version`도 호출했으나 해당 호출의 종료 코드를 별도로 저장하지 않았다. 이번 기록의 종료 코드 137은 MOV 분석 명령 직후 수집된 값으로 한정한다.
+- CI의 기존 테스트는 합성 WAV smoke test이므로, 이 ProRes MOV의 번들 분석 성공을 보장하지 않는다.
+- 다음: 번들 CLI의 `--Version` 단독 종료 상태, 코드 서명 검증, Mach-O 아키텍처/의존성, quarantine 속성을 독립적으로 수집한다. 동시에 Actions #76 원본 Artifact와 현재 Downloads 앱이 동일한 산출물인지 비교한다. 진단 전 보안 설정 해제나 서명 우회는 하지 않는다.
 
 ### SRC-REVIEW-001 — 현재 MediaInfo 결과 표시 코드 확인
 
