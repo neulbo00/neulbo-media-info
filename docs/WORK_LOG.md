@@ -1259,3 +1259,60 @@ GitHub 기록 원칙:
   - 채널 수만으로 채널별 실제 콘텐츠/마이크 소스를 추정하지 않는다.
   - TimeCode 정보는 데이터가 발견된 위치/스트림 유형을 존중하며 임의로 합치지 않는다.
 - 판정: **OFFICIAL FIELD TAXONOMY AND MXF EXAMPLE REVIEWED / PROPOSED DISPLAY ORDER DOCUMENTED / IMPLEMENTATION NOT STARTED**.
+
+### MAC-UI-METADATA-REVIEW-002 — 메타데이터 표시 설계 재검증 및 구현 전 보완사항 확정
+
+- 날짜: 2026-11-30 (JST)
+- 목적: 기존 `MAC-UI-METADATA-DESIGN-RESEARCH-001` 제안이 향후 포맷 추가 및 MediaInfo 엔진 업데이트에서 불필요한 UI 재작업을 만들지 않는지 재검증.
+- 확인한 저장소 기준:
+  - `Sources/NeulboMediaInfo/MediaInfoCLIInspector.swift`
+  - `Sources/NeulboMediaInfo/MediaModels.swift`
+  - `Sources/NeulboMediaInfo/ContentView.swift`
+  - 최신 기준 브랜치: `main`.
+- 외부 근거:
+  - MediaArea 공식 Fields 사전: https://mediaarea.net/en/MediaInfo/Support/Fields
+  - MediaInfo JSON/track 모델 참고: https://mediainfo.js.org/api/interface/GeneralTrack/
+  - Menu track 필드 및 챕터 범위 참고: https://mediainfo.js.org/api/interface/MenuTrack/
+  - 공식 Fields 사전은 페이지에 version 23.10 기준으로 표시되어 있으므로 필드 정의 참고 자료로 사용하되, 현재 번들 엔진 26.10의 전체 필드 목록과 동일하다고 가정하지 않는다.
+- 재검증 결과 및 설계 보완:
+  1. **트랙 유형 확장**:
+     - MediaInfo의 유형은 General, Video, Audio, Text, Image, Menu, Other를 포함한다.
+     - 현재 앱은 Image를 Video로 매핑하고 Menu를 Other로 매핑하므로 원본 유형 구분을 잃는다.
+     - 향후 모델은 Image와 Menu를 별도 유형으로 보존하고, 알 수 없는 @type도 원본 문자열을 보존한 채 미분류/기타 fallback으로 표시한다.
+     - Subtitle은 MediaInfo의 독립 표준 @type이라고 가정하지 않고 Text 계열 표시 이름/별칭으로 처리한다.
+  2. **트랙 번호와 순서**:
+     - @typeorder가 있으면 같은 유형 내 순번으로 사용한다.
+     - @typeorder가 없을 때 전체 track 배열의 index를 번호로 사용하지 않는다. 유형별 fallback 순번을 별도로 부여한다.
+     - UI에서 General → Video → Audio → Text → Image → Menu → Other 순으로 그룹화하더라도, 같은 유형 내 MediaInfo 원본 배열 순서는 보존한다.
+     - 원본 track 배열 인덱스와 @typeorder는 별도 데이터로 보존해 디버깅 및 향후 비교 기능에 활용할 수 있게 한다.
+  3. **필드 식별자와 표시 라벨 분리**:
+     - 필드 매칭/정렬은 MediaInfo가 반환한 원본 키를 기준으로 한다. 표시용 한국어/영어 라벨과 원본 키를 하나의 문자열로 합치지 않는다.
+     - 현재의 `.capitalized` 자동 라벨링은 ID, GOP, HDR, PCM, AVC, HEVC, DAR/PAR 등 약어를 훼손할 수 있으므로 제거 대상.
+     - 알려진 필드만 명시적 라벨 사전으로 표시하고, 모르는 키는 원본 키를 안전하게 사람이 읽을 수 있게 표시한다.
+     - 공백/underscore 등 표기 차이를 가진 키를 정규화할 때 원본 키를 덮어쓰지 않고 별칭 매칭만 수행한다.
+  4. **고정 우선순위 + 열린 필드 구조**:
+     - P0/P1/P2 및 하위 그룹은 화면 표시 순서에만 사용한다. MediaInfo 필드 전체를 사전 정의하거나 허용 목록으로 제한하지 않는다.
+     - 각 트랙의 원본 필드를 보존한 뒤, 알려진 키는 유형별 순서표에 배치하고 나머지는 Additional information에 빠짐없이 배치한다.
+     - 필드가 없는 경우 숨긴다. 중복 표시나 임의 계산을 피하고, 같은 원본 필드는 한 위치에만 표시한다.
+     - 추가 정보 영역의 정렬은 결정적으로 유지하되, 원본 필드 데이터 자체는 변경하지 않는다.
+  5. **값 보존과 긴/구조화 데이터 처리**:
+     - 현재 모델은 값을 문자열화하며 배열/객체도 JSON 문자열 하나로 표시한다. 향후 모델에서는 원본 JSON 값 또는 동등한 typed representation을 보존하고, UI용 문자열은 별도 생성한다.
+     - Cover_Data 같은 Base64 데이터, extra 등 중첩 객체, 긴 Inform/설정 문자열은 기본 화면을 과도하게 늘리지 않도록 접힌 상세/미리보기로 표시할 수 있게 한다. 단, 원본 데이터는 제거하지 않는다.
+     - MediaInfo가 제공한 수치 문자열/정밀도를 임의 반올림하거나 단위 변환해 원본 의미를 바꾸지 않는다. 사람이 읽는 단위가 필요하면 원본 값과 표시 변환을 분리한다.
+  6. **중복 및 출처 표시**:
+     - 현재 상단 FILE SIZE 요약과 General의 FileSize가 중복될 수 있다. 최종 UI에서는 같은 값을 중복 노출하지 않도록 요약 카드와 General 필드의 역할을 먼저 정한다.
+     - 앱 버전과 MediaInfo 엔진 버전은 별도 정보로 유지한다.
+     - 경로/파일명은 Finder에서 선택한 실제 URL을 기준으로 표시하고 General CompleteName과 중복될 때 하나는 요약, 하나는 상세로 역할을 분리한다.
+  7. **테스트 전략**:
+     - 기존 합성 MOV/MP4/MXF 6개 CLI 테스트(6/6 PASS)는 CLI JSON 생성 검증이지 UI 필드 매핑/순서 검증은 아니다.
+     - UI 구현 전 JSON fixture 기반 단위 테스트를 추가해 유형 분류, 유형별 트랙 번호 fallback, 필드 우선순위, 미등록 필드 보존, 빈 값 제외, 원본 값 보존을 검증한다.
+     - 대표 통합 포맷은 MXF(복수 Audio/Other timecode), ProRes MOV, H.264/AAC MP4, MTS/M2TS, WAV, 정지 이미지, 자막/챕터가 있는 파일, HDR 또는 색상 메타데이터 포함 파일을 단계적으로 확보한다.
+     - 실제 파일 fixture가 확보되지 않은 항목은 미검증으로 남기며, 합성 파일 결과를 실제 방송 원본 호환성으로 확대 해석하지 않는다.
+- 최종 설계 결정:
+  - 기존 섹션/우선순위/Key-Value 표시 방향은 유지한다.
+  - 단, Image/Menu/미지 유형 보존, 유형별 트랙 번호, 원본 키 기반 매핑, typed value 보존, unknown-field fallback, 긴 값 접기, 중복 방지 및 fixture 기반 테스트를 구현 전 필수 설계 조건으로 추가한다.
+  - 이 조건을 반영하면 향후 포맷/필드 추가 시 핵심 UI를 수정하지 않고 Additional information fallback으로 우선 수용할 수 있다.
+- 작업 범위:
+  - 이번 단계는 설계 재검증 및 작업 일지 기록만 수행.
+  - Swift 코드, UI, 프로젝트 설정은 수정하지 않았다.
+- 판정: **DESIGN REVIEW COMPLETE / EXISTING DIRECTION RETAINED WITH REQUIRED SAFETY REFINEMENTS / NO CODE CHANGE REQUIRED AT THIS STAGE**.
