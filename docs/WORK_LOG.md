@@ -731,3 +731,38 @@ GitHub 기록 원칙:
 - 검증 상태: 코드 수정 제안. macOS CI 빌드 및 실제 Finder Services 재검증 전이며, 수정 완료/PASS로 판정하지 않는다.
 - 다음 단계: PR CI에서 ARM64 Release 빌드 및 기존 Services/패키징 검증을 수행하고, 새 앱에서 일본어 파일명 MP4 및 MOV/MXF 회귀 검사를 한다.
 - 판정: **UTF-8 LOCALE FIX PROPOSED / RUNTIME VERIFICATION PENDING**.
+
+
+### MERGE-MEDIAINFO-UTF8-LOCALE-001 — UTF-8 locale 수정 main 반영
+
+- 날짜: 2026-11-30 (JST)
+- PR [#2 Fix MediaInfo UTF-8 output under Finder locale](https://github.com/neulbo00/neulbo-media-info/pull/2) squash merge 완료.
+- merge commit: `9f4a6dc62ae1dc0b20909258ee5b50d9e5446af9`.
+- PR head: `dcd71d55d8276b8b8f616188570eda0f05f44276`.
+- Actions #111 / Run ID `46281331475`: **PASS** (macOS ARM64 build 및 패키징 워크플로).
+- 코드 확인: 기존 부모 프로세스 환경을 유지하고 MediaInfo 자식 프로세스에 `LANG=en_US.UTF-8`, `LC_ALL=en_US.UTF-8`를 지정한다.
+- Finder Services/AppDelegate/Info.plist 등록 코드는 PR에서 변경하지 않았다.
+- 검증 한계: CI 성공은 실제 Finder에서 일본어 파일명을 가진 MP4/MOV/MXF가 정보창에 표시되는 것을 증명하지 않는다. 사용자 Mac runtime 및 Finder end-to-end 검증은 계속 pending.
+- 판정: **MERGED TO MAIN / PR CI PASS / USER-MAC RUNTIME AND FINDER END-TO-END PENDING**.
+
+
+### SRC-REVIEW-002 — Finder 요청 중복 파일 선택 및 경로 fallback 검토
+
+- 날짜: 2026-11-30 (JST)
+- 기준 코드: UTF-8 locale merge 이후 GitHub main.
+- `ContentView.addFiles(_:) `에서 새 URL을 목록에 추가한 뒤 `selectedURL`이 nil일 때만 `urls.first`를 선택하는 코드 확인.
+- 영향: 앱이 이미 파일 A를 선택한 상태에서 Finder Services로 파일 B를 전달하면 B는 목록에 추가되지만 선택/정보창은 A에 남을 수 있다. Finder에서 새로 요청한 파일을 즉시 표시해야 한다는 제품 흐름과 불일치한다.
+- 수정 방향: 유효한 incoming URL이 존재하면 첫 번째 incoming URL을 항상 선택한다. 기존 목록의 중복 여부와 관계없이 새 Finder 요청의 대상 파일을 선택해야 한다. 복수 파일 요청은 현재 UI 구조상 첫 번째 전달 파일을 선택하고 나머지는 라이브러리에 보존한다.
+- `MediaInfoAppDelegate.analyzeService`의 마지막 문자열 fallback은 `URL(string: value)` 후 file URL만 허용한다. pasteboard가 raw filesystem path를 제공하는 경우 공백/비ASCII 경로를 올바르게 해석하지 못할 수 있다. 단, 우선 경로인 `NSFilenamesPboardType` 및 NSURL file URL 수신 경로는 별도로 존재하므로 fallback 입력 형식을 확인한 뒤 안전하게 보완한다.
+- 판정: **SECOND-FILE SELECTION BUG CONFIRMED / RAW-STRING FALLBACK EDGE CASE IDENTIFIED**.
+- 다음: 선택 버그를 독립 PR로 수정하고, raw path/file URL fallback은 구분 처리 및 테스트 후 반영한다.
+
+
+### UTI-INVESTIGATION-001 — MXF/MTS/M2TS Finder Services 노출 조사 필요
+
+- 날짜: 2026-11-30 (JST)
+- 현재 `Info.plist`의 `NSSendFileTypes`는 `public.movie`, `public.video`, `public.audio`, `public.image`, `public.subtitle`이다.
+- Finder 메뉴 노출은 파일 확장자 자체가 아니라 macOS가 해당 파일에 부여한 UTI와 선언된 타입의 상속 관계에 영향을 받는다.
+- Antigravity의 MXF/MTS/M2TS 노출 우려는 타당한 검증 항목이나, 현재 실제 사용자 Mac의 파일 UTI 결과가 없으므로 메뉴가 누락된다고 확정하지 않는다.
+- 다음: 사용자 Mac에서 대표 MXF/MTS/M2TS 파일에 대해 `mdls -name kMDItemContentType -name kMDItemContentTypeTree`를 실행하고, 필요 시 Swift `UTType` conformance 확인. 실측 전 `UTImportedTypeDeclarations`를 추측으로 추가하지 않는다.
+- 판정: **UTI MAPPING NOT VERIFIED / NO PLIST CHANGE YET**.
