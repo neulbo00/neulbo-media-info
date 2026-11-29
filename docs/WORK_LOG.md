@@ -42,16 +42,18 @@ Finder-first 방향은 고정한다. 단순 드래그앤드롭 앱이나 앱을 
 
 | 영역 | 상태 | 근거 / 남은 검증 |
 |---|---|---|
-| SwiftUI 앱 기반 | 구현됨 | CI에서 ARM64 빌드 |
-| MediaInfo CLI 어댑터 | 구현됨 | JSON 분석 경로 존재 |
-| CLI 및 dylib 번들링 | CI 검증 PASS | 사용자 Mac에서 독립 실행 재확인 필요 |
-| Finder Services 등록 | 구현됨 | Info.plist의 NSServices |
-| Finder 파일 전달 | 부분 PASS | 사용자 Mac MP4 테스트 |
-| MP4 정보 표시 | 부분 PASS | 테스트한 MP4 한 건 |
-| MOV 분석 | FAIL / 번들 CLI 서명 검증 실패 확인 | 다운로드 앱의 CLI는 --Version부터 종료 코드 137, codesign 검증 FAIL; 원인 경로 조사 중 |
-| CI ARM64 빌드 | PASS | Actions #76 |
-| CI 앱/내부 바이너리 서명 | PASS | #76 로그 기준, ad-hoc 서명 |
-| Downloads 앱 서명 | FAIL | _CodeSignature 없음, 앱 및 내부 바이너리 검증 실패 |
+| SwiftUI 앱 기반 | 구현됨 / CI PASS | ARM64 빌드 성공 |
+| MediaInfo CLI 어댑터 | 구현됨 | JSON 분석 경로 및 원본 JSON 보존 확인 |
+| CLI 및 dylib 번들링 | CI 및 앱 6 로컬 PASS | 앱 6에서 v26.10 실행 및 MOV JSON 분석 성공 |
+| Finder Services 등록 | 구현됨 | Info.plist NSServices 및 서비스 Provider 코드 |
+| Finder 파일 전달 | 부분 PASS | 사용자 Mac MP4 한 건 전달 성공; cold-launch/복수 파일 미검증 |
+| MP4 정보 표시 | 부분 PASS | 테스트한 MP4 한 건에서 정보 표시 |
+| MOV 분석 | 부분 PASS | 앱 6에서 별도 ProRes MOV 성공; 기존 문제 MOV는 미재검증 |
+| CI ARM64 빌드 | PASS | Actions #76 및 #90 |
+| CI 앱/내부 바이너리 서명 | PASS | #76/#90 로그, ad-hoc 서명 |
+| 앱 6 전체 서명 및 CLI 실행 | 로컬 PASS | 전체 strict deep signature, CLI v26.10, MOV JSON parser PASS |
+| 구형 Downloads 앱 1/2 | FAIL | CLI 해시 불일치, 서명 검증 실패, 종료 코드 137 |
+| Downloads 앱 3/4 | 부분 PASS / 실행 FAIL | CLI 해시 및 서명은 PASS, --Version 실행은 종료 코드 137 |
 | 다중 파일 비교 | 미구현 또는 미검증 | 공식 동작 조사 완료 |
 | 환경설정 | 미구현 또는 미검증 | 공식 소스 기반 항목 조사 완료 |
 | Developer ID / 공증 / DMG | 미완료 | 정식 배포 단계 |
@@ -321,34 +323,33 @@ CI #76의 성공 기록과 로컬 Downloads 앱의 결과가 다르다. 다운�
 
 ## 6. 다음 작업 순서
 
-### P0 — #76 원본 Artifact와 Downloads 앱 비교
-1. [Actions #76](https://github.com/neulbo00/neulbo-media-info/actions/runs/46264058016)에서 정확한 `neulbo-media-info-arm64` Artifact 다운로드.
-2. 기존 앱과 섞지 않고 별도 폴더에 새로 압축 해제.
-3. 실행 전에 앱 번들 및 내부 CLI/dylib 서명 검증.
-4. CI 기록의 해시와 서명 결과를 비교.
-5. 검증된 새 앱에서 `mediainfo --Version` 실행 확인.
+### P0 — Finder-first 핵심 흐름 최종 검증
+- 앱 6을 기준 앱으로 고정한다.
+- Finder 우클릭/Services 메뉴에서 “미디어 정보 보기” 노출 여부 확인.
+- 앱 종료 상태에서 서비스를 실행해 앱 자동 실행 및 선택 파일 정보창 표시 확인.
+- 앱 실행 상태에서 다른 파일을 전달해 재검증.
+- 복수 파일 선택 및 전달 확인.
+- 로컬 디스크와 외장 디스크 파일을 각각 확인한다.
 
-새 산출물이 정상이면 기존 Downloads 앱의 출처와 전달 과정을 조사한다. 새 산출물도 실패하면 CI 생성·압축·다운로드 경로를 조사한다. 원인 확인 전 서명 제거 또는 보안 우회는 하지 않는다.
+### P1 — 기존 문제 MOV 재검증
+- 대상: `KOUGEI EXPO_DAY1_05高校生花イケパフォーマンス PGM.MOV`.
+- 앱 6의 번들 CLI로 stdout/stderr/종료 코드를 각각 저장.
+- JSON 크기와 유효성, 최상위 구조를 확인.
+- 가능하면 동일 파일을 Homebrew MediaInfo로도 분석해 비교한다.
+- CLI 분석이 성공하면 앱 UI 표시까지 확인하고, 실패 원인이 확인된 경우에만 Swift 어댑터를 수정한다.
+- 이미 성공한 별도 MOV 및 MP4 회귀 테스트를 유지한다.
 
-### P1 — Finder 핵심 흐름 재검증
-- 앱 종료 상태에서 파일 하나 선택
-- 앱 실행 상태에서 파일 하나 선택
-- 복수 파일 선택
-- 로컬 및 외장 디스크 파일
-- Finder 서비스 실행 후 올바른 정보창 표시
+### P2 — UI 및 정보 표시 개선
+- 핵심 요약과 General / Video / Audio / Text / Other 상세를 구분.
+- 전체 원본 MediaInfo 필드는 계속 보존하고 열람 가능하게 유지.
+- MediaInfo 엔진 버전 및 앱 버전 표시 위치 설계/구현.
+- 여러 실제 포맷의 JSON을 비교한 뒤 핵심 필드 순서를 확정한다.
 
-### P2 — MOV 진단
-- 번들 CLI stdout/stderr/종료 코드 수집
-- 정상 MP4와 문제 MOV 결과 비교
-- JSON 유효성 및 최상위 구조 확인
-- 원인 확인 후 Swift 어댑터 수정
-- MP4 회귀 테스트 유지
-
-### P3 — 기능 완성
-- Compare 다중 파일 비교 구현 및 테스트
-- Preferences 범위 및 유료 여부 확인
-- MP4/MOV/MXF/MTS 등 대표 포맷 테스트
-- 외장 저장장치 및 파일 접근 권한 테스트
+### P3 — 기능 확장 및 호환성
+- Compare 다중 파일 비교 구현 및 테스트.
+- Preferences 범위 및 개별 기능의 유료 여부 확인.
+- MP4/MOV/MXF/MTS 등 대표 포맷 테스트.
+- 외장 저장장치 및 파일 접근 권한 테스트.
 
 ### P4 — 정식 배포
 - Developer ID 서명
@@ -383,9 +384,9 @@ GitHub 기록 원칙:
 
 ## 8. 현재 재개 지점
 
-**다음 작업은 코드 수정이 아니라 원본 산출물 검증이다.**
+**원본 CI Artifact 검증과 앱 6의 로컬 CLI 검증은 완료됐다. 다음 작업은 Finder-first 핵심 흐름의 최종 검증이다.**
 
-GitHub Actions #76의 Artifact를 새로 받아 기존 Downloads 앱과 서명 및 파일 상태를 비교한다. 이 검증을 마친 뒤 MediaInfo 실행 문제와 MOV 분석 문제를 이어서 진단한다.
+앱 6을 기준 앱으로 사용한다. Finder 메뉴 노출, 앱 종료 상태에서의 자동 실행, 복수 파일 전달 및 정보창 표시를 확인한다. 이어 과거 오류가 발생한 별도 MOV `KOUGEI EXPO_DAY1_05高校生花イケパフォーマンス PGM.MOV`를 앱 6으로 재검증한다.
 
 문서 재정리 이전 최신 작업 일지 커밋: `3e6217bea63c614054ada09390f8b65a030a7933`
 
@@ -426,3 +427,36 @@ GitHub Actions #76의 Artifact를 새로 받아 기존 Downloads 앱과 서명 �
 - 비교: 이전 동일 파일 테스트에서 앱 6이 아닌 구형/다른 복사본은 번들 CLI 실행 실패(137)가 확인되었음. Homebrew 기준 분석도 9,260 bytes JSON으로 PASS. 앱 6의 결과가 Homebrew baseline과 동일 크기이며 정상 JSON임을 확인.
 - 증명 범위: 해당 앱 6, 해당 MOV, 해당 사용자 Mac 환경의 CLI 분석 성공. 앱 UI의 JSON 처리/표시, 기존에 오류가 났던 별도 MOV(`KOUGEI EXPO_DAY1_05高校生花イケパフォーマンス PGM.MOV`), Finder 콜드 런치 및 서비스 동작까지 성공했다는 뜻은 아님.
 - 다음: 앱 6을 실행 대상으로 고정해 Finder Services가 실제로 이 앱에 연결되는지 확인하고, 기존 문제 MOV도 동일 CLI로 독립 분석한다. 이후 UI에서 분석 결과 표시까지 확인한다. 사용자의 로컬 디스크/외장 볼륨에 대한 접근은 현재 대화 도구에서 직접 보장되지 않으므로 해당 로컬 검증은 사용자 실행 결과가 필요하다.
+
+
+### CHECKPOINT-2026-11-29-001 — 중간 진행 점검 및 상태 대시보드 정정
+
+- 기준: 2026-11-29 (JST), main 브랜치.
+- 목적: 이전 대시보드가 앱 6의 최신 검증 결과를 반영하지 못하고 있던 부분을 정정하고, 완료/부분 완료/미검증/미구현 작업을 구분한다.
+- 확인한 기준 문서: `docs/WORK_LOG.md` 및 `docs/WORK_LOG_HISTORY.md`.
+- 확인된 완료 사항:
+  - Actions #76 및 #90의 ARM64 빌드, 번들 런타임 스테이징, 합성 WAV smoke test, ad-hoc 서명 검증 및 Artifact 업로드 성공.
+  - Downloads 앱 5/6의 번들 CLI 해시 및 서명 검증 PASS, `--Version` 실행 PASS.
+  - 앱 6 전체 앱 번들 `codesign --verify --deep --strict` PASS.
+  - 앱 6 번들 MediaInfo v26.10 실행 PASS.
+  - 앱 6에서 별도 ProRes MOV `SGNCL_S001_S001_T006_ISO1.MOV` 분석 PASS: 종료 코드 0, JSON 9,260 bytes, stderr empty, JSON parser PASS.
+  - Finder Services를 통한 MP4 한 건의 파일 전달 및 앱 정보 표시 성공 보고.
+- 부분 완료 및 미해결:
+  - Finder Services 구현은 확인됐으나 메뉴 노출, 앱 종료 상태 cold-launch, 복수 파일 전달은 최종 검증 전.
+  - 기존 오류 MOV `KOUGEI EXPO_DAY1_05高校生花イケパフォーマンス PGM.MOV`는 앱 6 CLI로 재검증하지 않았으므로 해결 판정 금지.
+  - MP4 표시 성공은 한 파일에 한정된다.
+- 미구현 또는 미검증:
+  - Compare, Preferences, 다중 포맷 회귀 테스트, 엔진/앱 버전 UI 표시.
+  - Developer ID, Hardened Runtime, notarization, DMG 및 공개 Release.
+- 구형 앱 복사본 주의:
+  - 앱 1/2는 CLI 해시 불일치 및 서명/실행 FAIL.
+  - 앱 3/4는 CLI 해시 및 서명 PASS이나 실행 종료 코드 137.
+  - 앱 5/6은 CLI 해시, 서명, 버전 실행 PASS. 앱 6을 기준 앱으로 고정한다.
+  - 복사본을 삭제하거나 동일 앱으로 간주하지 않는다.
+- 우선순위 갱신:
+  1. 앱 6 기준 Finder 메뉴/콜드 런치/복수 파일 전달 검증.
+  2. 기존 문제 MOV를 앱 6으로 독립 재검증.
+  3. UI 요약/상세/엔진 버전 표시 개선.
+  4. Compare 및 Preferences 구현, 대표 포맷 호환성 테스트.
+  5. Developer ID 서명, notarization, DMG 및 GitHub Release.
+- 해석 제한: 별도 MOV 한 건의 CLI 성공은 앱 UI 표시나 기존 오류 MOV의 성공을 증명하지 않는다. Finder MP4 한 건의 성공은 cold-launch 및 복수 파일 처리를 증명하지 않는다.
