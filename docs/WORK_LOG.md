@@ -1145,3 +1145,45 @@ GitHub 기록 원칙:
 - CI workflow에서 XcodeGen 이전에 아이콘 생성 스크립트를 실행하도록 수정.
 - 검증 상태: 코드/설정 반영 후 GitHub Actions 빌드에서 아이콘 컴파일, 앱 번들 버전 키, Finder Get Info 표시값을 확인할 예정. 사용자 Mac GUI의 아이콘 표시와 About 패널은 별도 확인 전까지 pending.
 - 판정: **IMPLEMENTED ON FEATURE BRANCH / CI PENDING / MAC GUI BRANDING VERIFICATION PENDING**.
+
+
+### MAC-APP-BRANDING-CI-001 — 버전/아이콘 구현 CI 통과 및 main 병합
+
+- 날짜: 2026-11-30 (JST)
+- PR: [#11 Add app version information and custom macOS icon](https://github.com/neulbo00/neulbo-media-info/pull/11).
+- PR head: `d5329023ff0b71f5476b80c14c5110c74541cce3`.
+- GitHub Actions run #144 / Run ID `46289415745`: **SUCCESS**.
+- 성공한 단계:
+  - Apple Silicon ARM64 runner 확인
+  - 빌드 도구 및 MediaInfo 런타임 설치
+  - AppKit 기반 AppIcon asset catalog 생성
+  - XcodeGen 프로젝트 생성
+  - ARM64 앱 빌드
+  - 독립형 MediaInfo 런타임 스테이징 및 검증
+  - 합성 WAV MediaInfo 분석 smoke test
+  - 앱 Bundle ID / Finder Services / 버전 / 아이콘 이름 검사
+  - 앱 번들 ad-hoc 서명 및 검증
+  - 최종 Artifact 업로드
+- CI 검사 값:
+  - `CFBundleShortVersionString=0.1.0`
+  - `CFBundleVersion=1`
+  - `CFBundleIconName=AppIcon`
+  - 컴파일된 `Contents/Resources/Assets.car` 존재 확인
+- PR #11 squash merge 완료.
+- Merge commit: `2baebae664aaa254ece4100947ab5255e0124d8d`.
+- CI Artifact:
+  - 이름: `neulbo-media-info-arm64`
+  - Artifact ID: `15320903519`
+  - SHA-256: `5785e6d0fd1a3ffeb6de9bbf96724de00e3d80ac6964bb7809feb66c01a86668`
+  - 만료 예정: 2026-12-13 17:26:31 UTC.
+- 앱 버전 표시 위치:
+  - Finder 정보 가져오기용 번들 버전 키
+  - 앱 메뉴의 About 패널
+  - 메인 창 사이드바 하단의 APP VERSION / BUILD 라벨
+- 아이콘 원본 SVG와 생성 스크립트를 저장소에 포함하고, CI 및 로컬 빌드 절차에서 PNG AppIcon asset catalog를 생성하도록 구성.
+- 검증 범위/한계:
+  - CI에서 SVG 로드, PNG 아이콘 세트 생성, asset catalog 컴파일, 최종 앱 번들 생성 및 버전/아이콘 메타데이터 검사를 통과.
+  - 실제 사용자 Mac Finder Get Info 화면의 버전 문구, Dock/Finder 아이콘 렌더링, About 패널의 시각적 표시 및 아이콘 캐시는 아직 사용자 GUI 확인 전.
+  - 앱 버전 0.1.0은 개발 초기 버전이며 MediaInfo 엔진 버전과는 별도.
+- 다음: 최신 Actions Artifact를 사용자 Mac에서 실행하고 Finder의 정보 가져오기, 앱 About 패널, Dock/Finder 아이콘 및 사이드바 버전 표시를 확인한다.
+- 판정: **APP VERSION METADATA / ABOUT PANEL CODE / SIDEBAR VERSION LABEL / CUSTOM APP ICON ASSET / ARM64 CI PASS / MERGED TO MAIN / MAC GUI VISUAL CHECK PENDING**.
