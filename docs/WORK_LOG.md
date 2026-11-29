@@ -941,3 +941,25 @@ GitHub 기록 원칙:
 - Finder에서 앱을 종료한 상태로 우클릭 메뉴를 선택해 cold launch한 것인지, 앱 실행 중 파일을 연 것인지가 명시되지 않았다. 따라서 Finder Services 메뉴 노출, cold launch, Finder 파일 전달 및 A→B 재요청은 별도 GUI E2E 확인 전까지 pending으로 유지한다.
 - 기존 합성 WAV smoke test PASS 및 최종 앱 ad-hoc signature PASS는 MAC-LOCAL-BUNDLE-VERIFY-001에 기록되어 있다.
 - 판정: **LOCAL APP REAL-MEDIA DISPLAY PASS (USER-REPORTED) / FINDER SERVICES END-TO-END PENDING**.
+
+
+### MAC-FINDER-STALE-APP-DISPATCH-001 — Finder Services가 구형 앱 7을 실행하는 현상 확인
+
+- 날짜: 2026-11-30 (JST)
+- 사용자 재현 보고: 최신 Release 앱을 종료한 상태에서 Finder의 파일 우클릭 → `미디어 정보 보기`를 선택했을 때 `~/Downloads/neulbo MEDIA INFO 7.app`이 실행됨.
+- 확인된 앱 경로:
+  - 최신 로컬 Release: `~/Developer/neulbo-media-info/build/DerivedData/Build/Products/Release/neulbo MEDIA INFO.app`
+  - 구형 앱 7: `~/Downloads/neulbo MEDIA INFO 7.app`
+- 두 앱 모두 `CFBundleIdentifier = com.neulbo.media-info`.
+- 두 앱 모두 Finder Services에 `NSMessage=analyzeService`, `NSPortName=neulbo MEDIA INFO`, 메뉴명 `미디어 정보 보기`를 등록.
+- 최신 앱의 `NSRequiredContext`는 빈 딕셔너리이며, 구형 앱 7에는 이전 설정인 `NSTextContent=FilePath`가 남아 있음.
+- 실행 파일 SHA-256:
+  - 최신 Release 앱: `cf92b411042ae76f63045ac1a600dae11962de498f5e4e16f745103abb0a1b5a`
+  - 구형 앱 7: `3d598fcbf939701efccf6695c33fc04c17b431391c695fe317ba8a14cbf223ee`
+  - 서로 다른 실행 파일임을 확인.
+- `CFBundleVersion`은 두 앱의 Info.plist에서 키를 찾지 못해 버전 비교는 수행되지 않음.
+- `lsregister -dump`에서 동일 identifier가 여러 레코드로 출력됐으나, 사용한 grep/context 필터가 실제 앱 경로를 보존하지 못했고 일부 인접 레코드의 다른 bundle id까지 섞였음. 따라서 Launch Services가 선택한 등록 경로는 아직 특정하지 않음.
+- 현재 실행 프로세스 조회(`pgrep -alf`) 시점에는 MediaInfo 프로세스가 없었음.
+- 해석: 구형 앱과 최신 앱이 동일한 bundle identifier 및 Services port/message를 공유하고, Finder 호출 시 구형 앱이 실제 실행되는 현상까지 확인됨. Launch Services의 중복 등록/서비스 제공자 선택 충돌이 유력한 조사 방향이나, 등록 데이터만으로 직접 원인을 확정하지 않음.
+- 다음: Spotlight 메타데이터 검색으로 동일 bundle identifier 앱 경로를 간결하게 열거하고, 필요하면 Launch Services dump에서 해당 레코드의 실제 path를 분리 추출한다. 경로 확인 전 앱 삭제, Launch Services 전체 초기화, 서비스 재등록은 수행하지 않는다.
+- 판정: **FINDER SERVICE DISPATCH TO OLD APP 7 CONFIRMED / DUPLICATE BUNDLE ID AND SERVICE REGISTRATION CONFIRMED / LAUNCH SERVICES ROOT CAUSE PENDING**.
