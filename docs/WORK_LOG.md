@@ -837,3 +837,34 @@ GitHub 기록 원칙:
 - 따라서 파일 기반 Finder 서비스에 이 텍스트 선택 조건을 둔 것은 부적절할 가능성이 높다. 이를 빈 딕셔너리로 바꾸는 PR #9를 준비했다. `NSSendFileTypes`, 서비스 메뉴명, selector, port name 및 AppDelegate는 보존한다.
 - PR #9: https://github.com/neulbo00/neulbo-media-info/pull/9. CI 및 실제 Finder Services 메뉴 노출 검증 pending.
 - 판정: **APPLE DOCUMENTATION-BASED CONTEXT FILTER ISSUE IDENTIFIED / FIX PR OPEN / FINDER GUI VERIFICATION PENDING**.
+### MERGE-FINDER-RAW-PATH-001 — Finder raw path fallback 수정 main 반영
+
+- 날짜: 2026-11-30 (JST)
+- PR #8 [Handle raw file paths in Finder Services fallback](https://github.com/neulbo00/neulbo-media-info/pull/8) squash merge 완료.
+- main merge commit: `2086b90b18fa1c0fd6c4ec9e1a13b6af16771d04`.
+- Actions #121 / Run ID `46282446181`: **PASS**. ARM64 빌드, MediaInfo 런타임 스테이징/검증, WAV smoke test, Services plist 검사, 앱 서명 검증 및 Artifact 업로드 완료.
+- AppDelegate의 최종 문자열 fallback에서 absolute POSIX path와 serialized file URL을 구분한다. raw path는 `URL(fileURLWithPath:)`로 생성해 공백/비ASCII 경로를 안전하게 처리한다. 기존 NSFilenamesPboardType 및 NSURL file URL 우선 경로는 유지.
+- 사용자 Mac에서 실제 Finder pasteboard fallback 경로를 강제로 재현하는 검증은 pending.
+- 판정: **MERGED TO MAIN / CI PASS / MAC PASTEBOARD RUNTIME TEST PENDING**.
+
+
+### MERGE-FINDER-SERVICES-CONTEXT-001 — Finder Services 텍스트 필터 제거
+
+- 날짜: 2026-11-30 (JST)
+- PR #9 [Remove text-only context filter from Finder file service](https://github.com/neulbo00/neulbo-media-info/pull/9) squash merge 완료.
+- main merge commit: `015c0f9088a880443cd7e3d8b8c278e6ce0311dd`.
+- Actions #122 / Run ID `46282451510`: **PASS**. ARM64 빌드, MediaInfo 런타임 스테이징/검증, WAV smoke test, Services plist 검사, 앱 서명 검증 및 Artifact 업로드 완료.
+- `Info.plist`의 `NSRequiredContext`를 빈 딕셔너리로 변경했다. `NSTextContent=FilePath` 텍스트 선택 필터를 제거했다.
+- 보존: `NSSendFileTypes`의 public.movie/public.video/public.audio/public.image/public.subtitle, 메뉴명 `미디어 정보 보기`, `NSMessage=analyzeService`, `NSPortName=neulbo MEDIA INFO`, AppDelegate service provider 구현은 변경하지 않았다.
+- 판정: **MERGED TO MAIN / CI PASS / FINDER MENU VISIBILITY AND COLD-LAUNCH GUI TEST PENDING**.
+
+
+### MAIN-INTEGRATION-STATUS-001 — Finder 통합 후속 수정 3건 main 반영
+
+- 날짜: 2026-11-30 (JST)
+- UTF-8 locale fix PR #2, Finder 새 요청 파일 선택 PR #7, raw path fallback PR #8, Services context filter PR #9가 모두 main에 반영됐다.
+- PR #7/#8/#9 각각의 macOS ARM64 build/package CI가 PASS했다.
+- 위 CI는 앱 빌드, MediaInfo runtime staging/verification, 합성 WAV smoke test, Info.plist Services registration 검사, ad-hoc signature 검증 및 Artifact 업로드를 확인한다.
+- 이 CI 결과만으로 실제 Finder 메뉴 노출, cold launch, 일본어 파일명 MP4 분석, A→B 재요청, raw path fallback 및 MXF/MTS/M2TS 메뉴 노출을 PASS로 판정하지 않는다.
+- 남은 핵심 검증은 사용자 Mac에서 최신 main Artifact를 실행해 Finder 메뉴 노출 → 앱 cold launch → 선택 파일 정보창 표시 → 앱 실행 중 새 파일 전환을 end-to-end로 확인하는 것이다.
+- 판정: **MAIN CODE AND CI INTEGRATION PASS / USER MAC FINDER END-TO-END PENDING**.
