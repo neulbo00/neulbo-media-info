@@ -1489,7 +1489,7 @@ Implement the first Finder-first interaction in the existing SwiftUI application
 
 - Added a custom app `Info.plist` with an `NSServices` registration named **미디어 정보 보기**.
 - Registered the service message `analyzeService` and a service provider port name matching the app display name.
-- Added `MediaInfoAppDelegate`, registered it with `NSApp.setServicesProvider(self)`, and implemented the service callback.
+- Added `MediaInfoAppDelegate`, registered it with `NSApp.servicesProvider = self`, and implemented the service callback.
 - The callback accepts Finder filename pasteboard data, file URL objects, and a file URL string fallback.
 - Added a shared observable app state to pass service-selected URLs into the existing SwiftUI window.
 - Updated `ContentView` to receive incoming files, add them to the library, select the first file, and invoke the existing MediaInfo inspection pipeline.
@@ -1498,7 +1498,7 @@ Implement the first Finder-first interaction in the existing SwiftUI application
 
 ### Design decision
 
-This is a native macOS Services integration, following the official MediaInfo macOS implementation's use of `NSServices`, `NSApp.setServicesProvider`, and a pasteboard service callback. It is not a Finder Sync extension. The intended interaction is Finder > Services > 미디어 정보 보기; contextual-menu placement and visibility can vary by macOS version and Services settings.
+This is a native macOS Services integration, following the official MediaInfo macOS implementation's use of `NSServices` and a pasteboard service callback. It is not a Finder Sync extension. The intended interaction is Finder > Services > 미디어 정보 보기; contextual-menu placement and visibility can vary by macOS version and Services settings.
 
 ### Verification
 
@@ -1571,3 +1571,91 @@ The correction is committed separately as:
 ### Next action
 
 Verify the new commit's GitHub Actions run. If the build passes, continue with a macOS runtime test of Finder Services before implementing comparison or preference features.
+
+
+## 2026-11-29 - GitHub Actions run #72 bundle metadata failure and correction
+
+### Test record
+
+- Test ID: CI-072
+- Commit tested: `db61de43eaeb09392abab93c2a4fc426e25778f8`
+- Workflow run: https://github.com/neulbo00/neulbo-media-info/actions/runs/46170960655
+- Job: `build` (job ID `141059047048`)
+- Environment: GitHub-hosted macOS 15.8.2, Apple Silicon arm64 runner, Xcode 16.4, XcodeGen 2.48.0, MediaInfo 26.10
+- Overall result: **FAIL**
+- Completed steps:
+  - Checkout and Apple Silicon runner assertion: PASS
+  - Install XcodeGen and MediaInfo runtime: PASS
+  - Xcode project generation: PASS
+  - ARM64 app compilation: PASS (`** BUILD SUCCEEDED **`)
+  - Stage and verify bundled MediaInfo CLI/dylibs: PASS
+  - Synthetic WAV metadata analysis: PASS
+  - App bundle verification: FAIL
+  - Signing and artifact upload: SKIPPED because bundle verification failed
+
+### Exact failure and root cause
+
+The failing assertion was:
+
+```text
+/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' .../Contents/Info.plist
+Print: Entry, ":CFBundleIdentifier", Does Not Exist
+```
+
+The explicit `Sources/NeulboMediaInfo/Info.plist` contained the Services declaration and display name, but omitted required standard app-bundle metadata. Because XcodeGen sets `GENERATE_INFOPLIST_FILE: NO`, the expected `CFBundleIdentifier` was not synthesized into the built app's Info.plist.
+
+This was a packaging metadata failure, not a Swift compilation failure and not a MediaInfo engine failure.
+
+### Corrective changes committed
+
+1. Added standard app bundle metadata to `Sources/NeulboMediaInfo/Info.plist`:
+   - `CFBundleIdentifier` = `$(PRODUCT_BUNDLE_IDENTIFIER)`
+   - `CFBundleExecutable` = `$(EXECUTABLE_NAME)`
+   - `CFBundleName` = `$(PRODUCT_NAME)`
+   - `CFBundlePackageType` = `APPL`
+   - `CFBundleShortVersionString` = `$(MARKETING_VERSION)`
+   - `CFBundleVersion` = `$(CURRENT_PROJECT_VERSION)`
+   - `LSMinimumSystemVersion` = `$(MACOSX_DEPLOYMENT_TARGET)`
+   - Existing `NSServices` declaration retained.
+   - Commit: `b1b627c6530552bc5c2492877723e71aba79c79b`
+   - Message: `fix: add required app bundle metadata to Info.plist`
+
+2. Strengthened `.github/workflows/macos-build.yml` to verify the built app bundle's:
+   - Bundle identifier
+   - Application package type
+   - Executable name
+   - Finder Services message selector
+   - Services port name
+   - Services menu label
+   - ARM64 executable architecture
+   - Commit: `afeea21b00b9a7d8ee6f15cc617a1460ef42751d`
+   - Message: `test: verify app bundle metadata and Finder Services registration`
+
+### What run #72 proves and does not prove
+
+- PASS: the corrected Swift AppKit Services provider property compiles on the CI runner.
+- PASS: the app can be built for arm64.
+- PASS: the bundled MediaInfo 26.10 CLI and dylibs pass the bundle verification script.
+- PASS: the bundled CLI analyzes the synthetic WAV fixture.
+- FAIL: the app bundle metadata check found the missing bundle identifier.
+- NOT TESTED: actual Finder Services menu visibility, cold launch, selected-file handoff, and information-window presentation.
+- NOT TESTED: real-world MXF, MTS/M2TS, ProRes, DNxHD/DNxHR media analysis from Finder.
+
+### Verification status after correction
+
+- [x] Identify exact run #72 failure from job logs.
+- [x] Confirm that compilation, runtime staging, and synthetic WAV smoke test passed.
+- [x] Add standard app bundle metadata to the explicit Info.plist.
+- [x] Add CI assertions for app identity and Finder Services registration metadata.
+- [ ] Re-run CI on the corrected main branch and inspect every step.
+- [ ] Verify signing and ZIP artifact creation.
+- [ ] Install/run the app on the user's Mac and test Finder Services end-to-end.
+
+### Current status
+
+- App source compilation: **PASS** on run #72.
+- Bundled MediaInfo runtime smoke test: **PASS** on run #72.
+- App bundle packaging: **FIX IMPLEMENTED / CI PENDING**.
+- Finder Services runtime: **NOT TESTED**.
+- Do not proceed to paid comparison/preferences implementation until the Finder-to-information-window flow has been tested on macOS.
+
