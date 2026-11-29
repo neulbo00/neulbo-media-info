@@ -460,3 +460,36 @@ GitHub 기록 원칙:
   4. Compare 및 Preferences 구현, 대표 포맷 호환성 테스트.
   5. Developer ID 서명, notarization, DMG 및 GitHub Release.
 - 해석 제한: 별도 MOV 한 건의 CLI 성공은 앱 UI 표시나 기존 오류 MOV의 성공을 증명하지 않는다. Finder MP4 한 건의 성공은 cold-launch 및 복수 파일 처리를 증명하지 않는다.
+
+
+### REVIEW-UNICODE-FILENAME-001 — 한글/일본어 파일명 처리 코드 검토
+
+- 날짜: 2026-11-29
+- 목적: Finder Services 및 MediaInfo CLI 실행 경로에서 한글/일본어/공백 포함 파일명이 손실되거나 분리될 가능성을 코드 기준으로 검토.
+- 확인 파일:
+  - `Sources/NeulboMediaInfo/MediaInfoAppDelegate.swift`
+  - `Sources/NeulboMediaInfo/MediaInfoCLIInspector.swift`
+  - `Sources/NeulboMediaInfo/MediaModels.swift`
+  - `Sources/NeulboMediaInfo/Info.plist`
+- 코드 확인:
+  - Finder의 `openFiles` 문자열 경로를 `URL(fileURLWithPath:)`로 변환.
+  - NSServices pasteboard의 `NSFilenamesPboardType` 문자열 경로를 URL로 변환.
+  - 대체 경로로 file URL 객체를 읽는 처리도 존재.
+  - MediaInfo CLI 실행 시 `Process.arguments` 배열의 마지막 인자로 `fileURL.path`를 별도 전달.
+  - 경로를 shell command 문자열로 이어 붙이거나 shell quoting을 직접 수행하지 않음.
+- 판단: **현재 구현 구조는 한글/일본어 및 공백이 포함된 경로를 처리할 수 있는 일반적인 Foundation/Process 방식이다. 코드상 명백한 ASCII 전용 처리나 공백 분리 문제는 발견하지 못함.**
+- 검증 한계: 실제 macOS Finder Services → 앱 전달 → MediaInfo CLI 분석까지 다국어 파일명으로 실행한 테스트 결과는 아직 없다. 따라서 기능 PASS로 판정하지 않는다.
+- 후속 테스트 파일명 예:
+  - `영상_테스트.mp4`
+  - `방송素材_東京ロケ.mov`
+  - `高校生花イケパフォーマンス.MOV`
+  - `2026年11月29日_촬영본 01.mp4`
+  - `한글_日本語_English 混合 파일.mov`
+- 테스트 절차:
+  1. 위와 같은 이름의 실제 미디어 파일을 준비하거나 복사본을 생성한다.
+  2. Finder에서 각 파일을 우클릭해 “미디어 정보 보기”를 실행한다.
+  3. 앱이 받은 파일명/경로가 원본과 일치하는지 확인한다.
+  4. MediaInfo 분석 결과가 정상 표시되는지 확인한다.
+  5. 공백 및 괄호/대괄호 등 기호가 포함된 파일명도 확인한다.
+- 판정: **CODE REVIEW PASS / END-TO-END TEST NOT TESTED**.
+- 다음: 앱 6 기준 Finder 검증에서 다국어 파일명 테스트를 P0 회귀 항목으로 포함한다. Finder 메뉴 전달 실패와 CLI 분석 실패를 분리해 기록한다.
