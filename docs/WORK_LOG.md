@@ -767,6 +767,33 @@ GitHub 기록 원칙:
 - 다음: 사용자 Mac에서 대표 MXF/MTS/M2TS 파일에 대해 `mdls -name kMDItemContentType -name kMDItemContentTypeTree`를 실행하고, 필요 시 Swift `UTType` conformance 확인. 실측 전 `UTImportedTypeDeclarations`를 추측으로 추가하지 않는다.
 - 판정: **UTI MAPPING NOT VERIFIED / NO PLIST CHANGE YET**.
 
+### PR-TRACKING-001 — Finder 전달/선택 후속 수정 진행 상태
+
+- 날짜: 2026-11-30 (JST)
+- PR #3 [Select the latest file received from Finder Services](https://github.com/neulbo00/neulbo-media-info/pull/3)
+  - 브랜치: `fix/finder-select-latest-requested-file`
+  - head: `2feca12514b5dab7bba4f25bfc661b8fb291ef53`
+  - 수정: 새 Finder 요청의 첫 번째 유효 file URL을 항상 선택해 상세창이 새 요청 파일로 전환되도록 함.
+  - Actions #114 / Run ID `46282135136`: 기록 시점 **IN PROGRESS**.
+  - 사용자 Mac A→B 전환/복수 파일/동일 파일 재요청 검증: pending.
+- PR #4 [Handle raw file paths in Finder Services fallback](https://github.com/neulbo00/neulbo-media-info/pull/4)
+  - 브랜치: `fix/finder-file-path-fallback`
+  - head: `c1680a6167f8d35e607b847c325dceab776df4f3`
+  - 수정: raw absolute POSIX path는 `URL(fileURLWithPath:)`, serialized file URL은 `URL(string:)`로 구분 처리.
+  - Actions workflow: PR 생성 직후 아직 run 확인 전.
+  - 사용자 Mac pasteboard 실측: pending.
+- 두 PR 모두 main에 아직 병합하지 않았다. CI 결과 확인 후 각각 검토한다.
+
+
+### UTI-INVESTIGATION-002 — Apple 시스템 UTI 문서 대조
+
+- 날짜: 2026-11-30 (JST)
+- Apple 공식 문서 [System-declared uniform type identifiers](https://developer.apple.com/documentation/uniformtypeidentifiers/system-declared-uniform-type-identifiers)에는 `UTType.mpeg2TransportStream`이 MPEG-2 transport stream movie format을 나타내는 시스템 타입으로 등재되어 있다.
+- Apple 공식 문서 [UTType.video](https://developer.apple.com/documentation/uniformtypeidentifiers/uttype-swift.struct/video)는 `public.video`가 `UTType.movie`에 conform한다고 명시한다.
+- 다만 확인한 문서 내용만으로 `public.mpeg-2-transport-stream`이 `public.movie`에 conform하는지, 사용자 Mac의 .mts/.m2ts 확장자가 실제로 그 타입으로 해석되는지까지 확정할 수 없다.
+- 확인한 Apple 시스템 타입 목록에는 MXF 전용 시스템 UTI가 명시적으로 확인되지 않았다. 서드파티 앱이 등록한 UTI일 가능성은 있으나 사용자 Mac의 실제 등록 상태는 미확인.
+- 결론: 공식 문서만으로 NSSendFileTypes를 추가/수정하지 않는다. 사용자 Mac에서 .mxf, .mts, .m2ts 각각의 `kMDItemContentType` 및 `kMDItemContentTypeTree`를 실측한 후 필요한 UTI 선언을 결정한다.
+- 판정: **APPLE MPEG-2 TS TYPE CONFIRMED / MOVIE CONFORMANCE AND LOCAL EXTENSION MAPPING UNVERIFIED / MXF UTI UNVERIFIED**.
 
 ### FIX-FINDER-RAW-PATH-001 — Finder pasteboard 문자열 경로 fallback 보완
 
@@ -780,5 +807,5 @@ GitHub 기록 원칙:
   - 그 외에는 URL 문자열로 파싱하고 file URL인 경우에만 수용한다.
   - 기존 우선 처리인 `NSFilenamesPboardType` 및 NSURL file URL 경로는 그대로 유지한다.
   - 임의의 일반 텍스트나 http(s) URL을 파일 경로로 오인하지 않는다.
-- 검증: 코드 정적 검토 완료. 공백/일본어/한글이 포함된 raw path 및 file:// URL을 Finder pasteboard에서 실제로 전달하는 macOS GUI 검증은 pending.
-- 판정: **FALLBACK PATH HANDLING IMPROVED / MAC PASTEBOARD RUNTIME TEST PENDING**.
+- 검증: 코드 정적 검토 완료. macOS CI 빌드 및 공백/일본어/한글 raw path, file:// URL의 Finder pasteboard GUI 검증은 pending.
+- 판정: **FALLBACK PATH HANDLING IMPROVED / CI AND MAC PASTEBOARD RUNTIME TEST PENDING**.
