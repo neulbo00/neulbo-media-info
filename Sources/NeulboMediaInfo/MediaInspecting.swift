@@ -10,8 +10,8 @@ enum InspectorError: LocalizedError {
     case cannotReadFile
     case engineUnavailable
     case engineLaunchFailed(String)
-    case engineFailed(Int32)
-    case invalidEngineOutput
+    case engineFailed(Int32, diagnostic: String?)
+    case invalidEngineOutput(String)
 
     var errorDescription: String? {
         switch self {
@@ -23,10 +23,11 @@ enum InspectorError: LocalizedError {
             return "MediaInfo is not installed or bundled with this app."
         case .engineLaunchFailed(let reason):
             return "MediaInfo could not be launched: \(reason)"
-        case .engineFailed(let status):
-            return "MediaInfo analysis failed (exit code \(status))."
-        case .invalidEngineOutput:
-            return "MediaInfo returned an unreadable JSON report."
+        case .engineFailed(let status, let diagnostic):
+            let detail = diagnostic.map { "\n\nMediaInfo detail: \($0)" } ?? ""
+            return "MediaInfo analysis failed (exit code \(status)).\(detail)"
+        case .invalidEngineOutput(let reason):
+            return "MediaInfo returned an unreadable JSON report. \(reason)"
         }
     }
 }
