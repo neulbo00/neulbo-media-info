@@ -963,3 +963,24 @@ GitHub 기록 원칙:
 - 해석: 구형 앱과 최신 앱이 동일한 bundle identifier 및 Services port/message를 공유하고, Finder 호출 시 구형 앱이 실제 실행되는 현상까지 확인됨. Launch Services의 중복 등록/서비스 제공자 선택 충돌이 유력한 조사 방향이나, 등록 데이터만으로 직접 원인을 확정하지 않음.
 - 다음: Spotlight 메타데이터 검색으로 동일 bundle identifier 앱 경로를 간결하게 열거하고, 필요하면 Launch Services dump에서 해당 레코드의 실제 path를 분리 추출한다. 경로 확인 전 앱 삭제, Launch Services 전체 초기화, 서비스 재등록은 수행하지 않는다.
 - 판정: **FINDER SERVICE DISPATCH TO OLD APP 7 CONFIRMED / DUPLICATE BUNDLE ID AND SERVICE REGISTRATION CONFIRMED / LAUNCH SERVICES ROOT CAUSE PENDING**.
+
+
+### MAC-FINDER-DUPLICATE-REGISTRY-002 — 동일 Bundle ID 앱 10개 검색 확인
+
+- 날짜: 2026-11-30 (JST)
+- 사용자 Mac에서 실행한 `mdfind "kMDItemCFBundleIdentifier == 'com.neulbo.media-info'"` 결과, 동일 Bundle ID 앱 경로 10개 확인:
+  - `~/Downloads/neulbo MEDIA INFO.app`
+  - `~/Downloads/neulbo MEDIA INFO 2.app`
+  - `~/Downloads/neulbo MEDIA INFO 3.app`
+  - `~/Downloads/neulbo MEDIA INFO 4.app`
+  - `~/Downloads/neulbo MEDIA INFO 5.app`
+  - `~/Downloads/neulbo MEDIA INFO 6.app`
+  - `~/Downloads/neulbo MEDIA INFO 7.app`
+  - `~/Developer/neulbo-media-info/build/DerivedData/Build/Products/Release/neulbo MEDIA INFO.app`
+  - `~/Developer/neulbo-media-info/build/github-main-20261130-004915/Build/Products/Release/neulbo MEDIA INFO.app`
+  - `~/Applications/neulbo MEDIA INFO - Finder Test.app`
+- 이 검색은 Spotlight 메타데이터의 Bundle ID 일치 결과이며, 모든 앱이 현재 Launch Services의 활성 서비스 제공자로 등록됐거나 선택된다는 뜻은 아니다.
+- 기존 확인 사항: 최신 로컬 Release와 Downloads의 앱 7은 같은 Bundle ID 및 Finder service port/message를 가지며, 실행 파일 SHA-256은 각각 `cf92b411...` 및 `3d598fcb...`로 다르다. Finder 메뉴 선택 시 앱 7이 실행되는 현상은 사용자 재현으로 확인.
+- 이전 `lsregister -dump | grep -B/-A ...` 출력은 경로를 보존하지 못했으므로 서비스 제공자 경로를 식별하는 근거로 사용하지 않는다.
+- 다음: 검색된 10개 앱의 경로별 실행 파일 SHA-256과 Finder Services port/menu 설정을 간결하게 비교한다. 결과 확인 전 어떤 앱도 삭제·이동하지 않고 Launch Services 전체 초기화도 수행하지 않는다.
+- 판정: **10 MATCHING BUNDLE-ID APP PATHS FOUND / ACTUAL SERVICE PROVIDER PATH NOT YET IDENTIFIED**.
