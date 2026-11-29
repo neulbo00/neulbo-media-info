@@ -794,3 +794,12 @@ GitHub 기록 원칙:
 - 확인한 Apple 시스템 타입 목록에는 MXF 전용 시스템 UTI가 명시적으로 확인되지 않았다. 서드파티 앱이 등록한 UTI일 가능성은 있으나 사용자 Mac의 실제 등록 상태는 미확인.
 - 결론: 공식 문서만으로 NSSendFileTypes를 추가/수정하지 않는다. 사용자 Mac에서 .mxf, .mts, .m2ts 각각의 `kMDItemContentType` 및 `kMDItemContentTypeTree`를 실측한 후 필요한 UTI 선언을 결정한다.
 - 판정: **APPLE MPEG-2 TS TYPE CONFIRMED / MOVIE CONFORMANCE AND LOCAL EXTENSION MAPPING UNVERIFIED / MXF UTI UNVERIFIED**.
+
+### FIX-FINDER-RAW-PATH-001 — Finder pasteboard 문자열 경로 fallback 보완
+
+- 날짜: 2026-11-30 (JST)
+- PR: [#6 Handle raw file paths in Finder Services fallback](https://github.com/neulbo00/neulbo-media-info/pull/6)
+- 기존 마지막 fallback은 pasteboard 문자열을 URL(string:)로 파싱한 뒤 file URL인 경우에만 수용했다. raw POSIX path는 URL과 다른 표현이므로 공백/비ASCII 경로에서 안전하지 않을 수 있다.
+- 수정: 앞뒤 공백/개행을 정리하고, /로 시작하는 absolute POSIX path는 URL(fileURLWithPath:)로 생성한다. 그 외에는 URL(string:)으로 파싱하고 file URL인 경우에만 수용한다. NSFilenamesPboardType 및 NSURL 우선 처리 경로는 그대로 둔다. 일반 텍스트와 http(s) URL은 파일로 오인하지 않는다.
+- 검증: 정적 코드 검토 완료. macOS CI 및 공백/일본어/한글 raw path, file:// URL의 Finder pasteboard GUI 검증은 pending.
+- 판정: **FALLBACK PATH HANDLING IMPROVED / CI AND MAC PASTEBOARD RUNTIME TEST PENDING**.
