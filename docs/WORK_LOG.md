@@ -903,3 +903,29 @@ GitHub 기록 원칙:
   5. 완성된 앱에서 Finder Services GUI end-to-end 검증.
 - 주의: 위 단계는 GitHub Actions workflow 및 저장소 스크립트의 순서를 따른다. 현재는 1차 Xcode build까지만 PASS이며, 번들 런타임 스테이징/검증과 Finder GUI 검증은 아직 실행 전이다.
 - 판정: **LOCAL RELEASE ARM64 BUILD PASS / BUNDLED MEDIAINFO AND FINDER E2E NOT TESTED**.
+
+
+### MAC-LOCAL-BUNDLE-VERIFY-001 — 사용자 Mac 앱 번들 런타임 분석 및 최종 서명 검증
+
+- 날짜: 2026-11-30 (JST)
+- 기준 저장소: `$HOME/Developer/neulbo-media-info`.
+- 기준 브랜치: `sync/github-main-20261130-011559`, 사용자 보고 기준 `origin/main`과 동기화된 상태.
+- 앱 경로: `build/DerivedData/Build/Products/Release/neulbo MEDIA INFO.app`.
+- MediaInfo 번들 스테이징은 앞선 사용자 실행에서 PASS:
+  - MediaInfo CLI v26.10 및 `libmediainfo.0.dylib`, `libzen.0.dylib`를 앱에 배치.
+  - 세 바이너리의 arm64 아키텍처, 서명, 번들 내부 의존성 및 버전 검증을 통과.
+  - `MediaInfo bundle verification passed.`
+- 이번 사용자 실행 결과:
+  - `Scripts/test-bundled-mediainfo.sh`: **PASS**.
+  - 합성 WAV의 General 및 Audio 트랙, 48 kHz, stereo 2채널, 16-bit 메타데이터 assertion 통과.
+  - 출력: `Synthetic WAV metadata assertions passed.`, `Bundled MediaInfo media-analysis smoke test passed.`
+  - `THIRD_PARTY_NOTICES.md`를 앱의 `Contents/Resources/THIRD_PARTY_NOTICES.md`로 복사 완료. 이후 명령이 중단 없이 진행된 것으로 확인.
+  - `Scripts/sign-and-verify-app.sh`: **PASS**. 앱 번들에 ad-hoc 서명을 다시 적용하고 `codesign --verify --deep --strict` 검증 성공.
+  - 최종 앱 실행 파일은 Mach-O thin arm64, bundle identifier `com.neulbo.media-info`, 서명 유형 `adhoc`, TeamIdentifier 없음.
+  - 마지막 독립 `codesign --verify --deep --strict --verbose=2`도 `valid on disk` 및 `satisfies its Designated Requirement`로 종료.
+- 로컬 Git 상태: `sync/github-main-20261130-011559...origin/main`; 추적 파일 변경 없음. `neulbo-media-info.xcodeproj/`만 untracked로 확인됨. XcodeGen 생성 산출물이므로 커밋하지 않는다.
+- 이 결과가 증명하는 것: 사용자 Mac에서 생성한 Release 앱 번들에 MediaInfo 런타임이 포함되고, 번들 CLI의 합성 WAV 분석 및 앱 전체 ad-hoc 서명 검증이 성공했다.
+- 이 결과가 증명하지 않는 것: 일본어 파일명 MP4/MOV/MXF 실파일 분석, Finder Services 메뉴 노출, 앱 cold launch, Finder 파일 전달 및 정보창 표시, 앱 실행 중 A→B 파일 전환, MTS/M2TS/MXF별 메뉴 노출. 해당 항목은 실제 Finder GUI 테스트 전까지 pending.
+- 서명 범위: 현재 서명은 로컬 개발·검증용 ad-hoc 서명이다. Developer ID 서명, Hardened Runtime 배포 설정 및 Apple notarization은 완료되지 않았다.
+- 다음 단계: 이 완성된 앱을 구분 가능한 임시 위치에 설치/복사한 뒤 앱을 완전히 종료하고 Finder에서 테스트 파일 우클릭 → `미디어 정보 보기`를 실행한다. 메뉴 노출, cold launch, 선택 파일의 정보 표시, 앱 실행 중 다른 파일을 다시 요청했을 때 상세 화면이 새 파일로 전환되는지 순서대로 검증한다.
+- 판정: **LOCAL RELEASE APP / BUNDLED MEDIAINFO WAV SMOKE TEST / AD-HOC APP SIGNATURE PASS / FINDER GUI END-TO-END PENDING**.
