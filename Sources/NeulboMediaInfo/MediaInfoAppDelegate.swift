@@ -49,10 +49,17 @@ final class MediaInfoAppDelegate: NSObject, NSApplicationDelegate {
         }
 
         if urls.isEmpty,
-           let value = pasteboard.string(forType: .string),
-           let url = URL(string: value),
-           url.isFileURL {
-            urls = [url]
+           let value = pasteboard.string(forType: .string) {
+            let trimmedValue = value.trimmingCharacters(in: .whitespacesAndNewlines)
+
+            if trimmedValue.hasPrefix("/") {
+                // A raw POSIX path is not a URL string. Construct a file URL
+                // directly so spaces and non-ASCII characters are preserved.
+                urls = [URL(fileURLWithPath: trimmedValue)]
+            } else if let url = URL(string: trimmedValue), url.isFileURL {
+                // Finder may also provide a serialized file:// URL.
+                urls = [url]
+            }
         }
 
         guard !urls.isEmpty else {
