@@ -547,3 +547,26 @@ GitHub 기록 원칙:
   3. MOV, MP4, MXF 각각 실제 샘플 결과를 기준으로 JSON 구조 처리의 적정성을 확인한다.
   4. 원인 증거가 확보되기 전 파일명 정규화, JSON adapter 완화, MediaInfo 엔진 교체 등 임의 수정은 하지 않는다.
 - 판정: **APP 6 MULTI-FORMAT ERROR REPORTED / ROOT CAUSE NOT IDENTIFIED**.
+
+
+### TEST-FIXTURES-APP6-001 — MOV/MP4/MXF 및 일본어 파일명 합성 테스트 세트 생성
+
+- 날짜: 2026-11-29
+- 목적: 사용자 앱 6에서 발생한 일본어 파일명 MOV/MP4 및 MXF JSON 리포트 오류를 첨부 제한 없이 재현/분리 진단하기 위한 최소 테스트 세트 준비.
+- 생성 파일(모두 FFmpeg 합성 2초 영상):
+  - 일본어 이름 MOV: ProRes 422 HQ + PCM 16-bit.
+  - 일본어 이름 MP4: H.264 + AAC.
+  - 일본어 이름 MXF: MXF OP1a, MPEG-2 4:2:2 + PCM 16-bit.
+  - 각 포맷의 ASCII 파일명 대조군 3개.
+- 생성 환경 사전 검증:
+  - FFprobe로 6개 파일 모두 컨테이너/스트림 인식 성공.
+  - MOV: 2.0s, ProRes video + PCM audio.
+  - MP4: 2.0s, H.264 video + AAC audio.
+  - MXF: 2.0s, MPEG-2 video + PCM audio.
+  - 각 일본어/ASCII 파일명 쌍은 같은 파일 내용으로 파일명만 다르게 구성.
+  - 테스트 스크립트 Bash syntax PASS, ZIP integrity PASS.
+- 제공 ZIP: `media-info-test-fixtures.zip` (4.4 MB), SHA-256 `fdc4d0d6d20cd3d6b447baa772c2530ae91bed8f432c11e498b6c8eb97b69c7b`.
+- 포함 실행 스크립트: `run_app6_test.sh`. 사용자의 앱 6 번들 CLI를 직접 호출해 각 파일별 exit code, stdout byte 수, stderr 및 JSON `media.track` 유효성을 출력하도록 구성.
+- 검증 한계: 현재 작업 실행 환경은 Linux이며 macOS 앱 6/번들 MediaInfo CLI를 실행할 수 없다. 따라서 현재 PASS는 **파일 생성/컨테이너 유효성/스크립트 구문/ZIP 무결성**에 한정한다. 앱 6 MediaInfo JSON 분석 검증은 아직 실행되지 않았으며 PASS로 기록하지 않는다.
+- 다음 단계: 사용자가 ZIP을 Mac에서 풀고 `./run_app6_test.sh "$HOME/Downloads/neulbo MEDIA INFO 6.app"` 실행. 6개 결과를 통해 일본어 경로 문제와 컨테이너/CLI 문제를 분리한다. 이후 동일 파일을 Finder 우클릭으로 실행해 CLI 직접 검사와 Finder Services/UI 경로를 비교한다.
+- 판정: **FIXTURE GENERATION PASS / FFMPEG PROBE PASS / APP6 MEDIainfo TEST PENDING**.
