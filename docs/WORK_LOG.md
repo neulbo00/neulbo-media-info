@@ -1090,3 +1090,37 @@ GitHub 기록 원칙:
 - 검증 상태: 코드 변경 작성 완료. GitHub Actions 빌드/테스트 결과 및 사용자 Mac GUI 동작은 아직 확인 전.
 - 주의: 이 변경은 전면 표시 문제의 원인을 확정하거나 해결을 보장하지 않는다. macOS에서 cold-launch Finder 서비스 호출로 검증하기 전까지 후보 수정으로만 취급한다.
 - 판정: **IMPLEMENTED ON FEATURE BRANCH / CI PENDING / MAC FINDER COLD-LAUNCH VERIFICATION PENDING**.
+
+
+### MAC-FINDER-FOREGROUND-FIX-PR10-001 — 창 전면화 후보 수정 CI 통과 및 main 병합
+
+- 날짜: 2026-11-30 (JST)
+- PR: [#10 Fix Finder service window foreground timing](https://github.com/neulbo00/neulbo-media-info/pull/10)
+- PR head commit: `16ce5e376d27afc2ac366fd5076ad46bc2d71aba`.
+- GitHub Actions run #140 / Run ID `46287528081`: **SUCCESS**.
+- 단일 ARM64 build job의 모든 단계 성공:
+  - Apple Silicon runner 확인
+  - 빌드 도구 및 MediaInfo 런타임 설치
+  - Xcode 프로젝트 생성 및 ARM64 앱 빌드
+  - 번들 MediaInfo 런타임 검증
+  - 합성 WAV 메타데이터 smoke test
+  - 앱 번들 및 Finder Services 등록 검증
+  - 앱 번들 서명 검증
+  - Artifact 업로드
+- PR #10은 2026-11-30에 squash merge 완료.
+- Merge commit: `1464cd1045b6d9775ec611be13a3415a35e29c83`.
+- CI Artifact:
+  - 이름: `neulbo-media-info-arm64`
+  - Artifact ID: `15320472641`
+  - SHA-256: `6cb4921eb83aad365de460f57c043327d5697f857d27fef1ffdfef7370427e4a`
+  - 만료 예정: 2026-12-13 17:05:32 UTC.
+- 사용자 조치: 동일 Bundle ID의 중복 앱 복사본들을 모두 삭제했다고 보고함. 삭제 대상의 정확한 경로 목록과 현재 남아 있는 앱 경로는 아직 확인되지 않음.
+- 해석: 중복 앱 파일 삭제는 Finder Services 제공자 선택 혼선을 줄이는 정리 조치다. 다만 macOS Launch Services 데이터베이스의 이전 등록 기록까지 제거됐는지, 실제 Finder가 어떤 경로의 앱을 실행하는지는 별도 검증이 필요하다.
+- 검증 한계: CI 성공은 실제 Mac에서 Finder cold launch 후 창이 전면에 표시되는지 증명하지 않는다. PR #10의 변경은 전면화 후보 수정이며, 최종 PASS는 사용자 Mac GUI 재현 후에만 기록한다.
+- 다음:
+  1. 최신 Artifact를 사용자 Mac에서 테스트용 단일 앱으로 설치/실행한다.
+  2. 앱이 실행되지 않은 상태에서 Finder 우클릭 → `미디어 정보 보기` 실행.
+  3. 정보창이 처음부터 전면에 표시되는지 확인.
+  4. 다른 파일에 같은 서비스를 다시 실행해 파일 전환 여부 확인.
+  5. 실패하면 실제 실행 앱 경로와 Launch Services 등록 상태를 별도 진단한다. 확인 전 Launch Services 전체 초기화는 하지 않는다.
+- 판정: **PR #10 CI PASS / MERGED TO MAIN / DUPLICATE APP COPIES REPORTED DELETED BY USER / MAC FINDER FOREGROUND E2E PENDING**.
