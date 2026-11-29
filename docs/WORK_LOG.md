@@ -406,3 +406,23 @@ GitHub Actions #76의 Artifact를 새로 받아 기존 Downloads 앱과 서명 �
 - 중요한 해석: 동일한 CLI SHA-256과 동일한 서명 검증 결과를 가진 앱 3/4와 앱 5/6에서 실행 결과가 다르다. 따라서 실행 차이는 CLI 바이너리 자체의 내용 차이만으로 설명되지 않는다. 앱 번들의 나머지 파일, 확장 속성, 압축 해제/복사 과정, 실행 환경 또는 검사 시점의 외부 요인을 추가로 비교해야 한다. 현재 결과만으로 원인을 확정하지 않는다.
 - 다음: 앱 6을 기준 앱으로 사용하되 기존 복사본은 삭제하지 않는다. 앱 6의 동일 MOV 분석 결과(stdout JSON 크기, stderr, 종료 코드, JSON 유효성)를 확인한다. 이어 앱 5/6 전체 번들 서명과 앱 실행/Finder Services를 검증한다. 앱 3/4와의 차이를 찾기 위해 필요하면 앱 번들 전체 manifest 및 xattr를 비교한다.
 - 사용자 경로 혼동 방지: 경로에 공백이 있으므로 터미널 명령에서 앱 경로를 반드시 따옴표로 감싼다.
+
+
+### MAC-MOV-APP6-001 — 검증된 앱 6에서 ProRes MOV 분석 성공
+
+- 날짜: 2026-11-29
+- 대상 앱: `~/Downloads/neulbo MEDIA INFO 6.app`
+- CLI: `Contents/Resources/mediainfo`
+- 대상 파일: `/Volumes/tcAN_1TB/KOUGEI EXPO/SGNCL_S001_S001_T006_ISO1.MOV`
+- 사용자 Mac 실행 결과:
+  - 앱 전체 `codesign --verify --deep --strict --verbose=2`: PASS, 종료 코드 0. `valid on disk`, `satisfies its Designated Requirement` 확인.
+  - CLI `--Version`: MediaInfoLib v26.10, 종료 코드 0.
+  - CLI 분석 옵션: `--Output=JSON --Full --Language=raw`, `DYLD_LIBRARY_PATH` 제거.
+  - 분석 종료 코드 0.
+  - stdout JSON 크기 9,260 bytes.
+  - stderr 비어 있음.
+  - Python JSON parser: PASS.
+- 판정: **앱 6의 번들 MediaInfo는 사용자 Mac에서 정상 실행되며, 이 ProRes MOV 파일을 유효한 JSON으로 분석함.**
+- 비교: 이전 동일 파일 테스트에서 앱 6이 아닌 구형/다른 복사본은 번들 CLI 실행 실패(137)가 확인되었음. Homebrew 기준 분석도 9,260 bytes JSON으로 PASS. 앱 6의 결과가 Homebrew baseline과 동일 크기이며 정상 JSON임을 확인.
+- 증명 범위: 해당 앱 6, 해당 MOV, 해당 사용자 Mac 환경의 CLI 분석 성공. 앱 UI의 JSON 처리/표시, 기존에 오류가 났던 별도 MOV(`KOUGEI EXPO_DAY1_05高校生花イケパフォーマンス PGM.MOV`), Finder 콜드 런치 및 서비스 동작까지 성공했다는 뜻은 아님.
+- 다음: 앱 6을 실행 대상으로 고정해 Finder Services가 실제로 이 앱에 연결되는지 확인하고, 기존 문제 MOV도 동일 CLI로 독립 분석한다. 이후 UI에서 분석 결과 표시까지 확인한다. 사용자의 로컬 디스크/외장 볼륨에 대한 접근은 현재 대화 도구에서 직접 보장되지 않으므로 해당 로컬 검증은 사용자 실행 결과가 필요하다.
