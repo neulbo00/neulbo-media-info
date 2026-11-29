@@ -118,6 +118,14 @@ struct MediaInfoCLIInspector: MediaInspecting {
             process.standardError = stderr
             process.standardInput = FileHandle.nullDevice
 
+            // Finder-launched apps may inherit a non-UTF-8 locale (for example, C).
+            // MediaInfo then replaces non-ASCII file-name characters and may emit
+            // bytes that cannot be decoded as UTF-8. Pin the child process to UTF-8.
+            var environment = ProcessInfo.processInfo.environment
+            environment["LANG"] = "en_US.UTF-8"
+            environment["LC_ALL"] = "en_US.UTF-8"
+            process.environment = environment
+
             do {
                 try process.run()
             } catch {

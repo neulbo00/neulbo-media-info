@@ -717,3 +717,17 @@ GitHub 기록 원칙:
   3. CI 빌드 후 앱 8에서 실제 일본어 파일명 원본을 Finder Services로 다시 검사한다.
   4. Finder Services 메뉴/콜드 런치/정보창 표시 경로는 별도 end-to-end PASS 전까지 미검증으로 유지한다.
 - 판정: **LOCALE-DEPENDENT INVALID UTF-8 REPRODUCED / ROOT CAUSE HIGHLY LIKELY / APP FIX NOT YET APPLIED**.
+
+
+### FIX-MEDIAINFO-UTF8-LOCALE-001 — MediaInfo 자식 프로세스 UTF-8 locale 고정
+
+- 날짜: 2026-11-30 (JST)
+- 근거: `MAC-APP7-LOCALE-UTF8-001`에서 동일한 번들 CLI/파일이 일반 터미널 및 UTF-8 locale에서는 UTF-8 디코딩 PASS, `LANG=C`/`LC_ALL=C`에서는 일본어 경로가 `?`로 치환되고 UTF-8 디코딩 FAIL함을 재현.
+- 수정:
+  - `MediaInfoCLIInspector.run`에서 MediaInfo 자식 프로세스 환경을 구성할 때 현재 프로세스 환경을 유지한다.
+  - 자식 프로세스의 `LANG` 및 `LC_ALL`을 `en_US.UTF-8`로 명시한다.
+  - Finder/GUI 앱의 locale이 UTF-8이 아니더라도 MediaInfo JSON 내 파일 경로/파일명이 UTF-8로 출력되도록 한다.
+- 범위: MediaInfo 자식 프로세스 환경만 변경. Finder Services/AppDelegate/Info.plist 등록 및 UI 흐름은 변경하지 않는다.
+- 검증 상태: 코드 수정 제안. macOS CI 빌드 및 실제 Finder Services 재검증 전이며, 수정 완료/PASS로 판정하지 않는다.
+- 다음 단계: PR CI에서 ARM64 Release 빌드 및 기존 Services/패키징 검증을 수행하고, 새 앱에서 일본어 파일명 MP4 및 MOV/MXF 회귀 검사를 한다.
+- 판정: **UTF-8 LOCALE FIX PROPOSED / RUNTIME VERIFICATION PENDING**.
