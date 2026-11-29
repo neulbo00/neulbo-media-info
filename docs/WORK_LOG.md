@@ -388,3 +388,21 @@ GitHub 기록 원칙:
 GitHub Actions #76의 Artifact를 새로 받아 기존 Downloads 앱과 서명 및 파일 상태를 비교한다. 이 검증을 마친 뒤 MediaInfo 실행 문제와 MOV 분석 문제를 이어서 진단한다.
 
 문서 재정리 이전 최신 작업 일지 커밋: `3e6217bea63c614054ada09390f8b65a030a7933`
+
+
+### MAC-CLI-COPIES-003 — Downloads 복수 앱의 CLI 무결성 및 실행 비교
+
+- 날짜: 2026-11-29
+- 사용자가 Downloads 내 6개 앱 복사본을 대상으로 CLI SHA-256, strict signature, `--Version`을 일괄 검사함.
+- Actions #76/#90에서 확인된 기대 CLI SHA-256: `54bb57f5c77b32e0f6edb320cca09aab30859c4dd17cd001ca4509c48c29e73d`.
+- 결과:
+  - `neulbo MEDIA INFO.app`: SHA-256 `3620b142...` 불일치, 서명 FAIL, `--Version` 종료 코드 137.
+  - `neulbo MEDIA INFO 2.app`: SHA-256 `3620b142...` 불일치, 서명 FAIL, `--Version` 종료 코드 137.
+  - `neulbo MEDIA INFO 3.app`: 기대 SHA-256 일치, 서명 PASS, 그러나 `--Version` 종료 코드 137.
+  - `neulbo MEDIA INFO 4.app`: 기대 SHA-256 일치, 서명 PASS, 그러나 `--Version` 종료 코드 137.
+  - `neulbo MEDIA INFO 5.app`: 기대 SHA-256 일치, 서명 PASS, `MediaInfoLib - v26.10` 출력, 종료 코드 0.
+  - `neulbo MEDIA INFO 6.app`: 기대 SHA-256 일치, 서명 PASS, `MediaInfoLib - v26.10` 출력, 종료 코드 0.
+- 판정: **앱 5와 앱 6의 번들 CLI는 해당 사용자 Mac에서 무결성 검사 및 단독 버전 실행 PASS.** 앱 3과 앱 4는 파일 해시와 서명 검증은 통과하지만 단독 실행이 실패했으므로 정상으로 분류하지 않는다.
+- 중요한 해석: 동일한 CLI SHA-256과 동일한 서명 검증 결과를 가진 앱 3/4와 앱 5/6에서 실행 결과가 다르다. 따라서 실행 차이는 CLI 바이너리 자체의 내용 차이만으로 설명되지 않는다. 앱 번들의 나머지 파일, 확장 속성, 압축 해제/복사 과정, 실행 환경 또는 검사 시점의 외부 요인을 추가로 비교해야 한다. 현재 결과만으로 원인을 확정하지 않는다.
+- 다음: 앱 6을 기준 앱으로 사용하되 기존 복사본은 삭제하지 않는다. 앱 6의 동일 MOV 분석 결과(stdout JSON 크기, stderr, 종료 코드, JSON 유효성)를 확인한다. 이어 앱 5/6 전체 번들 서명과 앱 실행/Finder Services를 검증한다. 앱 3/4와의 차이를 찾기 위해 필요하면 앱 번들 전체 manifest 및 xattr를 비교한다.
+- 사용자 경로 혼동 방지: 경로에 공백이 있으므로 터미널 명령에서 앱 경로를 반드시 따옴표로 감싼다.
