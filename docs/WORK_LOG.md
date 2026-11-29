@@ -815,3 +815,25 @@ GitHub 기록 원칙:
 - 기록 시점 세 PR의 macOS Build workflow는 모두 **IN PROGRESS**.
 - PR #9은 Apple Services Properties 문서 근거에 따라 `NSRequiredContext`를 빈 딕셔너리로 바꾸며, `NSSendFileTypes`와 Finder service provider 코드는 보존한다.
 - 병합 후 각 PR의 CI 결과와 실제 Finder GUI 검증 대기 항목을 이 문서에 반영한다.
+### MERGE-FINDER-SECOND-FILE-001 — 새 Finder 요청 파일 자동 선택 수정
+
+- 날짜: 2026-11-30 (JST)
+- PR #7 [Select the latest file received from Finder Services](https://github.com/neulbo00/neulbo-media-info/pull/7) squash merge 완료.
+- main merge commit: `45e84da3ba5a0045c14c0eb09bbcff32f03281f7`.
+- Actions #120 / Run ID `46282442328`: **PASS**. ARM64 빌드, MediaInfo 런타임 스테이징/검증, WAV smoke test, Services plist 검사, 앱 서명 검증 및 Artifact 업로드 완료.
+- `ContentView.addFiles(_:)`는 유효한 incoming file URL 중 첫 항목을 매번 선택한다. 기존 목록 중복은 방지하면서 동일 파일 재요청에도 해당 파일로 상세 화면을 전환한다.
+- Finder Services/AppDelegate/Info.plist 등록은 변경하지 않았다.
+- 사용자 Mac에서 A를 표시 중 B를 Finder Services로 요청하는 GUI 회귀 테스트는 pending.
+- 판정: **MERGED TO MAIN / CI PASS / MAC GUI REGRESSION PENDING**.
+
+
+### FINDER-SERVICES-CONTEXT-001 — NSRequiredContext 텍스트 필터 문제 확인 및 수정 제안
+
+- 날짜: 2026-11-30 (JST)
+- 현재 main의 Info.plist는 `NSRequiredContext` 안에 `NSTextContent = FilePath`를 지정하고 있었다.
+- Apple Services Properties 문서: https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/SysServices/Articles/properties.html
+- Apple 문서는 `NSRequiredContext`가 서비스 메뉴 표시 조건을 제한하며, 필터링이 필요 없을 때 빈 딕셔너리를 지정해야 한다고 명시한다. 이 항목을 생략하면 서비스가 등록되더라도 Services 메뉴에 자동 표시되지 않을 수 있다.
+- 같은 문서는 `NSTextContent = FilePath`가 선택된 텍스트에 FilePath 유형이 포함될 때만 서비스가 제공된다고 설명한다. 이는 Finder에서 파일 항목 자체를 선택하는 조건과 다르다.
+- 따라서 파일 기반 Finder 서비스에 이 텍스트 선택 조건을 둔 것은 부적절할 가능성이 높다. 이를 빈 딕셔너리로 바꾸는 PR #9를 준비했다. `NSSendFileTypes`, 서비스 메뉴명, selector, port name 및 AppDelegate는 보존한다.
+- PR #9: https://github.com/neulbo00/neulbo-media-info/pull/9. CI 및 실제 Finder Services 메뉴 노출 검증 pending.
+- 판정: **APPLE DOCUMENTATION-BASED CONTEXT FILTER ISSUE IDENTIFIED / FIX PR OPEN / FINDER GUI VERIFICATION PENDING**.
