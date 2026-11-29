@@ -518,3 +518,32 @@ GitHub 기록 원칙:
   3. 가능하면 앱의 파일 선택창에서도 일본어 파일명을 테스트해 Finder 경로 전달 문제와 CLI 분석 문제를 분리한다.
   4. 코드에서 stderr 캡처와 경로 진단 로그를 추가하는 방안을 검토한다. 원인 확인 전 무작정 파일명 변환/정규화나 경로 수정은 적용하지 않는다.
 - 테스트 범위: 사용자 보고상 일본어 파일명, MOV 및 MP4 모두 오류. 정확한 에러 내용과 동일 파일 ASCII 이름 비교 전까지 유니코드 경로 문제로 단정하지 않는다.
+
+
+### BUG-MULTIFORMAT-JSON-001 — 앱 6에서 MOV/MP4/MXF 리포트 오류 추가 보고
+
+- 날짜: 2026-11-29
+- 기준 앱: 사용자 Downloads의 `neulbo MEDIA INFO 6.app`.
+- 사용자 추가 보고:
+  - 일본어 파일명을 가진 MOV 및 MP4를 Finder 우클릭 서비스로 실행하면 오류.
+  - MXF 파일도 JSON 파일 리포트 생성/표시 단계에서 오류가 발생한다고 보고.
+  - 첨부 한도 초과로 오류 화면/로그 파일 추가 첨부는 현재 불가.
+- 상태: **앱 6에서 복수 확장자 오류 보고 접수 / 원인 미확정 / 미해결**.
+- 중요 해석: MXF 오류까지 추가되었으므로 현재 문제를 일본어 파일명/유니코드 경로 문제 하나로 한정하지 않는다. Finder 파일 전달, 파일 접근 권한, MediaInfo CLI 분석, CLI stdout/stderr, JSON 파싱 및 UI 반영을 분리해서 조사해야 한다.
+- 저장소 코드 재확인:
+  - `MediaInfoCLIInspector.inspect`는 MediaInfo stdout을 UTF-8 문자열로 읽고 JSONSerialization으로 파싱한다.
+  - JSON root가 dictionary이고 `media` dictionary 및 `track` array가 모두 있어야 정상 처리한다. 하나라도 없으면 `invalidEngineOutput`로 처리한다.
+  - `run`은 CLI stderr를 `FileHandle.nullDevice`로 보내므로 실제 MediaInfo 오류 메시지를 버린다.
+  - CLI 종료 코드가 0이 아니면 종료 코드만 `engineFailed`로 전달한다.
+  - 현재 앱 코드 경로는 JSON 파일을 디스크에 저장하는 것이 아니라 CLI stdout의 JSON을 메모리에서 파싱하고 UI의 raw metadata로 표시한다. 사용자 표현의 'JSON 파일 리포트 작성'은 현재 코드상 저장 동작과 동일하다고 단정하지 않는다.
+- 현재 확인된 사실과 미확인 사항:
+  - 앱 6 번들 CLI가 특정 ProRes MOV 한 건을 분석해 정상 JSON(9,260 bytes)을 출력한 과거 검증은 유효하다.
+  - 그 성공은 모든 MOV/MP4/MXF 파일의 성공을 의미하지 않는다.
+  - 오류가 난 각 파일에 대해 앱 6 CLI의 exit code, stdout byte 수, stderr, JSON 파싱 결과는 아직 확보되지 않았다.
+  - 동일 파일을 ASCII 파일명으로 바꿨을 때 결과가 달라지는지도 미확인.
+- 다음 진단 우선순위:
+  1. stderr를 버리지 않도록 캡처하고 exit code/stdout byte 수/JSON root key 및 track 존재 여부를 기록하는 진단 빌드를 준비한다.
+  2. 오류 파일을 앱 6 번들 CLI로 직접 실행해 Finder 서비스 경로 전달 문제와 CLI/JSON 문제를 분리한다.
+  3. MOV, MP4, MXF 각각 실제 샘플 결과를 기준으로 JSON 구조 처리의 적정성을 확인한다.
+  4. 원인 증거가 확보되기 전 파일명 정규화, JSON adapter 완화, MediaInfo 엔진 교체 등 임의 수정은 하지 않는다.
+- 판정: **APP 6 MULTI-FORMAT ERROR REPORTED / ROOT CAUSE NOT IDENTIFIED**.
