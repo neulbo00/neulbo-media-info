@@ -1013,3 +1013,14 @@ GitHub 기록 원칙:
 - 조치 제한: 원인 식별 전 앱 삭제/이동, Launch Services 데이터베이스 전체 초기화, 임의 서비스 재등록은 하지 않는다.
 - 다음: Launch Services 등록 레코드에서 com.neulbo.media-info의 서비스 항목과 실제 bundle URL/path를 연결해 확인한다. 경로 매핑이 불가능하면 Finder 서비스 실행 직후 실행 프로세스의 executable path를 직접 수집해 범위를 좁힌다.
 - 판정: **10 APP PATHS HASHED / 6 FIRST-SERVICE PORT MATCHES / DUPLICATE EXECUTABLE COPIES IDENTIFIED / ACTUAL LAUNCH SERVICES PROVIDER PATH PENDING**.
+
+
+### MAC-FINDER-PROCESS-SNAPSHOT-001 — Finder 서비스 실행 직후 프로세스 검색 결과 없음
+
+- 날짜: 2026-11-30 (JST)
+- Finder 서비스 실행 후 사용자가 `pgrep -alf "neulbo MEDIA INFO"` 및 해당 PID에 대한 `lsof -d txt` 조회를 실행.
+- 결과: `RUNNING MEDIAINFO PROCESSES`와 `EXECUTABLE PATHS` 모두 출력 항목이 없었음.
+- 해석: 해당 명령 실행 시점에 지정 문자열과 일치하는 프로세스가 검색되지 않았다. 이 결과만으로 앱이 실행되지 않았는지, 프로세스 이름/검색 문자열이 다른지, 앱이 이미 종료됐는지는 구분할 수 없다. Finder가 선택한 앱 경로는 여전히 미확인.
+- 앞서 사용자가 Finder 메뉴 선택 시 Downloads의 `neulbo MEDIA INFO 7.app`이 실행됐다고 보고한 사실은 유지한다. 이번 프로세스 스냅샷은 그 과거 재현을 반증하지 않는다.
+- 다음: Finder에서 서비스를 다시 실행하고 정보창이 표시된 상태에서 `ps -axo pid=,ppid=,comm=,args=` 전체 목록을 앱 이름의 대소문자 비구분 검색으로 확인한다. 검색된 PID가 있으면 `lsof -a -p PID -d txt`로 실제 실행 파일 경로를 확인한다.
+- 판정: **NO MATCHING PROCESS IN THIS SNAPSHOT / SERVICE PROVIDER PATH STILL UNKNOWN**.
