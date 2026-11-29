@@ -126,36 +126,15 @@ struct MediaInfoCLIInspector: MediaInspecting {
 
             // Drain both pipes concurrently. Reading stdout first and stderr
             // second can deadlock when a verbose failure fills the stderr pipe.
-            let readers = DispatchGroup()
-            let lock = NSLock()
-            var stdoutData = Data()
-            var stderrData = Data()
-
-            readers.enter()
-            DispatchQueue.global(qos: .userInitiated).async {
-                let data = stdout.fileHandleForReading.readDataToEndOfFile()
-                lock.lock()
-                stdoutData = data
-                lock.unlock()
-                readers.leave()
-            }
-
-            readers.enter()
-            DispatchQueue.global(qos: .userInitiated).async {
-                let data = stderr.fileHandleForReading.readDataToEndOfFile()
-                lock.lock()
-                stderrData = data
-                lock.unlock()
-                readers.leave()
-            }
+            let outputCapture = ProcessOutputCapture()
+            outputCapture.startReading(
+                stdout: stdout.fileHandleForReading,
+                stderr: stderr.fileHandleForReading
+            )
 
             process.waitUntilExit()
-            readers.wait()
-
-            lock.lock()
-            let capturedStdout = stdoutData
-            let capturedStderr = stderrData
-            lock.unlock()
+            outputCapture.waitForCompletion()
+            let (capturedStdout, capturedStderr) = outputCapture.data()
 
             let stderrText = String(decoding: capturedStderr, as: UTF8.self)
                 .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -221,5 +200,44 @@ struct PreferredMediaInspector: MediaInspecting {
         } catch InspectorError.engineUnavailable {
             return try await fallback.inspect(url)
         }
+    }
+}
+
+
+/// Thread-safe storage for concurrently drained Process output pipes.
+private final class ProcessOutputCapture: @unchecked Sendable {
+    private let readers = DispatchGroup()
+    private let lock = NSLock()
+    private var stdoutData = Data()
+    private var stderrData = Data()
+
+    func startReading(stdout: FileHandle, stderr: FileHandle) {
+        readers.enter()
+        DispatchQueue.global(qos: .userInitiated).async {
+            let data = stdout.readDataToEndOfFile()
+            self.lock.lock()
+            self.stdoutData = data
+            self.lock.unlock()
+            self.readers.leave()
+        }
+
+        readers.enter()
+        DispatchQueue.global(qos: .userInitiated).async {
+            let data = stderr.readDataToEndOfFile()
+            self.lock.lock()
+            self.stderrData = data
+            self.lock.unlock()
+            self.readers.leave()
+        }
+    }
+
+    func waitForCompletion() {
+        readers.wait()
+    }
+
+    func data() -> (Data, Data) {
+        lock.lock()
+        defer { lock.unlock() }
+        return (stdoutData, stderrData)
     }
 }
