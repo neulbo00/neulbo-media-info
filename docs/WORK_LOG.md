@@ -868,3 +868,15 @@ GitHub 기록 원칙:
 - 이 CI 결과만으로 실제 Finder 메뉴 노출, cold launch, 일본어 파일명 MP4 분석, A→B 재요청, raw path fallback 및 MXF/MTS/M2TS 메뉴 노출을 PASS로 판정하지 않는다.
 - 남은 핵심 검증은 사용자 Mac에서 최신 main Artifact를 실행해 Finder 메뉴 노출 → 앱 cold launch → 선택 파일 정보창 표시 → 앱 실행 중 새 파일 전환을 end-to-end로 확인하는 것이다.
 - 판정: **MAIN CODE AND CI INTEGRATION PASS / USER MAC FINDER END-TO-END PENDING**.
+### STATUS-CORRECTION-001 — 최신 main 반영 상태 최종 정정
+
+- 날짜: 2026-11-30 (JST)
+- 본 항목은 위의 PR-TRACKING-002/003 및 FINDER-SERVICES-CONTEXT-001에 기록된 당시의 'pending/open' 상태를 최신 상태로 정정한다.
+- PR #2 UTF-8 locale fix: merged to main (`9f4a6dc62ae1dc0b20909258ee5b50d9e5446af9`), Actions #111 PASS.
+- PR #7 Finder 새 요청 파일 선택: merged to main (`45e84da3ba5a0045c14c0eb09bbcff32f03281f7`), Actions #120 PASS.
+- PR #8 raw path fallback: merged to main (`2086b90b18fa1c0fd6c4ec9e1a13b6af16771d04`), Actions #121 PASS.
+- PR #9 NSRequiredContext text filter removal: merged to main (`015c0f9088a880443cd7e3d8b8c278e6ce0311dd`), Actions #122 PASS.
+- PR #3/#4/#5/#6은 재작성/충돌 정리 과정에서 닫혔으며 merge되지 않았다. 최종 유효 변경은 PR #7/#8/#9이다.
+- 최신 main 코드 확인: `ContentView.addFiles`가 새 요청 파일을 항상 선택하고, `MediaInfoAppDelegate`가 raw absolute path를 안전하게 file URL로 변환하며, `Info.plist`의 `NSRequiredContext`는 빈 딕셔너리다.
+- 실제 Finder 메뉴 노출, cold launch, 일본어 파일명 파일 정보창 표시, 두 번째 파일 전환, MXF/MTS/M2TS 확장자별 메뉴 노출은 사용자 Mac end-to-end 검증 전까지 pending.
+- 판정: **LATEST MAIN CODE MERGED / PR CI PASS / USER MAC END-TO-END PENDING**.
