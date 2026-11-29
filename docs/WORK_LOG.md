@@ -1659,3 +1659,73 @@ This was a packaging metadata failure, not a Swift compilation failure and not a
 - Finder Services runtime: **NOT TESTED**.
 - Do not proceed to paid comparison/preferences implementation until the Finder-to-information-window flow has been tested on macOS.
 
+
+
+## 2026-11-29 - GitHub Actions run #76 passed; prepare Finder runtime test
+
+### Test record
+
+- Test ID: CI-076
+- Workflow run: https://github.com/neulbo00/neulbo-media-info/actions/runs/46264058016
+- Run ID: `46264058016`
+- Job ID: `141349987560`
+- Tested commit: `22c6da876d8b311ecf939b022bc2d25322b493e1`
+- Runner: GitHub-hosted macOS 15, Apple Silicon arm64
+- Overall conclusion: **SUCCESS**
+- Artifact: `neulbo-media-info-arm64`
+- Artifact ID: `15311575361`
+- Artifact size: 3,415,116 bytes (Actions wrapper ZIP)
+- Artifact expiration: 2026-12-13T12:48:16Z
+- Inner app ZIP SHA-256: `0cb6f224f3266a7a6ba9e8e0e9cc493ef50cd344d429ad54c448c249a910fd76`
+
+### Step results
+
+- [x] Checkout
+- [x] Assert Apple Silicon runner
+- [x] Install XcodeGen and pinned MediaInfo runtime
+- [x] Generate Xcode project
+- [x] Build ARM64 app
+- [x] Stage and verify standalone MediaInfo CLI and dylibs
+- [x] Analyze synthetic WAV with bundled MediaInfo
+- [x] Verify app bundle metadata and Finder Services Info.plist entry
+- [x] Sign and verify completed app bundle
+- [x] Upload standalone app ZIP artifact
+
+### Signing clarification
+
+The CI script `Scripts/sign-and-verify-app.sh` uses an **ad-hoc signature** (`codesign --sign -`) and verifies the sealed app bundle. This is not Developer ID signing, does not establish a notarized distribution build, and does not complete the public-release signing/notarization checklist. The artifact is an engineering test build only.
+
+### What this result proves
+
+- PASS: ARM64 app build and package assembly on CI.
+- PASS: bundled MediaInfo CLI and its dylib dependencies are staged and verified.
+- PASS: bundled MediaInfo parses the generated WAV fixture.
+- PASS: built app contains the expected bundle metadata and Services declaration.
+- PASS: ad-hoc code signature verification and artifact upload.
+
+### What remains unverified
+
+- NOT TESTED: Finder displays the service for actual selected media files.
+- NOT TESTED: Finder launches the app from a cold state.
+- NOT TESTED: Finder passes one or multiple selected file URLs successfully.
+- NOT TESTED: the information window appears and shows correct metadata after service invocation.
+- NOT TESTED: representative production MXF, MTS/M2TS, ProRes, DNxHD/DNxHR files.
+
+### Next user-Mac test
+
+1. Download the `neulbo-media-info-arm64.zip` app artifact from this run (the downloaded engineering ZIP is also provided in the project conversation).
+2. Extract the ZIP and move `neulbo MEDIA INFO.app` to `/Applications`.
+3. Open the app once directly. If macOS blocks the ad-hoc signed engineering build, use Finder > Control-click > Open and confirm only if the displayed app identity is `neulbo MEDIA INFO`.
+4. Quit the app.
+5. In Finder, select one local MP4 or MOV file, then inspect Finder > Services > `미디어 정보 보기` (or the equivalent Services entry in the context menu).
+6. Confirm cold launch, file handoff, and metadata window. Repeat with two selected files.
+7. Record screenshots or exact observed behavior and update this log. Do not claim Finder runtime PASS based on CI metadata checks alone.
+
+### Current project status
+
+- CI build/package: **PASS** (run #76).
+- Bundled MediaInfo synthetic WAV smoke test: **PASS**.
+- App signing: **AD-HOC SIGNED / VERIFIED**; Developer ID and notarization remain pending.
+- Finder Services runtime: **NOT TESTED**.
+- Cold-launch/file-handoff/information-window flow: **NOT TESTED**.
+- Paid comparison/preferences implementation remains deferred until the core Finder-to-information-window flow is verified on a real Mac.
