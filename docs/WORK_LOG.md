@@ -1187,3 +1187,32 @@ GitHub 기록 원칙:
   - 앱 버전 0.1.0은 개발 초기 버전이며 MediaInfo 엔진 버전과는 별도.
 - 다음: 최신 Actions Artifact를 사용자 Mac에서 실행하고 Finder의 정보 가져오기, 앱 About 패널, Dock/Finder 아이콘 및 사이드바 버전 표시를 확인한다.
 - 판정: **APP VERSION METADATA / ABOUT PANEL CODE / SIDEBAR VERSION LABEL / CUSTOM APP ICON ASSET / ARM64 CI PASS / MERGED TO MAIN / MAC GUI VISUAL CHECK PENDING**.
+
+
+### MAC-FINDER-FOREGROUND-RETEST-002 — 최신 앱에서도 Finder 서비스 창 전면 표시 실패
+
+- 날짜: 2026-11-30 (JST)
+- 사용자 최신 테스트 보고: Finder에서 파일 우클릭 → `미디어 정보 보기` 실행 후 정보창은 표시되지만, 다른 창들보다 앞으로 나오지 않는 문제가 여전히 재현됨.
+- PR #10의 main 병합 및 CI 성공에도 실제 사용자 Mac GUI에서 전면 표시 문제가 해결되지 않았음을 확인.
+- 판정: **FOREGROUND PRESENTATION STILL FAILS IN USER GUI / PR #10 CANDIDATE DID NOT RESOLVE OBSERVED ISSUE**.
+- 주의: 현재 서비스 요청이 실제로 어떤 앱 번들 경로/빌드에서 처리되는지는 기존 중복 Bundle ID 및 Launch Services 조사와 연결해 계속 확인해야 한다. 이번 보고만으로 실행 앱 경로를 확정하지 않는다.
+- 다음: 서비스 요청 시점의 앱 활성화 상태, 실제 key/main window, WindowGroup 생성·표시 시점 및 Finder/Launch Services가 실행한 앱 경로를 함께 수집한다. 단순히 activate 호출을 반복 추가하지 않는다.
+
+### MAC-UI-METADATA-ORDER-001 — 현재 메타데이터 표시 순서 코드 감사
+
+- 날짜: 2026-11-30 (JST)
+- main의 `MediaInfoCLIInspector.swift`, `MediaModels.swift`, `ContentView.swift`를 확인.
+- 확인된 현재 규칙:
+  - MediaInfo JSON의 `media.track` 배열을 순회하므로 트랙 종류/번호의 상위 순서는 MediaInfo 반환 배열 순서를 따른다.
+  - 각 트랙의 `@` 접두어가 아닌 필드를 `.sorted()`로 정렬하므로 필드 순서는 중요도 기반이 아닌 키 이름의 알파벳순이다.
+  - 필드 라벨은 underscore 및 camelCase를 기계적으로 변환한 뒤 `.capitalized` 처리한다.
+  - 화면은 파일 크기/엔진/스트림 수 요약 뒤 트랙별 2열 Grid로 필드를 나열한다.
+  - 원본 JSON은 pretty-printed 형태로 보존하고 DisclosureGroup에서 별도 표시한다.
+- 결론: 현재 표시가 무작위인 것은 아니며, 필드별 알파벳순 정렬이다. 그러나 사용자가 읽는 순서와 중요도를 반영한 MediaInfo 스타일의 고정 표시 규칙은 아직 구현되지 않았다.
+- 제품 방향 제안(아직 구현 전):
+  1. General / Video / Audio / Text / Other 트랙 분류를 유지한다.
+  2. 각 트랙 안에 핵심 요약(P0), 주요 기술 정보(P1), 추가 정보(P2)의 고정 순서를 정의한다.
+  3. 파일/코덱별로 존재하지 않는 필드는 숨기고, 정의되지 않은 나머지 필드는 추가 정보 영역에 보존한다.
+  4. 원본 JSON 전체 보기 기능은 유지해 데이터 손실을 방지한다.
+  5. 여러 실제 포맷의 MediaInfo JSON을 대조한 뒤 필드 순서를 확정하고 테스트 fixture로 회귀 검증한다.
+- 판정: **CURRENT FIELD ORDER RULE IDENTIFIED / USER-CENTRIC PRIORITY ORDER NOT IMPLEMENTED / DESIGN AND FIXTURE REVIEW REQUIRED**.
