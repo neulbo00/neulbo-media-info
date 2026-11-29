@@ -1676,7 +1676,7 @@ This was a packaging metadata failure, not a Swift compilation failure and not a
 - Artifact ID: `15311575361`
 - Artifact size: 3,415,116 bytes (Actions wrapper ZIP)
 - Artifact expiration: 2026-12-13T12:48:16Z
-- Inner app ZIP SHA-256: `0cb6f224f3266a7a6ba9e8e0e9cc493ef50cd344d429ad54c448c249a910fd76`
+- GitHub Actions artifact wrapper ZIP SHA-256: `0cb6f224f3266a7a6ba9e8e0e9cc493ef50cd344d429ad54c448c249a910fd76`\n- Inner app ZIP SHA-256: `65a7015b2293829c14bb59f634513f59dede715fd7fbde7ce1928728a62d3e5a`
 
 ### Step results
 
