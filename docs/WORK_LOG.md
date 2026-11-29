@@ -220,6 +220,24 @@ Preferences 소스에서 확인:
   - General / Video / Audio / Other 트랙의 실제 필드는 원본 JSON을 통해 보존되지만, 핵심 요약 카드나 사용자 지정 표시 순서는 아직 확인되지 않았다.
 - 결정: 원본 JSON 보존은 유지한다. 향후 UI는 핵심 요약과 트랙별 상세를 분리하고, 전체 원본 정보는 계속 열람할 수 있게 설계한다. 구체적인 필드 우선순위는 여러 포맷의 실제 JSON을 대조한 뒤 확정한다.
 
+### MAC-DUPLICATE-APPS-002 — Downloads 내 복수 앱 복사본 확인 및 재검증 필요
+
+- 날짜: 2026-11-29
+- 사용자의 `mdfind` 결과는 이름이 정확히 `neulbo MEDIA INFO.app`인 항목 하나만 반환했으나, Downloads 폴더 목록에는 다음 6개 복사본이 확인됨:
+  - `neulbo MEDIA INFO.app` (2026-11-28 09:30)
+  - `neulbo MEDIA INFO 2.app` (2026-11-28 09:30)
+  - `neulbo MEDIA INFO 3.app` (2026-11-28 23:58)
+  - `neulbo MEDIA INFO 4.app` (2026-11-29 01:16)
+  - `neulbo MEDIA INFO 5.app` (2026-11-29 21:48)
+  - `neulbo MEDIA INFO 6.app` (2026-11-29 23:01)
+- 사용자가 다시 검사한 경로는 여전히 suffix 없는 `~/Downloads/neulbo MEDIA INFO.app`이며 이전과 같은 CLI SHA-256 `3620b142...`, 서명 FAIL, `--Version` 종료 코드 137을 재현함.
+- `~/Desktop/neulbo MEDIA INFO.app`는 존재하지 않아 해당 경로 검사는 전부 실행되지 않음(종료 코드 127).
+- 사용자가 앱 경로를 따옴표 없이 `~/Downloads/neulbo MEDIA INFO.app`로 실행했을 때 zsh가 경로를 공백 기준으로 분리하여 실패함. 경로에 공백이 있는 앱 실행은 반드시 전체 경로를 따옴표로 감싸거나 Finder에서 실행해야 함.
+- 새로 설치/실행한 것으로 보이는 앱의 화면에서는 특정 MOV 분석 알림 `MediaInfo returned an unreadable JSON report.`가 표시됨. 다만 화면만으로 어떤 suffix 앱 복사본인지 식별할 수 없음.
+- 판정: **실제 사용 중인 앱 복사본을 특정하지 못해 새 Artifact의 로컬 검증은 아직 BLOCKED.** 기존 suffix 없는 Downloads 앱의 실패 결과를 새 앱의 결과로 간주하지 않는다.
+- 다음: Downloads 폴더의 여섯 복사본 각각에 대해 CLI SHA-256, strict signature, `--Version` 종료 코드를 일괄 수집한다. Actions #76/#90 CLI 기대 SHA-256은 `54bb57f5c77b32e0f6edb320cca09aab30859c4dd17cd001ca4509c48c29e73d`. 이 값과 일치하는 앱 복사본을 골라 그 앱에서 MOV를 재시험한다.
+- 제품 UI 관찰: 메인 화면 및 현재 검사 결과 화면에 MediaInfo 엔진 버전이 표시되지 않는다. 버전 표시 개선은 실행 안정성/실제 Artifact 검증 이후 별도 UI 작업으로 검토한다.
+
 ### MAC-ARTIFACT-INSTALL-001 — 검증 Artifact 설치 경로 혼동 및 UI 버전 표시 확인
 
 - 날짜: 2026-11-29
