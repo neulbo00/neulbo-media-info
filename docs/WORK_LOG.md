@@ -48,7 +48,7 @@ Finder-first 방향은 고정한다. 단순 드래그앤드롭 앱이나 앱을 
 | Finder Services 등록 | 구현됨 | Info.plist의 NSServices |
 | Finder 파일 전달 | 부분 PASS | 사용자 Mac MP4 테스트 |
 | MP4 정보 표시 | 부분 PASS | 테스트한 MP4 한 건 |
-| MOV 분석 | FAIL / 원인 미확정 | 특정 MOV에서 JSON 오류, 번들 CLI 실행 문제도 보고됨 |
+| MOV 분석 | MIXED / 원인 미확정 | 기존 문제 MOV는 FAIL 미해결. 별도 MOV는 Homebrew CLI 분석 PASS, 번들 CLI 비교 필요 |
 | CI ARM64 빌드 | PASS | Actions #76 |
 | CI 앱/내부 바이너리 서명 | PASS | #76 로그 기준, ad-hoc 서명 |
 | Downloads 앱 서명 | FAIL | _CodeSignature 없음, 앱 및 내부 바이너리 검증 실패 |
@@ -165,6 +165,41 @@ Preferences 소스에서 확인:
 - 앱 알림: `MediaInfo returned an unreadable JSON report.`
 - 파일명이 앱에 전달된 정황은 있으나 CLI stdout/stderr 및 종료 코드를 확보하지 못해 JSON 파싱 오류인지 확정되지 않았다.
 - 이후 번들 CLI의 `--Version` 실행도 종료 코드 137로 종료됐다는 사용자 결과가 보고됐다. 현재는 파서보다 실행 파일/산출물 검증이 우선이다.
+
+### MAC-MOV-BASELINE-001 — 별도 MOV의 Homebrew 기준 분석
+
+- 날짜: 2026-11-29
+- 대상: `/Volumes/tcAN_1TB/KOUGEI EXPO/SGNCL_S001_S001_T006_ISO1.MOV`
+- 기존 MAC-MOV-001의 문제 파일(`KOUGEI EXPO_DAY1_05高校生花イケパフォーマンス PGM.MOV`)과는 **서로 다른 파일**이다.
+- 실행:
+  `/opt/homebrew/bin/mediainfo --Output=JSON --Full --Language=raw "<대상 MOV>"`
+- 결과: **PASS (Homebrew 기준 분석에 한함)**
+  - MediaInfoLib 26.10
+  - 종료 코드 0
+  - JSON 9,260 bytes
+  - stderr 비어 있음
+  - Python JSON 파서 검증 PASS
+  - General / Video / Audio / Other(Time code) 트랙 확인
+- 주요 내용: QuickTime/MPEG-4, ProRes 422 LT 1920×1080 29.970 fps Interlaced TFF, PCM 2ch 48 kHz 24-bit, QuickTime Time Code 트랙.
+- 증명하는 것: 이 별도 MOV는 Homebrew MediaInfo 26.10에서 정상 분석되고 유효한 JSON을 생성한다.
+- 증명하지 않는 것: 기존 문제 MOV의 원인, 앱 번들 MediaInfo 실행 성공, Finder 전달 성공.
+- 다음: 동일한 파일을 앱 번들 `Contents/Resources/mediainfo`로 분석해 Homebrew 결과와 비교한다. 이어 기존 문제 MOV도 같은 방식으로 별도 검사한다.
+
+### SRC-REVIEW-001 — 현재 MediaInfo 결과 표시 코드 확인
+
+- 날짜: 2026-11-29
+- 확인 파일: `MediaInfoCLIInspector.swift`, `MediaModels.swift`, `ContentView.swift`
+- 현재 동작:
+  - CLI에 `--Output=JSON --Full --Language=raw` 옵션 전달.
+  - `media.track` 배열을 읽고 각 트랙의 `@type`에 따라 General / Video / Audio / Text / Other로 분류.
+  - `@type` 등 @로 시작하는 키를 제외한 나머지 필드를 문자열화해 이름순으로 화면에 표시.
+  - 원본 JSON 전체를 pretty-printed 형태로 별도 보존하고 DisclosureGroup에서 열람 가능.
+  - 화면은 파일 크기 / 엔진 / 스트림 수 요약 뒤 트랙별 2열 필드 그리드로 표시.
+- 한계:
+  - 현재는 P0/P1/P2 우선순위별 요약이 아니라 모든 필드를 이름순으로 나열하는 구조.
+  - 필드 이름은 기계적으로 공백/대문자 변환하므로 MediaInfo 고유 용어의 가독성 개선 여지가 있다.
+  - General / Video / Audio / Other 트랙의 실제 필드는 원본 JSON을 통해 보존되지만, 핵심 요약 카드나 사용자 지정 표시 순서는 아직 확인되지 않았다.
+- 결정: 원본 JSON 보존은 유지한다. 향후 UI는 핵심 요약과 트랙별 상세를 분리하고, 전체 원본 정보는 계속 열람할 수 있게 설계한다. 구체적인 필드 우선순위는 여러 포맷의 실제 JSON을 대조한 뒤 확정한다.
 
 ### MAC-SIGN-001 — Downloads 앱 서명 검사
 
