@@ -220,6 +220,33 @@ Preferences 소스에서 확인:
   - General / Video / Audio / Other 트랙의 실제 필드는 원본 JSON을 통해 보존되지만, 핵심 요약 카드나 사용자 지정 표시 순서는 아직 확인되지 않았다.
 - 결정: 원본 JSON 보존은 유지한다. 향후 UI는 핵심 요약과 트랙별 상세를 분리하고, 전체 원본 정보는 계속 열람할 수 있게 설계한다. 구체적인 필드 우선순위는 여러 포맷의 실제 JSON을 대조한 뒤 확정한다.
 
+### MAC-ARTIFACT-COMPARE-001 — Actions 원본 Artifact와 Downloads 앱 비교
+
+- 날짜: 2026-11-29
+- 사용자가 제공한 Downloads CLI SHA-256: `3620b142ffa57996e675c414f040b3018c9553a461b462a971a454d1e33bc2ca`.
+- Actions #76 원본 Artifact(ID `15311575361`)를 GitHub에서 직접 다운로드해 검사.
+  - Artifact ZIP SHA-256: `0cb6f224f3266a7a6ba9e8e0e9cc493ef50cd344d429ad54c448c249a910fd76` (GitHub API digest와 일치)
+  - 내부 앱 ZIP SHA-256: `65a7015b2293829c14bb59f634513f59dede715fd7fbde7ce1928728a62d3e5a` (기존 기록과 일치)
+  - CLI SHA-256: `54bb57f5c77b32e0f6edb320cca09aab30859c4dd17cd001ca4509c48c29e73d`.
+  - `Contents/_CodeSignature/CodeResources`의 `Resources/mediainfo` SHA-256 seal이 실제 CLI SHA-256과 일치.
+- Actions #76 job log 확인:
+  - 세 번들 런타임 파일의 `codesign --verify --strict` 성공.
+  - 번들 CLI가 MediaInfoLib v26.10을 출력.
+  - 합성 WAV 분석 smoke test 성공.
+  - 최종 앱 번들 `codesign --verify --deep --strict` 성공 후 ZIP 업로드.
+- 최신 문서 커밋에 의해 실행된 Actions #90도 성공.
+  - Artifact ID `15313629247`, GitHub API ZIP digest: `9f9b31815fe0e77ebd7735b82c2d7d5297a80f046a3d2595b442711c7dda25f5`.
+  - 내부 앱 ZIP SHA-256: `60fb2b6ce9df02ccb9110b132ef1097ac339098aa5b6a6adffeda2cd1dc6cc16`.
+  - CLI / libmediainfo / libzen / 앱 실행 파일 / CodeResources 해시가 #76 산출물과 모두 동일.
+  - #90 로그에서도 런타임 서명 검증, CLI 버전, 합성 WAV 분석, 최종 앱 번들 서명 검증 및 업로드 성공.
+- 핵심 비교:
+  - 사용자 Downloads CLI 해시 `3620b142...` != Actions #76/#90 CLI 해시 `54bb57f5...`.
+  - 따라서 현재 Downloads 앱의 CLI는 검증된 Actions #76/#90 산출물에 포함된 CLI와 동일하지 않다.
+  - 이것은 현재 Downloads 앱이 Actions #76/#90에서 받은 동일한 앱이라는 주장을 배제한다. 단, 다른 이전 빌드/다운로드/로컬 변경 중 어느 경로인지는 아직 모른다.
+- GitHub Releases API 조회 결과 공개 Release 목록은 비어 있음. 현재 배포 경로로 확인된 것은 Actions Artifacts임.
+- 판정: **CI 원본 Artifact의 패키징·서명 검증 성공 확인. Downloads 앱과 CI 원본의 바이너리 불일치 확인.** 사용자의 앱에서 관측된 서명 오류 원인은 아직 Downloads 앱의 출처 및 전체 파일 비교가 남아 있어 최종 확정하지 않는다.
+- 다음 단계: 사용자 Mac에서 Actions #90 또는 #76 Artifact를 별도 폴더에 풀어 CLI 해시와 `codesign --verify --deep --strict`를 확인하고, CLI 단독 `--Version` 실행. 그 후 해당 정확한 Artifact 앱으로 Finder Services 동작 및 MOV 분석을 재검증한다. 기존 Downloads 앱은 비교용으로 보존한다.
+
 ### MAC-CLI-SIGN-002 — 다운로드 앱 번들 CLI 상세 진단
 
 - 날짜: 2026-11-29
