@@ -644,3 +644,31 @@ GitHub 기록 원칙:
   3. 사용자 Mac에서 새 빌드를 실행해 실제 오류 메시지(stderr/JSON 진단)를 수집.
   4. 확보한 실제 오류에 근거해 근본 원인을 수정하고 Finder end-to-end 회귀 테스트.
 - 판정: **DIAGNOSTIC PATCH PREPARED / BUILD AND RUNTIME VERIFICATION PENDING**.
+
+
+### CI-DIAGNOSTICS-001 — MediaInfo 진단 수정 빌드 및 패키징 검증
+
+- 날짜: 2026-11-30 (JST)
+- PR: [#1 Improve MediaInfo error diagnostics and JSON validation](https://github.com/neulbo00/neulbo-media-info/pull/1)
+- 최종 코드 커밋: `be1b45d463b3d448dd013bf4817b22b72f099428`.
+- CI 기록:
+  - Actions #103 / Run ID `46279223080`: **FAIL**. 첫 코드 작성 시 Swift 문자열 보간 escape가 잘못되어 컴파일 오류가 발생했다. 이 실패는 숨기지 않고 기록한다.
+  - Actions #104 / Run ID `46279301495`: **PASS**. 보간 오류 수정 이후 ARM64 Release 빌드, MediaInfo 런타임 스테이징/검증, 합성 WAV smoke test, Info.plist Services 검사, 앱 ad-hoc 서명 검증 및 Artifact 업로드 성공. 단, 이 실행은 pipe capture 동기화 helper를 추가하기 전 커밋을 빌드했다.
+  - Actions #105 / Run ID `46279449499`: **PASS**. 최종 커밋 `be1b45d` 기준 ARM64 Release 빌드와 위의 런타임/Services/서명/Artifact 전체 단계 성공.
+- Actions #105 Artifact:
+  - 이름: `neulbo-media-info-arm64`
+  - Artifact ID: `15317332392`
+  - ZIP SHA-256: `80cf52cada8cb79d809ed650300c7f0e367d4c8db3eecd1f832958ca1c51283e`
+  - 만료 예정: 2026-12-13 15:37 UTC.
+- 검증 범위:
+  - 최종 코드의 macOS ARM64 Release compile/build: **PASS**.
+  - 앱 번들 내 MediaInfo CLI/dylib stage 및 verify: **PASS**.
+  - 기존 합성 WAV CLI smoke test: **PASS**.
+  - Info.plist NSServices 메뉴 및 메시지 등록 검사: **PASS**.
+  - 앱 ad-hoc 서명 검증 및 Artifact 업로드: **PASS**.
+- 아직 검증하지 않은 항목:
+  - Swift JSON 어댑터에 대한 MOV/MP4/MXF 6개 fixture 전체 테스트.
+  - 사용자 Mac에서의 앱 UI 정보 표시.
+  - Finder Services 메뉴 노출, cold launch, 복수 파일 전달 및 실제 원본 파일 end-to-end.
+- 판정: **FINAL BRANCH BUILD AND PACKAGING PASS / MEDIA UI AND FINDER END-TO-END PENDING**.
+- 다음: 최종 Artifact를 사용자 Mac에서 테스트해 상세 오류 진단이 실제로 표시되는지 확인한다. 오류 메시지와 같은 파일의 CLI 직접 실행 결과를 대조해 근본 원인을 특정한다.
