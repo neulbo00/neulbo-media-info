@@ -984,3 +984,32 @@ GitHub 기록 원칙:
 - 이전 `lsregister -dump | grep -B/-A ...` 출력은 경로를 보존하지 못했으므로 서비스 제공자 경로를 식별하는 근거로 사용하지 않는다.
 - 다음: 검색된 10개 앱의 경로별 실행 파일 SHA-256과 Finder Services port/menu 설정을 간결하게 비교한다. 결과 확인 전 어떤 앱도 삭제·이동하지 않고 Launch Services 전체 초기화도 수행하지 않는다.
 - 판정: **10 MATCHING BUNDLE-ID APP PATHS FOUND / ACTUAL SERVICE PROVIDER PATH NOT YET IDENTIFIED**.
+
+
+### MAC-FINDER-SERVICE-APP-HASH-MATRIX-001 — 동일 Bundle ID 앱 10개 실행 파일 및 Services 설정 비교
+
+- 날짜: 2026-11-30 (JST)
+- 사용자 Mac에서 실행한 mdfind 검색 결과 10개 경로를 대상으로 실행 파일 SHA-256 앞 12자리와 NSServices 첫 항목의 NSPortName을 수집.
+- 결과:
+  - ~/Downloads/neulbo MEDIA INFO.app, 2.app, 3.app: 실행 파일 해시 prefix 37460d660b5f, 첫 Services port 조회 결과 NONE.
+  - ~/Downloads/neulbo MEDIA INFO 4.app: d04e3fb4e048, 첫 Services port 조회 결과 NONE.
+  - ~/Downloads/neulbo MEDIA INFO 5.app 및 6.app: 1b1349ca89a0, 첫 Services port neulbo MEDIA INFO.
+  - ~/Downloads/neulbo MEDIA INFO 7.app: 3d598fcbf939, 첫 Services port neulbo MEDIA INFO.
+  - 현재 로컬 Release ~/Developer/neulbo-media-info/build/DerivedData/Build/Products/Release/neulbo MEDIA INFO.app: cf92b411042a, 첫 Services port neulbo MEDIA INFO.
+  - 별도 빌드 ~/Developer/neulbo-media-info/build/github-main-20261130-004915/Build/Products/Release/neulbo MEDIA INFO.app: 843e3fd71f0e, 첫 Services port neulbo MEDIA INFO.
+  - ~/Applications/neulbo MEDIA INFO - Finder Test.app: cf92b411042a, 첫 Services port neulbo MEDIA INFO.
+- 해시 prefix가 같은 앱 복사본:
+  - Downloads 5와 6은 실행 파일 SHA-256 prefix가 동일.
+  - 현재 Release와 Finder Test 앱은 실행 파일 SHA-256 prefix가 동일.
+  - Downloads 기본/2/3도 실행 파일 SHA-256 prefix가 동일.
+- 서비스 등록 비교:
+  - 이 검사에서 NSServices:0:NSPortName 조회가 성공한 앱은 Downloads 5/6/7, 현재 Release, 별도 빌드, Finder Test 총 6개.
+  - 나머지 4개는 첫 번째 NSServices 항목에서 해당 키를 읽지 못했다. 이는 전체 앱에 서비스가 전혀 없다는 최종 판정이 아니라, 해당 plist 경로의 첫 항목에서 값을 찾지 못했다는 범위로 한정한다.
+  - 조회 성공한 모든 port는 동일한 neulbo MEDIA INFO 값.
+- 앞서 확인된 전체 실행 파일 SHA-256과 연결:
+  - 현재 Release cf92b411042a...는 이전 기록의 cf92b411042ae76f63045ac1a600dae11962de498f5e4e16f745103abb0a1b5a와 prefix가 일치.
+  - Downloads 7 3d598fcbf939...는 이전 기록의 3d598fcbf939701efccf6695c33fc04c17b431391c695fe317ba8a14cbf223ee와 prefix가 일치.
+- 해석: 동일 Bundle ID 앱들 사이에 여러 세대의 실행 파일과 동일 바이너리 복사본이 혼재하며, 최소 6개 앱에서 같은 Finder Services port가 설정된 사실을 확인. 이 검사만으로 Finder가 실제로 어떤 앱 경로를 서비스 제공자로 선택하는지는 특정할 수 없다. 앱 7이 Finder 선택 시 실행됐다는 사용자 재현은 별도 근거로 유지한다.
+- 조치 제한: 원인 식별 전 앱 삭제/이동, Launch Services 데이터베이스 전체 초기화, 임의 서비스 재등록은 하지 않는다.
+- 다음: Launch Services 등록 레코드에서 com.neulbo.media-info의 서비스 항목과 실제 bundle URL/path를 연결해 확인한다. 경로 매핑이 불가능하면 Finder 서비스 실행 직후 실행 프로세스의 executable path를 직접 수집해 범위를 좁힌다.
+- 판정: **10 APP PATHS HASHED / 6 FIRST-SERVICE PORT MATCHES / DUPLICATE EXECUTABLE COPIES IDENTIFIED / ACTUAL LAUNCH SERVICES PROVIDER PATH PENDING**.
