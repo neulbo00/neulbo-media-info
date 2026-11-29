@@ -19,7 +19,7 @@ This repository is the initial application foundation, not a finished MediaInfo 
 - Explicit incomplete-analysis warnings
 - Expandable, selectable raw MediaInfo JSON report for preserving and reviewing the full engine output
 
-The MediaInfo adapter prefers the bundled `Contents/Resources/mediainfo` executable. For local development, it can also use `/opt/homebrew/bin/mediainfo` or `/usr/local/bin/mediainfo`. The GitHub Actions workflow installs pinned Homebrew runtime components, stages the CLI and required dylibs into the app bundle, verifies their relocated Mach-O dependencies, and uploads an ARM64 app ZIP artifact. The CI artifact is unsigned and intended for engineering validation, not public distribution.
+The MediaInfo adapter prefers the bundled `Contents/Resources/mediainfo` executable. For local development, it can also use `/opt/homebrew/bin/mediainfo` or `/usr/local/bin/mediainfo`. The GitHub Actions workflow installs pinned Homebrew runtime components, stages the CLI and required dylibs into the app bundle, verifies their relocated Mach-O dependencies, and uploads an ARM64 app ZIP artifact. The CI artifact is ad-hoc code-signed and signature-verified for engineering validation only. It is not Developer ID signed or notarized and is not suitable for public distribution.
 
 The fallback engine does not provide a full technical report. In particular, MXF/MTS/M2TS, timecode tracks, field order, pixel aspect ratio, complete color metadata, and detailed codec/profile data remain unimplemented.
 
