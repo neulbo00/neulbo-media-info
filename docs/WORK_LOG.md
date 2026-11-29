@@ -220,6 +220,17 @@ Preferences 소스에서 확인:
   - General / Video / Audio / Other 트랙의 실제 필드는 원본 JSON을 통해 보존되지만, 핵심 요약 카드나 사용자 지정 표시 순서는 아직 확인되지 않았다.
 - 결정: 원본 JSON 보존은 유지한다. 향후 UI는 핵심 요약과 트랙별 상세를 분리하고, 전체 원본 정보는 계속 열람할 수 있게 설계한다. 구체적인 필드 우선순위는 여러 포맷의 실제 JSON을 대조한 뒤 확정한다.
 
+### MAC-ARTIFACT-INSTALL-001 — 검증 Artifact 설치 경로 혼동 및 UI 버전 표시 확인
+
+- 날짜: 2026-11-29
+- 사용자가 새로 실행한 앱 화면 캡처 확인: 빈 라이브러리의 메인 화면이며 화면에 MediaInfo 엔진 버전 표시는 보이지 않음.
+- 사용자가 이어서 실행한 첫 번째 터미널 진단은 계속 `~/Downloads/neulbo MEDIA INFO.app`을 대상으로 함. 따라서 이 결과는 이전 Downloads 앱의 CLI 해시 `3620b142...`, 서명 FAIL, 종료 코드 137을 다시 확인한 것이며 새 Actions Artifact의 상태를 검증한 결과가 아님.
+- 두 번째 진단은 `~/Desktop/neulbo MEDIA INFO.app`을 대상으로 했으나 해당 경로에 앱이 없어 모든 검사에서 `No such file or directory` / 종료 코드 127. 이 결과는 새 Artifact의 실패가 아니라 지정한 경로에 앱이 없다는 뜻임.
+- 정정: 이전 안내에서 Actions ZIP이 자동으로 사용자 Mac의 Desktop에 앱으로 설치/압축 해제된 것처럼 `~/Desktop/neulbo MEDIA INFO.app` 경로를 예시로 사용한 것은 부정확했음. ZIP 다운로드 및 macOS 설치 위치는 사용자가 수행한 단계에 따라 달라지므로 실제 앱 경로를 먼저 찾아야 함.
+- 현재 상태: 검증된 Actions #90 Artifact 앱의 로컬 CLI 실행/서명은 아직 검증되지 않음. 화면 캡처만으로 실행 중인 앱의 설치 경로나 번들 버전을 식별할 수 없음.
+- 다음: Mac에서 Spotlight 메타데이터로 앱 복사본 위치를 검색하고, 결과 중 사용자가 실제 실행한 앱의 경로를 확정한 뒤 그 경로에 대해 CLI 해시/서명/버전을 확인. 별도로 UI의 버전 표시는 제품 요구사항인지 확인하고, 필요하면 About/Settings 또는 화면 하단에 엔진 버전을 명시하는 설계를 검토한다.
+- 제품 방향(Finder 우클릭 → 미디어 정보 보기 → 정보창)은 변경하지 않는다.
+
 ### MAC-ARTIFACT-COMPARE-001 — Actions 원본 Artifact와 Downloads 앱 비교
 
 - 날짜: 2026-11-29
