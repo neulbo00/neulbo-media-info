@@ -1619,3 +1619,13 @@ GitHub 기록 원칙:
   2. 통과 시 PR 병합.
   3. 사용자 Mac에서 앱 종료 상태의 Finder 우클릭 → 미디어 정보 보기 테스트. 성공 여부를 확인한 뒤에만 P0 종료.
 - 판정: **IMPLEMENTED ON FEATURE BRANCH / CI PENDING / REAL FINDER GUI VERIFICATION REQUIRED**.
+
+
+### MAC-FINDER-FOREGROUND-CI-FAILURE-001 — AppDelegate selector 이름 충돌 수정
+- 날짜: 2026-11-30 (JST)
+- 대상: PR #16, 최초 CI run #175 (run ID 46438818199).
+- 실패 원인: `applicationDidBecomeActive(_ notification: Notification)` 메서드가 `NSApplicationDelegate`의 `applicationDidBecomeActive(_ sender: NSApplication)` 요구사항과 Objective-C selector 이름이 충돌하여 Swift 컴파일 실패.
+- 수정: NotificationCenter observer 메서드를 `handleApplicationDidBecomeActive(_:)`로 변경하고 observer selector도 함께 갱신. AppDelegate 프로토콜 메서드와 알림 처리 메서드를 분리.
+- 최초 CI에서 확인된 컴파일 오류를 기준으로 한 수정이며, 새 CI 결과는 아직 확인 전.
+- 다음: 새 macOS Build CI 결과 확인. 성공 시 실제 Finder cold-launch GUI 검증을 위해 PR 병합.
+- 판정: **COMPILE ERROR IDENTIFIED / FIX PUSHED / CI RETEST PENDING**.
