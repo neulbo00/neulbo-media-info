@@ -629,6 +629,11 @@ GitHub 기록 원칙:
   - `Info.plist`의 `NSServices` 등록과 메뉴 이름 `미디어 정보 보기`는 수정하지 않았다.
   - `project.yml`의 기존 XcodeGen/Info.plist 연결도 변경하지 않았다.
 - 검증 상태:
+
+- CI 수정 이력:
+  - 최초 PR 빌드 Run ID `46431550087`: **FAIL**. 원인은 `MediaStream`의 호환 initializer를 추가하면서 새 메타데이터용 전체 initializer를 다시 선언하지 않아 CLI parser의 호출 인자와 일치하지 않은 것.
+  - 전체 필드를 받는 initializer를 복구한 수정 commit: `feec2181f5ead07e74149c814d521739b0deb585`.
+  - 수정 HEAD의 macOS Build Run ID `46431931346`: 조회 시점 **PENDING**. 완료 전 PASS로 간주하지 않음.
   - 코드 변경 및 별도 브랜치 기록: 완료.
   - macOS ARM64 Release 빌드: CI 대기.
   - 기존 합성 MOV/MP4/MXF 6개 회귀 테스트: CI/사용자 Mac 재검증 대기.
