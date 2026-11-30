@@ -5,20 +5,40 @@ use std::fmt;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum TrackKind { General, Video, Audio, Text, Image, Menu, Other, Unknown }
+pub enum TrackKind {
+    General,
+    Video,
+    Audio,
+    Text,
+    Image,
+    Menu,
+    Other,
+    Unknown,
+}
 
 impl TrackKind {
     pub fn label(&self) -> &'static str {
         match self {
-            Self::General => "GENERAL", Self::Video => "VIDEO", Self::Audio => "AUDIO",
-            Self::Text => "TEXT", Self::Image => "IMAGE", Self::Menu => "MENU",
-            Self::Other => "OTHER", Self::Unknown => "UNKNOWN",
+            Self::General => "GENERAL",
+            Self::Video => "VIDEO",
+            Self::Audio => "AUDIO",
+            Self::Text => "TEXT",
+            Self::Image => "IMAGE",
+            Self::Menu => "MENU",
+            Self::Other => "OTHER",
+            Self::Unknown => "UNKNOWN",
         }
     }
     fn display_rank(&self) -> u8 {
         match self {
-            Self::General => 0, Self::Video => 1, Self::Audio => 2, Self::Text => 3,
-            Self::Image => 4, Self::Menu => 5, Self::Other => 6, Self::Unknown => 7,
+            Self::General => 0,
+            Self::Video => 1,
+            Self::Audio => 2,
+            Self::Text => 3,
+            Self::Image => 4,
+            Self::Menu => 5,
+            Self::Other => 6,
+            Self::Unknown => 7,
         }
     }
 }
@@ -37,7 +57,9 @@ impl MediaField {
     pub fn is_displayable(&self) -> bool {
         !self.value.is_null() && !matches!(&self.value, Value::String(value) if value.is_empty())
     }
-    pub fn is_additional(&self) -> bool { self.priority.is_none() }
+    pub fn is_additional(&self) -> bool {
+        self.priority.is_none()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -55,7 +77,9 @@ pub struct MediaTrack {
 }
 impl MediaTrack {
     pub fn display_order(&self) -> usize {
-        self.type_order.as_deref().and_then(|value| value.parse::<usize>().ok())
+        self.type_order
+            .as_deref()
+            .and_then(|value| value.parse::<usize>().ok())
             .unwrap_or(self.fallback_order)
     }
 }
@@ -69,7 +93,11 @@ pub struct MediaReport {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ParseError {
-    InvalidJson(String), RootNotObject, MissingMediaObject, MissingTrackArray, EmptyTrackArray,
+    InvalidJson(String),
+    RootNotObject,
+    MissingMediaObject,
+    MissingTrackArray,
+    EmptyTrackArray,
 }
 impl fmt::Display for ParseError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -86,14 +114,20 @@ impl std::error::Error for ParseError {}
 
 /// Parse MediaInfo JSON without dropping unrecognized tracks or fields.
 pub fn parse_report(json: &str) -> Result<MediaReport, ParseError> {
-    let raw: Value = serde_json::from_str(json)
-        .map_err(|error| ParseError::InvalidJson(error.to_string()))?;
+    let raw: Value =
+        serde_json::from_str(json).map_err(|error| ParseError::InvalidJson(error.to_string()))?;
     let root = raw.as_object().ok_or(ParseError::RootNotObject)?;
-    let media = root.get("media").and_then(Value::as_object)
+    let media = root
+        .get("media")
+        .and_then(Value::as_object)
         .ok_or(ParseError::MissingMediaObject)?;
-    let tracks = media.get("track").and_then(Value::as_array)
+    let tracks = media
+        .get("track")
+        .and_then(Value::as_array)
         .ok_or(ParseError::MissingTrackArray)?;
-    if tracks.is_empty() { return Err(ParseError::EmptyTrackArray); }
+    if tracks.is_empty() {
+        return Err(ParseError::EmptyTrackArray);
+    }
 
     let mut counts: HashMap<String, usize> = HashMap::new();
     let mut parsed = Vec::with_capacity(tracks.len());
@@ -107,7 +141,10 @@ pub fn parse_report(json: &str) -> Result<MediaReport, ParseError> {
         };
         let original_type = object.get("@type").and_then(value_as_string);
         let kind = classify_track(original_type.as_deref());
-        let count_key = original_type.as_deref().unwrap_or("Unknown").to_ascii_lowercase();
+        let count_key = original_type
+            .as_deref()
+            .unwrap_or("Unknown")
+            .to_ascii_lowercase();
         let fallback_order = {
             let count = counts.entry(count_key).or_insert(0);
             *count += 1;
@@ -118,23 +155,43 @@ pub fn parse_report(json: &str) -> Result<MediaReport, ParseError> {
             "General".to_owned()
         } else {
             let label = original_type.as_deref().unwrap_or("Unknown");
-            format!("{} #{}", label, type_order.clone().unwrap_or_else(|| fallback_order.to_string()))
+            format!(
+                "{} #{}",
+                label,
+                type_order
+                    .clone()
+                    .unwrap_or_else(|| fallback_order.to_string())
+            )
         };
         parsed.push(MediaTrack {
-            kind: kind.clone(), original_type, title, source_index, type_order,
-            fallback_order, fields: ordered_fields(object, &kind), raw: raw_track.clone(),
+            kind: kind.clone(),
+            original_type,
+            title,
+            source_index,
+            type_order,
+            fallback_order,
+            fields: ordered_fields(object, &kind),
+            raw: raw_track.clone(),
         });
     }
     // Group into stable sections but retain source order within each type.
     parsed.sort_by_key(|track| (track.kind.display_rank(), track.source_index));
-    Ok(MediaReport { tracks: parsed, raw })
+    Ok(MediaReport {
+        tracks: parsed,
+        raw,
+    })
 }
 
 fn unknown_track(raw: Value, source_index: usize, fallback_order: usize) -> MediaTrack {
     MediaTrack {
-        kind: TrackKind::Unknown, original_type: None,
-        title: format!("Unknown #{fallback_order}"), source_index,
-        type_order: None, fallback_order, fields: Vec::new(), raw,
+        kind: TrackKind::Unknown,
+        original_type: None,
+        title: format!("Unknown #{fallback_order}"),
+        source_index,
+        type_order: None,
+        fallback_order,
+        fields: Vec::new(),
+        raw,
     }
 }
 fn value_as_string(value: &Value) -> Option<String> {
@@ -146,19 +203,27 @@ fn value_as_string(value: &Value) -> Option<String> {
 }
 fn classify_track(value: Option<&str>) -> TrackKind {
     match value.unwrap_or_default().to_ascii_lowercase().as_str() {
-        "general" => TrackKind::General, "video" => TrackKind::Video,
-        "audio" => TrackKind::Audio, "text" | "subtitle" => TrackKind::Text,
-        "image" => TrackKind::Image, "menu" => TrackKind::Menu,
-        "other" => TrackKind::Other, _ => TrackKind::Unknown,
+        "general" => TrackKind::General,
+        "video" => TrackKind::Video,
+        "audio" => TrackKind::Audio,
+        "text" | "subtitle" => TrackKind::Text,
+        "image" => TrackKind::Image,
+        "menu" => TrackKind::Menu,
+        "other" => TrackKind::Other,
+        _ => TrackKind::Unknown,
     }
 }
 fn ordered_fields(object: &Map<String, Value>, kind: &TrackKind) -> Vec<MediaField> {
-    let mut fields: Vec<MediaField> = object.iter()
+    let mut fields: Vec<MediaField> = object
+        .iter()
         .filter(|(key, _)| !key.starts_with('@'))
         .map(|(key, value)| MediaField {
-            key: key.clone(), label: field_label(key).to_owned(),
-            value: value.clone(), priority: field_priority(kind, key),
-        }).collect();
+            key: key.clone(),
+            label: field_label(key).to_owned(),
+            value: value.clone(),
+            priority: field_priority(kind, key),
+        })
+        .collect();
     fields.sort_by(|a, b| match (a.priority, b.priority) {
         (Some(x), Some(y)) => x.cmp(&y).then_with(|| a.key.cmp(&b.key)),
         (Some(_), None) => std::cmp::Ordering::Less,
@@ -168,74 +233,168 @@ fn ordered_fields(object: &Map<String, Value>, kind: &TrackKind) -> Vec<MediaFie
     fields
 }
 fn normalized_key(key: &str) -> String {
-    key.chars().filter(|c| *c != '_' && *c != ' ' && *c != '-')
-        .flat_map(char::to_lowercase).collect()
+    key.chars()
+        .filter(|c| *c != '_' && *c != ' ' && *c != '-')
+        .flat_map(char::to_lowercase)
+        .collect()
 }
 /// Partial priority map only. Any new MediaInfo field remains in Additional information.
 fn field_priority(kind: &TrackKind, key: &str) -> Option<u16> {
     let normalized = normalized_key(key);
     let ordered: &[&str] = match kind {
         TrackKind::General => &[
-            "completeName", "fileName", "format", "commercialName", "formatProfile",
-            "fileSize", "duration", "overallBitRate", "frameRate", "encodedDate",
-            "taggedDate", "writingApplication", "writingLibrary",
+            "completeName",
+            "fileName",
+            "format",
+            "commercialName",
+            "formatProfile",
+            "fileSize",
+            "duration",
+            "overallBitRate",
+            "frameRate",
+            "encodedDate",
+            "taggedDate",
+            "writingApplication",
+            "writingLibrary",
         ],
         TrackKind::Video => &[
-            "format", "commercialName", "formatVersion", "formatProfile", "formatLevel",
-            "codecID", "width", "height", "displayAspectRatio", "pixelAspectRatio",
-            "rotation", "frameRate", "frameRateMode", "frameCount", "duration",
-            "timeCodeOfFirstFrame", "timeCodeOfLastFrame", "timeCodeSource",
-            "colorSpace", "chromaSubsampling", "bitDepth", "scanType", "scanOrder",
-            "colorPrimaries", "transferCharacteristics", "matrixCoefficients",
-            "hdrFormat", "hdrFormatCompatibility", "maxCLL", "maxFALL",
-            "bitRate", "bitRateMode", "compressionMode", "streamSize",
-            "encodedLibrary", "encodedLibrarySettings",
+            "format",
+            "commercialName",
+            "formatVersion",
+            "formatProfile",
+            "formatLevel",
+            "codecID",
+            "width",
+            "height",
+            "displayAspectRatio",
+            "pixelAspectRatio",
+            "rotation",
+            "frameRate",
+            "frameRateMode",
+            "frameCount",
+            "duration",
+            "timeCodeOfFirstFrame",
+            "timeCodeOfLastFrame",
+            "timeCodeSource",
+            "colorSpace",
+            "chromaSubsampling",
+            "bitDepth",
+            "scanType",
+            "scanOrder",
+            "colorPrimaries",
+            "transferCharacteristics",
+            "matrixCoefficients",
+            "hdrFormat",
+            "hdrFormatCompatibility",
+            "maxCLL",
+            "maxFALL",
+            "bitRate",
+            "bitRateMode",
+            "compressionMode",
+            "streamSize",
+            "encodedLibrary",
+            "encodedLibrarySettings",
         ],
         TrackKind::Audio => &[
-            "format", "commercialName", "formatProfile", "codecID", "language", "title",
-            "channels", "channelLayout", "channelPositions", "samplingRate", "bitDepth",
-            "bitRate", "bitRateMode", "compressionMode", "duration", "delay",
-            "streamSize", "encodedLibrary", "encodedLibrarySettings", "default", "forced",
+            "format",
+            "commercialName",
+            "formatProfile",
+            "codecID",
+            "language",
+            "title",
+            "channels",
+            "channelLayout",
+            "channelPositions",
+            "samplingRate",
+            "bitDepth",
+            "bitRate",
+            "bitRateMode",
+            "compressionMode",
+            "duration",
+            "delay",
+            "streamSize",
+            "encodedLibrary",
+            "encodedLibrarySettings",
+            "default",
+            "forced",
         ],
         TrackKind::Text => &[
-            "format", "codecID", "language", "title", "muxingMode", "default", "forced", "streamSize",
+            "format",
+            "codecID",
+            "language",
+            "title",
+            "muxingMode",
+            "default",
+            "forced",
+            "streamSize",
         ],
         TrackKind::Image => &[
-            "format", "commercialName", "codecID", "width", "height",
-            "displayAspectRatio", "colorSpace", "chromaSubsampling", "bitDepth",
-            "colorPrimaries", "transferCharacteristics", "matrixCoefficients",
+            "format",
+            "commercialName",
+            "codecID",
+            "width",
+            "height",
+            "displayAspectRatio",
+            "colorSpace",
+            "chromaSubsampling",
+            "bitDepth",
+            "colorPrimaries",
+            "transferCharacteristics",
+            "matrixCoefficients",
         ],
         TrackKind::Menu => &["format", "list", "chapters"],
         TrackKind::Other | TrackKind::Unknown => &[],
     };
-    ordered.iter().position(|candidate| normalized_key(candidate) == normalized)
+    ordered
+        .iter()
+        .position(|candidate| normalized_key(candidate) == normalized)
         .map(|index| index as u16)
 }
 fn field_label(key: &str) -> &str {
     match normalized_key(key).as_str() {
-        "completename" => "Complete name", "filename" => "File name",
-        "format" => "Format", "commercialname" => "Commercial name",
-        "formatprofile" => "Format profile", "filesize" => "File size",
-        "duration" => "Duration", "overallbitrate" => "Overall bit rate",
-        "framerate" => "Frame rate", "frameratemode" => "Frame rate mode",
-        "framecount" => "Frame count", "displayaspectratio" => "Display aspect ratio",
-        "pixelaspectratio" => "Pixel aspect ratio", "codecid" => "Codec ID",
-        "bitrate" => "Bit rate", "bitratemode" => "Bit rate mode",
-        "bitdepth" => "Bit depth", "samplingrate" => "Sampling rate",
-        "channellayout" => "Channel layout", "channelpositions" => "Channel positions",
-        "chromasubsampling" => "Chroma subsampling", "colorspace" => "Color space",
+        "completename" => "Complete name",
+        "filename" => "File name",
+        "format" => "Format",
+        "commercialname" => "Commercial name",
+        "formatprofile" => "Format profile",
+        "filesize" => "File size",
+        "duration" => "Duration",
+        "overallbitrate" => "Overall bit rate",
+        "framerate" => "Frame rate",
+        "frameratemode" => "Frame rate mode",
+        "framecount" => "Frame count",
+        "displayaspectratio" => "Display aspect ratio",
+        "pixelaspectratio" => "Pixel aspect ratio",
+        "codecid" => "Codec ID",
+        "bitrate" => "Bit rate",
+        "bitratemode" => "Bit rate mode",
+        "bitdepth" => "Bit depth",
+        "samplingrate" => "Sampling rate",
+        "channellayout" => "Channel layout",
+        "channelpositions" => "Channel positions",
+        "chromasubsampling" => "Chroma subsampling",
+        "colorspace" => "Color space",
         "colorprimaries" => "Color primaries",
         "transfercharacteristics" => "Transfer characteristics",
         "matrixcoefficients" => "Matrix coefficients",
         "timecodeoffirstframe" => "Time code of first frame",
         "timecodeoflastframe" => "Time code of last frame",
-        "timecodesource" => "Time code source", "encodeddate" => "Encoded date",
-        "taggeddate" => "Tagged date", "writingapplication" => "Writing application",
-        "writinglibrary" => "Writing library", "streamsize" => "Stream size",
-        "compressionmode" => "Compression mode", "encodedlibrary" => "Encoded library",
-        "encodedlibrarysettings" => "Encoded library settings", "muxingmode" => "Muxing mode",
-        "language" => "Language", "title" => "Title", "channels" => "Channels",
-        "delay" => "Delay", "default" => "Default", "forced" => "Forced",
+        "timecodesource" => "Time code source",
+        "encodeddate" => "Encoded date",
+        "taggeddate" => "Tagged date",
+        "writingapplication" => "Writing application",
+        "writinglibrary" => "Writing library",
+        "streamsize" => "Stream size",
+        "compressionmode" => "Compression mode",
+        "encodedlibrary" => "Encoded library",
+        "encodedlibrarysettings" => "Encoded library settings",
+        "muxingmode" => "Muxing mode",
+        "language" => "Language",
+        "title" => "Title",
+        "channels" => "Channels",
+        "delay" => "Delay",
+        "default" => "Default",
+        "forced" => "Forced",
         _ => key,
     }
 }
@@ -256,7 +415,16 @@ mod tests {
         ]));
         let parsed = parse_report(&json).unwrap();
         let kinds: Vec<TrackKind> = parsed.tracks.iter().map(|t| t.kind.clone()).collect();
-        assert_eq!(kinds, vec![TrackKind::General, TrackKind::Audio, TrackKind::Audio, TrackKind::Image, TrackKind::Menu]);
+        assert_eq!(
+            kinds,
+            vec![
+                TrackKind::General,
+                TrackKind::Audio,
+                TrackKind::Audio,
+                TrackKind::Image,
+                TrackKind::Menu
+            ]
+        );
         assert_eq!(parsed.tracks[1].raw["Format"], "PCM");
         assert_eq!(parsed.tracks[2].raw["Format"], "AAC");
         assert_eq!(parsed.tracks[1].source_index, 0);
@@ -269,7 +437,11 @@ mod tests {
             {"@type":"General"}, {"@type":"Video"}, {"@type":"Audio"}, {"@type":"Audio"}
         ]));
         let parsed = parse_report(&json).unwrap();
-        let audio: Vec<&MediaTrack> = parsed.tracks.iter().filter(|t| t.kind == TrackKind::Audio).collect();
+        let audio: Vec<&MediaTrack> = parsed
+            .tracks
+            .iter()
+            .filter(|t| t.kind == TrackKind::Audio)
+            .collect();
         assert_eq!(audio[0].title, "Audio #1");
         assert_eq!(audio[1].title, "Audio #2");
     }
@@ -280,7 +452,11 @@ mod tests {
             {"@type":"Audio","@typeorder":"7"}, {"@type":"Audio"}
         ]));
         let parsed = parse_report(&json).unwrap();
-        let audio: Vec<&MediaTrack> = parsed.tracks.iter().filter(|t| t.kind == TrackKind::Audio).collect();
+        let audio: Vec<&MediaTrack> = parsed
+            .tracks
+            .iter()
+            .filter(|t| t.kind == TrackKind::Audio)
+            .collect();
         assert_eq!(audio[0].title, "Audio #7");
         assert_eq!(audio[0].display_order(), 7);
         assert_eq!(audio[1].title, "Audio #2");
@@ -295,8 +471,13 @@ mod tests {
         let parsed = parse_report(&json).unwrap();
         let fields = &parsed.tracks[0].fields;
         let keys: Vec<&str> = fields.iter().map(|f| f.key.as_str()).collect();
-        assert_eq!(keys, vec!["Format", "Width", "Height", "HDR_Format", "ZZZ_CustomField"]);
-        assert!(fields.iter().any(|f| f.key == "ZZZ_CustomField" && f.is_additional()));
+        assert_eq!(
+            keys,
+            vec!["Format", "Width", "Height", "HDR_Format", "ZZZ_CustomField"]
+        );
+        assert!(fields
+            .iter()
+            .any(|f| f.key == "ZZZ_CustomField" && f.is_additional()));
         assert_eq!(fields[0].value, "AVC");
         assert_eq!(fields[0].label, "Format");
     }
@@ -308,13 +489,48 @@ mod tests {
             {"@type":"Audio","Channels":2,"UnknownFlag":true,"Empty":null}
         ]));
         let parsed = parse_report(&json).unwrap();
-        let unknown = parsed.tracks.iter().find(|t| t.kind == TrackKind::Unknown).unwrap();
-        assert_eq!(unknown.original_type.as_deref(), Some("VendorSpecificTrack"));
+        let unknown = parsed
+            .tracks
+            .iter()
+            .find(|t| t.kind == TrackKind::Unknown)
+            .unwrap();
+        assert_eq!(
+            unknown.original_type.as_deref(),
+            Some("VendorSpecificTrack")
+        );
         assert_eq!(unknown.raw["Blob"]["nested"][1], true);
-        let audio = parsed.tracks.iter().find(|t| t.kind == TrackKind::Audio).unwrap();
-        assert_eq!(audio.fields.iter().find(|f| f.key == "Channels").unwrap().value, 2);
-        assert_eq!(audio.fields.iter().find(|f| f.key == "UnknownFlag").unwrap().value, true);
-        assert_eq!(audio.fields.iter().find(|f| f.key == "Empty").unwrap().value, Value::Null);
+        let audio = parsed
+            .tracks
+            .iter()
+            .find(|t| t.kind == TrackKind::Audio)
+            .unwrap();
+        assert_eq!(
+            audio
+                .fields
+                .iter()
+                .find(|f| f.key == "Channels")
+                .unwrap()
+                .value,
+            2
+        );
+        assert_eq!(
+            audio
+                .fields
+                .iter()
+                .find(|f| f.key == "UnknownFlag")
+                .unwrap()
+                .value,
+            true
+        );
+        assert_eq!(
+            audio
+                .fields
+                .iter()
+                .find(|f| f.key == "Empty")
+                .unwrap()
+                .value,
+            Value::Null
+        );
     }
 
     #[test]
@@ -330,7 +546,13 @@ mod tests {
     #[test]
     fn invalid_report_shapes_return_specific_errors() {
         assert_eq!(parse_report("[]").unwrap_err(), ParseError::RootNotObject);
-        assert_eq!(parse_report("{}").unwrap_err(), ParseError::MissingMediaObject);
-        assert_eq!(parse_report(r#"{"media":{"track":[]}}"#).unwrap_err(), ParseError::EmptyTrackArray);
+        assert_eq!(
+            parse_report("{}").unwrap_err(),
+            ParseError::MissingMediaObject
+        );
+        assert_eq!(
+            parse_report(r#"{"media":{"track":[]}}"#).unwrap_err(),
+            ParseError::EmptyTrackArray
+        );
     }
 }
