@@ -1494,3 +1494,21 @@ GitHub 기록 원칙:
 - main push macOS Build Run ID: `46421268453` — 조회 시점 **QUEUED**. 아직 결과를 받지 못했으므로 PASS로 기록하지 않는다.
 - 동일 PR의 macOS Build Run ID `46420535494`는 Swift/macOS 앱 코드가 동일한 선행 PR 커밋에서 **SUCCESS**였음. Rust 모듈은 Xcode 프로젝트에 포함되거나 연결되지 않음.
 - 현재 판정: **MAIN RUST CI PASS / MAIN MACOS BUILD QUEUED / MACOS BUILD RESULT NOT YET VERIFIED**.
+
+
+### MAC-XCODE-LOCAL-002 — 로컬 Xcode scheme 이름 불일치 진단
+
+- 날짜: 2026-11-30 (JST)
+- 사용자 환경: Xcode 27.2 / Build 27B52 / macOS 로컬 저장소 `$HOME/Developer/neulbo-media-info`.
+- `git pull --ff-only`: **PASS**, main이 `e8fa191`까지 fast-forward.
+- 사용자가 실행한 `xcodebuild -version`: **PASS**, Xcode 27.2 확인.
+- 사용자가 지정한 scheme `neulbo MEDIA INFO`로 빌드: **FAIL**.
+- 오류 원문: `The project named "neulbo-media-info" does not contain a scheme named "neulbo MEDIA INFO".`
+- 원인: `project.yml`의 XcodeGen target 이름은 `NeulboMediaInfo`이며, CI workflow와 README도 scheme `NeulboMediaInfo`를 사용한다. `neulbo MEDIA INFO`는 앱의 PRODUCT_NAME/표시 이름이지 scheme 이름이 아니다.
+- 판정: 이 오류는 Swift 컴파일 또는 앱 코드 실패를 의미하지 않는다. 잘못 지정한 scheme 이름으로 인해 빌드 단계에 진입하지 못한 것.
+- 다음 로컬 검증:
+  1. `swift Scripts/generate-app-icon.swift`
+  2. `xcodegen generate`
+  3. `xcodebuild -list -project neulbo-media-info.xcodeproj`로 scheme 확인
+  4. `xcodebuild -project neulbo-media-info.xcodeproj -scheme NeulboMediaInfo -destination 'platform=macOS' build`
+- 기존 generated `neulbo-media-info.xcodeproj`는 Git 관리 대상이 아니므로, `project.yml` 변경 후에는 XcodeGen으로 재생성해야 한다.
