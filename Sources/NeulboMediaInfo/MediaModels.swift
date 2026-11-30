@@ -104,6 +104,25 @@ struct MediaField: Identifiable, Equatable, Sendable {
 
     var value: String { rawValue.displayText }
     var isDisplayable: Bool { rawValue.isDisplayable }
+
+    init(key: String, label: String, rawValue: MediaJSONValue, priority: Int?, group: String?) {
+        self.key = key
+        self.label = label
+        self.rawValue = rawValue
+        self.priority = priority
+        self.group = group
+    }
+
+    /// Compatibility initializer for the AVFoundation fallback inspector.
+    init(name: String, value: String) {
+        self.init(
+            key: name,
+            label: name,
+            rawValue: .string(value),
+            priority: 0,
+            group: "Overview"
+        )
+    }
 }
 
 struct MediaStream: Identifiable, Equatable, Sendable {
@@ -122,6 +141,16 @@ struct MediaStream: Identifiable, Equatable, Sendable {
     var additionalFields: [MediaField] {
         fields.filter { $0.priority == nil && $0.isDisplayable }
     }
+    init(kind: MediaStreamKind, title: String, fields: [MediaField]) {
+        self.kind = kind
+        self.originalType = kind.rawValue.capitalized
+        self.title = title
+        self.sourceIndex = 0
+        self.typeOrder = nil
+        self.fallbackOrder = 1
+        self.fields = fields
+    }
+
     var groupedPrimaryFields: [(title: String, fields: [MediaField])] {
         let visible = primaryFields
         var result: [(title: String, fields: [MediaField])] = []
