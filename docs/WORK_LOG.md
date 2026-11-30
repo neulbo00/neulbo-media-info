@@ -1548,3 +1548,12 @@ GitHub 기록 원칙:
   3. 실제 MediaInfo JSON fixture를 확보하고 Swift 매핑/정렬/원본 값 보존 테스트 추가.
   4. General P0/P1 및 각 트랙 하위 그룹의 우선순위를 실제 MediaInfo 출력과 대조해 보완.
 - 판정: **SWIFT METADATA UI IMPLEMENTED ON PR BRANCH / CI AND REAL-MEDIA GUI VERIFICATION PENDING**.
+
+
+### MAC-UI-METADATA-CI-001 — 메타데이터 정보창 PR CI 통과 및 병합
+- 날짜: 2026-11-30
+- 대상: PR #14 `feat/metadata-info-window-layout`
+- 검증: GitHub Actions `macOS Build` run #167 (run ID `46432101574`, commit `62d4c50c450700d69ae7a762e888b83dc6570210`) **SUCCESS**.
+- 조치: PR #14를 squash merge하여 `main`에 반영.
+- 병합 커밋: `94e940a43e27ae27b7a281747a22dbc355a4206c`.
+- 후속: 로컬 작업 트리 동기화 전 기존 미추적 생성 파일을 보존하고 상태를 확인한다. VFR 감지/경고 기능은 별도 기능 브랜치에서 설계·구현하며, MediaInfo의 프레임레이트 모드 메타데이터를 우선 사용한다. 값이 없거나 불명확한 경우 CFR로 추정하지 않고 Unknown으로 표시한다.
