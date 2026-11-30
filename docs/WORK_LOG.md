@@ -1573,11 +1573,19 @@ GitHub 기록 원칙:
   - `Sources/NeulboMediaInfo/MediaModels.swift`
   - `Sources/NeulboMediaInfo/ContentView.swift`
 - 검증:
-  - macOS Build CI 결과 확인 전.
-  - 실제 VFR/CFR 영상 샘플, MediaInfo 26.10의 필드 출력 변형, 사용자 Mac UI 표시 검증은 미완료.
+  - GitHub Actions `macOS Build` run #170 (run ID `46436696018`, PR head `7267e8ab5179356cefe30ea725aca271ba4bee94`): **SUCCESS**.
+  - PR diff 검토 완료. 실제 VFR/CFR 영상 샘플, MediaInfo 26.10의 필드 출력 변형, 사용자 Mac UI 표시 검증은 미완료.
   - 프레임별 timestamp 분석은 이번 범위에 포함하지 않음. 이번 1차 경고는 MediaInfo의 명시적 `FrameRate_Mode` 메타데이터만 사용.
-- 다음:
-  1. macOS Build CI 결과 확인 및 필요 시 수정.
-  2. 실제 CFR / VFR 샘플에서 `FrameRate_Mode` 반환값과 경고 표시 확인.
-  3. MediaInfo가 Unknown을 반환하는 실제 사례를 수집하고 필요할 때만 별도 timestamp 검사 기능 검토.
-- 판정: **IMPLEMENTED ON FEATURE BRANCH / CI PENDING / REAL-MEDIA VERIFICATION PENDING**.
+- 판정: **IMPLEMENTED / MACOS CI PASS / REAL-MEDIA VERIFICATION PENDING**.
+
+
+### MAC-VIDEO-VFR-MERGE-001 — VFR 경고 기능 CI 통과 및 main 병합
+- 날짜: 2026-11-30 (JST)
+- 대상: PR #15 `Add variable frame rate warning`.
+- 검증: GitHub Actions `macOS Build` run #170 (run ID `46436696018`) **SUCCESS**.
+- PR diff 검토: Video 트랙의 `FrameRate_Mode` 값만 판정에 사용하며, 누락/미인식 값은 Unknown으로 유지. Variable일 때만 경고 배지를 표시.
+- 조치: PR #15 squash merge 완료.
+- 병합 커밋: `ff0c9c80a306b4f55bb38708abbd7a9ab9b3ed46`.
+- 미완료 검증: 실제 CFR/VFR 파일에서 MediaInfo 출력값과 UI 배지 표시 확인. 프레임별 timestamp 분석은 구현 범위 밖.
+- 다음 작업: Finder 우클릭 서비스에서 정보창이 다른 창 뒤에 표시되는 문제를 macOS AppKit/Services 실행 흐름 관점에서 조사하고 해결. 이후 실제 미디어 fixture로 메타데이터 파서 및 표시 결과 검증.
+- 판정: **MERGED TO MAIN / MACOS CI PASS / REAL-MEDIA AND FINDER GUI VERIFICATION PENDING**.
