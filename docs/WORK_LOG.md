@@ -1629,3 +1629,26 @@ GitHub 기록 원칙:
 - 최초 CI에서 확인된 컴파일 오류를 기준으로 한 수정이며, 새 CI 결과는 아직 확인 전.
 - 다음: 새 macOS Build CI 결과 확인. 성공 시 실제 Finder cold-launch GUI 검증을 위해 PR 병합.
 - 판정: **COMPILE ERROR IDENTIFIED / FIX PUSHED / CI RETEST PENDING**.
+
+
+### MAC-FINDER-FOREGROUND-CI-001 — Finder Services 창 전면 표시 개선 PR 병합
+- 날짜: 2026-12-01 (JST)
+- 대상 PR: [#16 Improve Finder service window foreground ordering](https://github.com/neulbo00/neulbo-media-info/pull/16).
+- 최종 PR HEAD: `d3ab2f21281acd66326a278d28587a3265ff5715`.
+- GitHub Actions macOS Build Run #177 (Run ID `46440910679`, rerun attempt 2): **SUCCESS**.
+  - ARM64 앱 빌드: PASS.
+  - 번들 MediaInfo 런타임 및 synthetic WAV 검사: PASS.
+  - 앱 번들 및 Finder Services 등록 검사: PASS.
+  - 앱 서명 및 서명 검증: PASS.
+- 최초 Run #177 시도는 job cancellation으로 끝났으며, 재실행 attempt 2에서 동일 HEAD의 빌드가 성공했다. 취소를 컴파일 실패로 간주하지 않는다.
+- 조치: PR #16 squash merge 완료.
+- main 병합 커밋: `0a7c3ddafaa1a1c19483df0c36269a578bf2815c`.
+- 구현 요지:
+  - Finder Services/file open 요청 시 앱 활성화 및 정보창 표시를 pending 상태로 관리.
+  - 앱 활성화/윈도우 업데이트 notification을 관찰해 표시 가능한 창이 준비된 뒤 전면 배치.
+  - 비활성 상태에서 `orderFrontRegardless()`, 앱 활성화 후 `makeKeyAndOrderFront(nil)`를 사용.
+- 검증 한계:
+  - CI는 컴파일, 패키징, 런타임 포함, Services 등록, 서명을 검증했지만 실제 Finder에서 cold launch 후 다른 창보다 앞에 표시되는 GUI 동작을 증명하지 않는다.
+  - PR #10의 선행 활성화 시도는 사용자 Mac에서 실패한 이력이 있으므로, 이번 변경도 실제 Mac 검증 전까지 해결 완료로 단정하지 않는다.
+- 다음 단계: 사용자의 Mac에서 앱을 완전히 종료한 뒤 Finder에서 동영상 파일 우클릭 → “미디어 정보 보기”를 실행해 정보창이 다른 창보다 앞에 표시되는지 확인한다.
+- 판정: **PR MERGED / LATEST MACOS CI PASS / REAL FINDER FOREGROUND GUI VERIFICATION PENDING**.
