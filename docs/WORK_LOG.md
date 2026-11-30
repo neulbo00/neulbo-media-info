@@ -1600,7 +1600,7 @@ GitHub 기록 원칙:
   - Apple 문서에서 `activate(ignoringOtherApps:)`는 Deprecated이며 `activate()` 사용을 안내한다. `activate()`는 활성화를 요청하지만 성공을 보장하지 않으므로, 앱 활성화와 창 표시 상태를 별도로 확인해야 한다.
   - Apple 문서상 `orderFrontRegardless()`는 앱이 비활성 상태여도 해당 창을 같은 window level의 전면으로 배치한다.
 - 구현:
-  1. `NSApplication.didBecomeActiveNotification` 및 `NSWindow.didBecomeVisibleNotification`을 관찰.
+  1. `NSApplication.didBecomeActiveNotification` 및 `NSApplication.didUpdateNotification`을 관찰. 후자는 AppKit이 window update를 마친 시점에 게시됨.
   2. Finder Services / 일반 파일 열기 요청 후 pending 상태를 설정하고 `NSApp.activate()`를 요청.
   3. 앱 활성화와 key 가능한 실제 창의 visible 상태가 모두 확인된 시점에 창을 전면 배치.
   4. 앱이 아직 비활성 상태여도 `orderFrontRegardless()`로 시각적 전면 배치를 요청하고, 앱 활성화 후 `makeKeyAndOrderFront`로 key window 처리.
