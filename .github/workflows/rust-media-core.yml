@@ -1,0 +1,40 @@
+name: Rust Media Core
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "rust-media-core/**"
+      - ".github/workflows/rust-media-core.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "rust-media-core/**"
+      - ".github/workflows/rust-media-core.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: rust-media-core-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust-media-core
+      - name: Format check
+        working-directory: rust-media-core
+        run: cargo fmt --all -- --check
+      - name: Run unit tests
+        working-directory: rust-media-core
+        run: cargo test --all-targets
+      - name: Check library build
+        working-directory: rust-media-core
+        run: cargo build --release
