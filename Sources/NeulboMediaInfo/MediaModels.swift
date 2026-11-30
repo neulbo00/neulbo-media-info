@@ -125,6 +125,30 @@ struct MediaField: Identifiable, Equatable, Sendable {
     }
 }
 
+enum MediaFrameRateMode: Equatable, Sendable {
+    case constant
+    case variable
+    case unknown
+
+    static func classify(_ rawValue: String?) -> MediaFrameRateMode {
+        guard let value = rawValue?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased(),
+              !value.isEmpty else {
+            return .unknown
+        }
+
+        switch value {
+        case "variable", "vfr":
+            return .variable
+        case "constant", "cfr":
+            return .constant
+        default:
+            return .unknown
+        }
+    }
+}
+
 struct MediaStream: Identifiable, Equatable, Sendable {
     var id: String { "\(kind.rawValue)-\(sourceIndex)" }
     let kind: MediaStreamKind
@@ -134,6 +158,16 @@ struct MediaStream: Identifiable, Equatable, Sendable {
     let typeOrder: String?
     let fallbackOrder: Int
     let fields: [MediaField]
+
+    /// Uses only MediaInfo's explicit FrameRate_Mode value. Missing or
+    /// unrecognized values remain unknown; they are never inferred as CFR.
+    var frameRateMode: MediaFrameRateMode {
+        guard kind == .video else { return .unknown }
+        let value = fields.first {
+            $0.key.lowercased().filter { $0 != "_" && $0 != " " && $0 != "-" } == "frameratemode"
+        }?.value
+        return MediaFrameRateMode.classify(value)
+    }
 
     var primaryFields: [MediaField] {
         fields.filter { $0.priority != nil && $0.isDisplayable }

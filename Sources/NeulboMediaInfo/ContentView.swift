@@ -301,6 +301,16 @@ private struct MediaStreamSection: View {
                     .frame(width: 66, alignment: .leading)
                 Text(stream.title)
                     .font(.system(size: 14, weight: .semibold))
+                if stream.frameRateMode == .variable {
+                    Label("VARIABLE FRAME RATE", systemImage: "exclamationmark.triangle.fill")
+                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .tracking(0.5)
+                        .foregroundStyle(.orange)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 5)
+                        .background(Color.orange.opacity(0.12), in: Capsule())
+                        .help("MediaInfo reports a variable frame rate for this video track.")
+                }
                 Spacer()
                 Text("\(stream.fields.filter(\.isDisplayable).count) fields")
                     .font(.system(size: 10, design: .monospaced))

@@ -1557,3 +1557,27 @@ GitHub 기록 원칙:
 - 조치: PR #14를 squash merge하여 `main`에 반영.
 - 병합 커밋: `94e940a43e27ae27b7a281747a22dbc355a4206c`.
 - 후속: 로컬 작업 트리 동기화 전 기존 미추적 생성 파일을 보존하고 상태를 확인한다. VFR 감지/경고 기능은 별도 기능 브랜치에서 설계·구현하며, MediaInfo의 프레임레이트 모드 메타데이터를 우선 사용한다. 값이 없거나 불명확한 경우 CFR로 추정하지 않고 Unknown으로 표시한다.
+
+
+### MAC-VIDEO-VFR-DETECTION-001 — MediaInfo VFR 경고 기능 1차 구현
+- 날짜: 2026-11-30 (JST)
+- 작업 브랜치: `feat/vfr-detection-warning`.
+- 목적: Video 트랙에서 MediaInfo가 명시적으로 가변 프레임레이트라고 보고한 경우에만 경고를 표시.
+- 구현:
+  1. `MediaFrameRateMode`에 Constant / Variable / Unknown 판정 상태를 정의.
+  2. Video 트랙의 원본 `FrameRate_Mode` 필드만 읽어 판정. `Variable` / `VFR`은 Variable, `Constant` / `CFR`은 Constant로 매핑.
+  3. 필드 누락, 빈 값, 미인식 문자열은 Unknown으로 유지. Unknown을 CFR로 추정하지 않음.
+  4. Video 트랙 제목 옆에 Variable일 때만 주황색 `VARIABLE FRAME RATE` 경고 표시. Constant / Unknown에는 경고 배지를 표시하지 않음.
+  5. 기존 MediaInfo 원본 필드 표시 및 Finder Services 흐름은 변경하지 않음.
+- 변경 파일:
+  - `Sources/NeulboMediaInfo/MediaModels.swift`
+  - `Sources/NeulboMediaInfo/ContentView.swift`
+- 검증:
+  - macOS Build CI 결과 확인 전.
+  - 실제 VFR/CFR 영상 샘플, MediaInfo 26.10의 필드 출력 변형, 사용자 Mac UI 표시 검증은 미완료.
+  - 프레임별 timestamp 분석은 이번 범위에 포함하지 않음. 이번 1차 경고는 MediaInfo의 명시적 `FrameRate_Mode` 메타데이터만 사용.
+- 다음:
+  1. macOS Build CI 결과 확인 및 필요 시 수정.
+  2. 실제 CFR / VFR 샘플에서 `FrameRate_Mode` 반환값과 경고 표시 확인.
+  3. MediaInfo가 Unknown을 반환하는 실제 사례를 수집하고 필요할 때만 별도 timestamp 검사 기능 검토.
+- 판정: **IMPLEMENTED ON FEATURE BRANCH / CI PENDING / REAL-MEDIA VERIFICATION PENDING**.
