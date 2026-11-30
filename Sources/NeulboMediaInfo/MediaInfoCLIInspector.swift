@@ -61,18 +61,56 @@ struct MediaInfoCLIInspector: MediaInspecting {
         }
 
         var streams: [MediaStream] = []
+        var typeCounts: [String: Int] = [:]
+
         for (index, track) in tracks.enumerated() {
-            guard let type = track["@type"] as? String else { continue }
-            let kind = Self.streamKind(for: type)
-            let title = type == "General" ? "General" : "\(type) #\(Self.trackNumber(track, fallback: index))"
+            let originalType = track["@type"] as? String ?? "Unknown"
+            let kind = Self.streamKind(for: originalType)
+            let countKey = originalType.lowercased()
+            let fallbackOrder = (typeCounts[countKey] ?? 0) + 1
+            typeCounts[countKey] = fallbackOrder
+            let typeOrder = Self.stringValue(track["@typeorder"])
+            let number = typeOrder ?? String(fallbackOrder)
+            let title = kind == .general ? "General" : "\(originalType) #\(number)"
+
             let fields = track.keys
                 .filter { !$0.hasPrefix("@") }
-                .sorted()
-                .compactMap { key -> MediaField? in
-                    guard let value = Self.displayValue(track[key]) else { return nil }
-                    return MediaField(name: Self.prettyName(key), value: value)
+                .map { key -> MediaField in
+                    let value = MediaJSONValue(any: track[key] ?? NSNull())
+                    let metadata = Self.fieldMetadata(key, kind: kind)
+                    return MediaField(
+                        key: key,
+                        label: metadata.label,
+                        rawValue: value,
+                        priority: metadata.priority,
+                        group: metadata.group
+                    )
                 }
-            streams.append(MediaStream(kind: kind, title: title, fields: fields))
+                .sorted { lhs, rhs in
+                    switch (lhs.priority, rhs.priority) {
+                    case let (left?, right?): return left == right ? lhs.key < rhs.key : left < right
+                    case (_?, nil): return true
+                    case (nil, _?): return false
+                    case (nil, nil): return lhs.key < rhs.key
+                    }
+                }
+
+            streams.append(MediaStream(
+                kind: kind,
+                originalType: originalType,
+                title: title,
+                sourceIndex: index,
+                typeOrder: typeOrder,
+                fallbackOrder: fallbackOrder,
+                fields: fields
+            ))
+        }
+
+        streams.sort {
+            if $0.kind.displayOrder != $1.kind.displayOrder {
+                return $0.kind.displayOrder < $1.kind.displayOrder
+            }
+            return $0.sourceIndex < $1.sourceIndex
         }
 
         guard !streams.isEmpty else {
@@ -163,22 +201,122 @@ struct MediaInfoCLIInspector: MediaInspecting {
     private static func streamKind(for type: String) -> MediaStreamKind {
         switch type.lowercased() {
         case "general": return .general
-        case "video", "image": return .video
+        case "video": return .video
         case "audio": return .audio
         case "text", "subtitle": return .text
-        default: return .other
+        case "image": return .image
+        case "menu": return .menu
+        case "other": return .other
+        default: return .unknown
         }
     }
 
-    private static func trackNumber(_ track: [String: Any], fallback: Int) -> String {
-        if let order = track["@typeorder"] as? String { return order }
-        return String(fallback + 1)
+    private static func stringValue(_ value: Any?) -> String? {
+        guard let value else { return nil }
+        if let string = value as? String { return string }
+        if let number = value as? NSNumber { return number.stringValue }
+        return nil
     }
 
-    private static func prettyName(_ key: String) -> String {
-        key.replacingOccurrences(of: "_", with: " ")
-            .replacingOccurrences(of: "([a-z])([A-Z])", with: "$1 $2", options: .regularExpression)
-            .capitalized
+    private static func normalizedKey(_ key: String) -> String {
+        key.lowercased().filter { $0 != "_" && $0 != " " && $0 != "-" }
+    }
+
+    private static func fieldMetadata(
+        _ key: String,
+        kind: MediaStreamKind
+    ) -> (label: String, priority: Int?, group: String?) {
+        let normalized = normalizedKey(key)
+        let groups: [(String, [String])]
+        switch kind {
+        case .general:
+            groups = [
+                ("Overview", ["format", "formatprofile", "commercialname", "codecid", "filesize", "duration", "overallbitrate", "framerate", "encodeddate", "taggeddate", "writingapplication", "writinglibrary", "completename"]),
+                ("File details", ["formatsettings", "isstreamable", "streamsize", "fileextension", "filename", "foldername", "filemodifieddate"])
+            ]
+        case .video:
+            groups = [
+                ("Format & Codec", ["format", "commercialname", "formatversion", "formatprofile", "formatlevel", "formatsettings", "codecid", "codec"]),
+                ("Track identity & Language", ["id", "uniqueid", "title", "language", "default", "forced"]),
+                ("Image geometry", ["width", "height", "storedwidth", "storedheight", "sampledwidth", "sampledheight", "displayaspectratio", "pixelaspectratio", "rotation"]),
+                ("Frame rate & Scan", ["framerate", "frameratemode", "framerateoriginal", "framecount", "scantype", "scanorder", "standard"]),
+                ("Color & HDR", ["colorspace", "chromasubsampling", "bitdepth", "colorrange", "colourrange", "colorprimaries", "transfercharacteristics", "matrixcoefficients", "hdrformat", "hdrformatcompatibility", "maxcll", "maxfall"]),
+                ("Bitrate & Compression", ["bitrate", "bitratemode", "compressionmode", "streamsize"]),
+                ("Duration, Delay & Encoding", ["duration", "delay", "timecodeoffirstframe", "timecodeoflastframe", "timecodesource", "encodedlibrary", "encodedlibrarysettings", "encodeddate", "taggeddate"])
+            ]
+        case .audio:
+            groups = [
+                ("Format & Codec", ["format", "commercialname", "formatversion", "formatprofile", "codecid", "codec"]),
+                ("Track identity & Language", ["id", "uniqueid", "title", "language", "default", "forced"]),
+                ("Channels & Layout", ["channels", "channelpositions", "channellayout"]),
+                ("Sampling & Bit depth", ["samplingrate", "samplesperframe", "bitdepth", "compressionmode"]),
+                ("Bitrate & Compression", ["bitrate", "bitratemode", "streamsize"]),
+                ("Duration, Delay & Encoding", ["duration", "delay", "delayrelative", "videosourcedelay", "encodedlibrary", "encodedlibrarysettings", "encodeddate", "taggeddate"])
+            ]
+        case .text:
+            groups = [
+                ("Format & Codec", ["format", "commercialname", "codecid", "codec"]),
+                ("Language & Title", ["language", "title", "id", "uniqueid"]),
+                ("Muxing & Flags", ["muxingmode", "default", "forced", "streamsize"])
+            ]
+        case .image:
+            groups = [
+                ("Format & Codec", ["format", "commercialname", "codecid"]),
+                ("Image geometry", ["width", "height", "displayaspectratio", "pixelaspectratio"]),
+                ("Color & Bit depth", ["colorspace", "chromasubsampling", "bitdepth", "colorprimaries", "transfercharacteristics", "matrixcoefficients"])
+            ]
+        case .menu:
+            groups = [("Menu & Chapters", ["format", "list", "chapters"])]
+        case .other, .unknown:
+            groups = []
+        }
+
+        for (groupIndex, group) in groups.enumerated() {
+            if let fieldIndex = group.1.firstIndex(where: { normalizedKey($0) == normalized }) {
+                return (
+                    Self.fieldLabel(key),
+                    groupIndex * 100 + fieldIndex,
+                    group.0
+                )
+            }
+        }
+        return (Self.fieldLabel(key), nil, nil)
+    }
+
+    private static func fieldLabel(_ key: String) -> String {
+        let labels: [String: String] = [
+            "completename": "Complete name", "formatprofile": "Format profile",
+            "commercialname": "Commercial name", "codecid": "Codec ID",
+            "filesize": "File size", "overallbitrate": "Overall bit rate",
+            "framerate": "Frame rate", "frameratemode": "Frame rate mode",
+            "framerateoriginal": "Original frame rate", "framecount": "Frame count",
+            "displayaspectratio": "Display aspect ratio", "pixelaspectratio": "Pixel aspect ratio",
+            "storedwidth": "Stored width", "storedheight": "Stored height",
+            "sampledwidth": "Sampled width", "sampledheight": "Sampled height",
+            "bitrate": "Bit rate", "bitratemode": "Bit rate mode",
+            "bitdepth": "Bit depth", "samplingrate": "Sampling rate",
+            "channellayout": "Channel layout", "channelpositions": "Channel positions",
+            "chromasubsampling": "Chroma subsampling", "colorspace": "Color space",
+            "colorprimaries": "Color primaries", "transfercharacteristics": "Transfer characteristics",
+            "matrixcoefficients": "Matrix coefficients", "hdrformat": "HDR format",
+            "hdrformatcompatibility": "HDR format compatibility", "maxcll": "MaxCLL",
+            "maxfall": "MaxFALL", "timecodeoffirstframe": "Time code of first frame",
+            "timecodeoflastframe": "Time code of last frame", "timecodesource": "Time code source",
+            "encodeddate": "Encoded date", "taggeddate": "Tagged date",
+            "writingapplication": "Writing application", "writinglibrary": "Writing library",
+            "streamsize": "Stream size", "compressionmode": "Compression mode",
+            "encodedlibrary": "Encoded library", "encodedlibrarysettings": "Encoded library settings",
+            "muxingmode": "Muxing mode", "language": "Language", "title": "Title",
+            "channels": "Channels", "delay": "Delay", "default": "Default",
+            "forced": "Forced", "formatsettings": "Format settings",
+            "isstreamable": "Streamable", "fileextension": "File extension",
+            "filename": "File name", "foldername": "Folder name",
+            "filemodifieddate": "File modified date", "scantype": "Scan type",
+            "scanorder": "Scan order", "colorrange": "Color range",
+            "colourrange": "Color range", "rotation": "Rotation",
+            "uniqueid": "Unique ID", "id": "ID"
+        ]
+        return labels[normalizedKey(key)] ?? key
     }
 
     private static func displayValue(_ value: Any?) -> String? {
