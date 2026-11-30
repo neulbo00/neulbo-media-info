@@ -16,8 +16,26 @@ final class MediaInfoAppState: ObservableObject {
 @MainActor
 final class MediaInfoAppDelegate: NSObject, NSApplicationDelegate {
     let appState = MediaInfoAppState()
+    private var isWindowPresentationPending = false
+    private var didOrderWindowToFrontWhileInactive = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // A Finder Services request can arrive before SwiftUI's WindowGroup
+        // has created and shown its NSWindow. Wait for both app activation and
+        // window visibility instead of assuming one main-queue turn is enough.
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleApplicationDidBecomeActive(_:)),
+            name: NSApplication.didBecomeActiveNotification,
+            object: NSApp
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(applicationDidUpdateWindows(_:)),
+            name: NSApplication.didUpdateNotification,
+            object: NSApp
+        )
+
         // Register this object as the provider for the NSServices entry in Info.plist.
         NSApp.servicesProvider = self
     }
@@ -71,20 +89,47 @@ final class MediaInfoAppDelegate: NSObject, NSApplicationDelegate {
         presentMainWindowAfterStateUpdate()
     }
 
-    /// Let SwiftUI consume the incoming file request before bringing its window
-    /// to the front. Finder Services can arrive during a cold launch, when the
-    /// WindowGroup view and its key window are not ready yet.
+    /// Request activation, then present the actual SwiftUI window only after
+    /// AppKit reports that the app is active and the window is visible.
     private func presentMainWindowAfterStateUpdate() {
+        isWindowPresentationPending = true
+        didOrderWindowToFrontWhileInactive = false
+        NSApp.unhide(nil)
+        NSApp.activate()
+
+        // Also handle the case where activation/window visibility happened
+        // before the corresponding notification observer could run.
         DispatchQueue.main.async { [weak self] in
-            guard self != nil else { return }
-
-            NSApp.unhide(nil)
-            NSApp.activate(ignoringOtherApps: true)
-
-            if let window = NSApp.windows.first(where: { $0.canBecomeKey }) {
-                window.makeKeyAndOrderFront(nil)
-            }
+            self?.presentPendingWindowIfReady()
         }
+    }
+
+    @objc private func handleApplicationDidBecomeActive(_ notification: Notification) {
+        presentPendingWindowIfReady()
+    }
+
+    @objc private func applicationDidUpdateWindows(_ notification: Notification) {
+        presentPendingWindowIfReady()
+    }
+
+    private func presentPendingWindowIfReady() {
+        guard isWindowPresentationPending,
+              let window = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeKey }) else {
+            return
+        }
+
+        // Unlike makeKeyAndOrderFront, orderFrontRegardless can order a window
+        // above other apps even while this app is not yet active. Once AppKit
+        // activates this app, make it the key window as well.
+        if !didOrderWindowToFrontWhileInactive {
+            window.orderFrontRegardless()
+            didOrderWindowToFrontWhileInactive = true
+        }
+        guard NSApp.isActive else { return }
+
+        window.makeKeyAndOrderFront(nil)
+        isWindowPresentationPending = false
+        didOrderWindowToFrontWhileInactive = false
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {

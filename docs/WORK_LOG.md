@@ -1589,3 +1589,43 @@ GitHub 기록 원칙:
 - 미완료 검증: 실제 CFR/VFR 파일에서 MediaInfo 출력값과 UI 배지 표시 확인. 프레임별 timestamp 분석은 구현 범위 밖.
 - 다음 작업: Finder 우클릭 서비스에서 정보창이 다른 창 뒤에 표시되는 문제를 macOS AppKit/Services 실행 흐름 관점에서 조사하고 해결. 이후 실제 미디어 fixture로 메타데이터 파서 및 표시 결과 검증.
 - 판정: **MERGED TO MAIN / MACOS CI PASS / REAL-MEDIA AND FINDER GUI VERIFICATION PENDING**.
+
+
+### MAC-FINDER-FOREGROUND-FIX-CANDIDATE-002 — 앱 활성화 및 실제 창 표시 상태 동기화
+- 날짜: 2026-11-30 (JST)
+- 작업 브랜치: `fix/finder-service-foreground-ordering-v2`.
+- 배경:
+  - PR #10의 지연 실행 후보 수정은 CI를 통과했지만, 사용자가 최신 앱에서도 Finder 서비스 창이 다른 창 뒤에 표시된다고 재현했다.
+  - 기존 구현은 `activate(ignoringOtherApps: true)`와 `makeKeyAndOrderFront`를 한 번의 main-queue 지연 후 실행했으며, 앱 활성화 완료 및 SwiftUI 창 생성/표시 완료를 확인하지 않았다.
+  - Apple 문서에서 `activate(ignoringOtherApps:)`는 Deprecated이며 `activate()` 사용을 안내한다. `activate()`는 활성화를 요청하지만 성공을 보장하지 않으므로, 앱 활성화와 창 표시 상태를 별도로 확인해야 한다.
+  - Apple 문서상 `orderFrontRegardless()`는 앱이 비활성 상태여도 해당 창을 같은 window level의 전면으로 배치한다.
+- 구현:
+  1. `NSApplication.didBecomeActiveNotification` 및 `NSApplication.didUpdateNotification`을 관찰. 후자는 AppKit이 window update를 마친 시점에 게시됨.
+  2. Finder Services / 일반 파일 열기 요청 후 pending 상태를 설정하고 `NSApp.activate()`를 요청.
+  3. 앱 활성화와 key 가능한 실제 창의 visible 상태가 모두 확인된 시점에 창을 전면 배치.
+  4. 앱이 아직 비활성 상태여도 `orderFrontRegardless()`로 시각적 전면 배치를 요청하고, 앱 활성화 후 `makeKeyAndOrderFront`로 key window 처리.
+  5. 창 생성/표시가 서비스 요청보다 늦거나, 알림이 요청보다 먼저 발생한 경우를 모두 처리하도록 다음 main-queue 검사도 유지.
+  6. 비활성 상태에서 `didUpdateNotification`이 반복되어도 `orderFrontRegardless()`를 요청당 한 번만 호출하도록 상태를 관리.
+- 변경 파일: `Sources/NeulboMediaInfo/MediaInfoAppDelegate.swift`.
+- 참고:
+  - Apple `NSApplication.activate()`: https://developer.apple.com/documentation/appkit/nsapplication/activate()
+  - Apple cooperative activation: https://developer.apple.com/documentation/appkit/passing-control-from-one-app-to-another-with-cooperative-activation
+  - Apple `NSWindow.orderFrontRegardless()`: https://developer.apple.com/documentation/appkit/nswindow/orderfrontregardless()
+- 검증 상태:
+  - 코드 변경 작성 완료. GitHub macOS Build CI 및 실제 macOS Finder cold-launch GUI 검증 전.
+  - CI 성공은 창의 실제 전면 표시를 증명하지 않음. 사용자 Mac GUI 재현 전까지 해결 완료로 판정하지 않는다.
+- 다음:
+  1. macOS Build CI 및 정적 diff 검토.
+  2. 통과 시 PR 병합.
+  3. 사용자 Mac에서 앱 종료 상태의 Finder 우클릭 → 미디어 정보 보기 테스트. 성공 여부를 확인한 뒤에만 P0 종료.
+- 판정: **IMPLEMENTED ON FEATURE BRANCH / CI PENDING / REAL FINDER GUI VERIFICATION REQUIRED**.
+
+
+### MAC-FINDER-FOREGROUND-CI-FAILURE-001 — AppDelegate selector 이름 충돌 수정
+- 날짜: 2026-11-30 (JST)
+- 대상: PR #16, 최초 CI run #175 (run ID 46438818199).
+- 실패 원인: `applicationDidBecomeActive(_ notification: Notification)` 메서드가 `NSApplicationDelegate`의 `applicationDidBecomeActive(_ sender: NSApplication)` 요구사항과 Objective-C selector 이름이 충돌하여 Swift 컴파일 실패.
+- 수정: NotificationCenter observer 메서드를 `handleApplicationDidBecomeActive(_:)`로 변경하고 observer selector도 함께 갱신. AppDelegate 프로토콜 메서드와 알림 처리 메서드를 분리.
+- 최초 CI에서 확인된 컴파일 오류를 기준으로 한 수정이며, 새 CI 결과는 아직 확인 전.
+- 다음: 새 macOS Build CI 결과 확인. 성공 시 실제 Finder cold-launch GUI 검증을 위해 PR 병합.
+- 판정: **COMPILE ERROR IDENTIFIED / FIX PUSHED / CI RETEST PENDING**.
