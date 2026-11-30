@@ -1773,3 +1773,26 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   4. Swift model/presentation 회귀 테스트.
   5. Finder Services 구버전/신버전 라우팅 문제는 별도 P0로 독립 조사.
 - 판정: **METADATA CONTENT RE-AUDITED / CURRENT PRESENTATION NEEDS HIERARCHY REDESIGN / APPLICATION CODE UNCHANGED**.
+
+### CHECKPOINT-2026-12-01-004 — 메타데이터 재감사 문서 병합 및 구현 착수 조건 확정
+
+- 날짜: 2026-12-01 (JST)
+- 대상 PR: [#17 Re-audit metadata report content and information hierarchy](https://github.com/neulbo00/neulbo-media-info/pull/17).
+- PR #17의 macOS Build CI job: **SUCCESS**. PR은 squash merge 완료.
+- main 병합 커밋: `5ae1ba9c452b7bcadca9fac5d51c51aa3f149978`.
+- 병합 내용:
+  - `docs/METADATA_REPORT_REAUDIT.md` 추가.
+  - 본 작업 일지에 CHECKPOINT-2026-12-01-003 추가.
+  - 앱 코드, UI 및 Finder Services 동작은 변경하지 않음.
+- 다음 구현 착수 조건:
+  1. MediaInfo 26.10이 실제 미디어에서 출력한 Raw JSON을 fixture로 확보한다. 우선순위는 MXF OP-1a 또는 ProRes MOV이며, General / Video / Audio / Other(TimeCode) 트랙이 포함된 파일이 가장 유용하다.
+  2. 실제 키 이름과 값으로 field alias, stream type/order, 원본 값 보존을 검증한다. 공식 23.10 필드 사전만으로 26.10 키를 확정하지 않는다.
+  3. fixture 테스트를 추가한 뒤 Overview-first 화면을 별도 구현한다. Finder Services의 구버전/신버전 라우팅 P0와 섞지 않는다.
+- 현재 코드에서 확인된 추가 사실:
+  - Raw MediaInfo JSON은 정보창의 접힘 영역에 이미 표시되고 text selection이 활성화되어 있다. 따라서 fixture 수집을 위해 별도 Export 기능을 먼저 추가할 필요는 없다.
+  - `MediaInspection.fileSize`는 존재하지만 현재 주요 화면 요약에 연결되지 않았다.
+  - `ENGINE` / `TRACKS` 카드가 현재 첫 번째 요약 영역이다.
+- 검증 한계:
+  - 실제 26.10 JSON fixture는 아직 제공/수집되지 않았다.
+  - 현재 alias mismatch는 공식 필드 사전과 코드의 비교에서 발견한 항목이며, 실제 26.10 출력 fixture를 통한 최종 판정 전이다.
+- 판정: **PR #17 MERGED / DOCS CI PASS / METADATA UI IMPLEMENTATION BLOCKED ON REAL 26.10 FIXTURE / FINDER ROUTING P0 REMAINS SEPARATE**.
