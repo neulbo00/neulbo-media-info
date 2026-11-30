@@ -1725,3 +1725,51 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   3. 별도 브랜치에서 메타데이터 UI 폰트/간격을 개선하고 스크린샷으로 전후 비교한다.
   4. Swift 모델/표시 로직에 JSON fixture 기반 테스트를 추가해 트랙 유형, 필드 순서, unknown-field 보존, 빈 값, 긴/중첩 값, 원본 값 정확성을 검증한다.
 - 판정: **FINDER SERVICE VERSION ROUTING INCONSISTENT / METADATA DESIGN IMPLEMENTED BUT FULL FORMAT-LEVEL UI VERIFICATION PENDING / TYPOGRAPHY IMPROVEMENT REQUESTED**.
+
+
+### CHECKPOINT-2026-12-01-003 — 메타데이터 정보창 항목/우선순위 재감사
+
+- 날짜: 2026-12-01 (JST)
+- 감사 범위: main의 `ContentView.swift`, `MediaModels.swift`, `MediaInfoCLIInspector.swift`, `README.md`, 기존 메타데이터 설계 기록.
+- 외부 기준:
+  - MediaArea 공식 MediaInfo Fields: https://mediaarea.net/en/MediaInfo/Support/Fields (페이지 자체는 version 23.10 기준임을 명시).
+  - SVT File Delivery to MAM / Archive Technical Specification v2.3 (2025-10-14): https://www.b2b.svt.se/download/18.12ba2c8119a76987fe52edf/1763392072064/Technical%20Specification%204%20-%20File%20Delivery%20to%20MAM%20%26%20Archive.pdf.
+  - EBU QC Test Items: https://tech.ebu.ch/docs/qc/QC-table-IBC2014.pdf.
+- 코드에서 재확인한 문제:
+  1. 첫 화면의 주요 지표가 ENGINE / TRACKS로, 사용자가 파일의 기술 사양을 파악하는 데 직접적인 도움이 부족하다.
+  2. General / Video / Audio의 핵심값을 한눈에 종합하는 cross-track overview가 없다.
+  3. `MediaInspection.fileSize`는 계산되지만 현재 화면의 주요 요약에 사용되지 않는다.
+  4. 실제 MediaInfo 필드 키와 우선순위 사전 간 alias 불일치가 확인됨:
+     - 코드의 `commercialname` 매칭은 공식 필드 `Format_Commercial_IfAny`의 정규화 키 `formatcommercialifany`와 일치하지 않는다.
+     - 코드의 `timecodeoffirstframe` / `timecodeoflastframe` 매칭은 공식 필드 `TimeCode_FirstFrame` / `TimeCode_LastFrame`와 일치하지 않는다.
+     - General의 `WritingApplication` / `WritingLibrary` 우선순위는 공식 필드 사전의 `Encoded_Application` / `Encoded_Library`와 키가 다르다. MediaInfo 26.10 실제 JSON에서 alias/버전별 키를 fixture로 확인해야 한다.
+     - `OverallBitRate_Mode`는 공식 필드 사전에 정의되어 있으나 현재 General 우선순위표에 없다.
+  5. Other/Unknown 타입은 별도 그룹 설계가 부족해 Timecode/ancillary 데이터가 단순 Additional information으로 밀릴 수 있다.
+  6. `--Full` 결과 전체를 읽는 것은 데이터 보존 측면에서 타당하지만, 기본 화면은 중요도 기반으로 재구성해야 한다.
+  7. 폰트 11pt 및 고정 라벨 폭 178pt는 가독성/반응형 측면에서 개선 필요하나, 정보 위계 문제를 먼저 해결해야 한다.
+- 제품 방향 재결정:
+  - 파일 개요(파일명/크기/컨테이너/재생시간/전체 비트레이트/트랙 구성)를 첫 화면에 배치.
+  - Video 및 Audio는 트랙별 핵심 요약을 제공하고, 여러 트랙을 합치지 않음.
+  - Video 핵심: 코덱/프로파일, 래스터, frame rate/mode, scan, DAR/PAR, bit depth/chroma, color/HDR, bitrate/frame count, 실제 존재하는 timecode.
+  - Audio 핵심: 코덱/프로파일, track identity/language, channels/layout, sample rate, bit depth, bitrate/mode, duration/delay.
+  - Text/Image/Menu/Other/Unknown은 타입 특성에 맞춰 분리 보존.
+  - 모든 원본 필드/typed value/raw JSON은 Technical details에 보존. 우선순위표를 데이터 허용 목록으로 사용하지 않음.
+  - ENGINE 등 구현 진단 정보는 기본 미디어 요약에서 빼고 About/Diagnostics로 이동.
+- 중요한 구분:
+  - MediaInfo 메타데이터는 코덱/해상도/프레임레이트/색 태그/샘플레이트/채널 수 등의 선언/분석 결과를 보여준다.
+  - Loudness/True Peak/Clipping, silence/dropout, A/V sync, 실제 video level, freeze/black frame, timecode continuity, decode corruption 등은 별도 신호 분석/QC 없이는 PASS로 판단할 수 없다.
+  - 향후 QC 기능은 측정값/검사 방식/프로파일/임계값과 PASS-WARN-FAIL을 MediaInfo 메타데이터와 분리해야 한다.
+- 검증 한계:
+  - MediaArea 공식 필드 사전은 version 23.10 표기이므로 MediaInfo 26.10의 정확한 JSON key를 확정하는 유일한 근거로 사용하지 않는다.
+  - 실제 26.10 JSON fixture를 확보하기 전에는 위 alias 차이를 코드 버그 후보로 기록하고, fixture로 최종 확정한다.
+  - SVT 문서는 특정 방송사의 납품 규격 예시이며 모든 방송사/프로젝트에 적용되는 보편 규격으로 간주하지 않는다.
+- 새 설계 문서: `docs/METADATA_REPORT_REAUDIT.md` (상세 항목/정보 위계/검증 corpus/구현 순서).
+- CI: Run #180 (ID `46468591010`, commit `582b33d879653282c460664bae211f75821d1992`) 재조회 결과 **SUCCESS**.
+- 이번 작업은 문서/설계 감사만 수행. Swift 코드, UI, Finder 서비스 동작은 수정하지 않음.
+- 다음 구현 순서:
+  1. MediaInfo 26.10 실제 JSON fixture 수집 및 alias 회귀 테스트.
+  2. Overview-first UI와 트랙별 요약 구현.
+  3. 폰트/반응형 Key-Value 행 개선.
+  4. Swift model/presentation 회귀 테스트.
+  5. Finder Services 구버전/신버전 라우팅 문제는 별도 P0로 독립 조사.
+- 판정: **METADATA CONTENT RE-AUDITED / CURRENT PRESENTATION NEEDS HIERARCHY REDESIGN / APPLICATION CODE UNCHANGED**.
