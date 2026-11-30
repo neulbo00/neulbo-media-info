@@ -25,7 +25,7 @@ final class MediaInfoAppDelegate: NSObject, NSApplicationDelegate {
         // window visibility instead of assuming one main-queue turn is enough.
         NotificationCenter.default.addObserver(
             self,
-            selector: #selector(applicationDidBecomeActive(_:)),
+            selector: #selector(handleApplicationDidBecomeActive(_:)),
             name: NSApplication.didBecomeActiveNotification,
             object: NSApp
         )
@@ -104,7 +104,7 @@ final class MediaInfoAppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    @objc private func applicationDidBecomeActive(_ notification: Notification) {
+    @objc private func handleApplicationDidBecomeActive(_ notification: Notification) {
         presentPendingWindowIfReady()
     }
 
