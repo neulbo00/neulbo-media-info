@@ -79,10 +79,15 @@ final class MediaInfoAppDelegate: NSObject, NSApplicationDelegate {
             guard self != nil else { return }
 
             NSApp.unhide(nil)
-            NSApp.activate(ignoringOtherApps: true)
 
             if let window = NSApp.windows.first(where: { $0.canBecomeKey }) {
+                // Finder Services may invoke this app while Finder remains active.
+                // Order the window above the active app before requesting activation.
+                window.orderFrontRegardless()
+                NSApp.activate()
                 window.makeKeyAndOrderFront(nil)
+            } else {
+                NSApp.activate()
             }
         }
     }
