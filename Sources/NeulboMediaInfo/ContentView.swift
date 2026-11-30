@@ -10,6 +10,7 @@ struct ContentView: View {
     @State private var isInspecting = false
     @State private var isDropTargeted = false
     @State private var inspectionRequestID = UUID()
+    @State private var showImporter = false
 
     private let inspector = PreferredMediaInspector()
 
@@ -54,14 +55,15 @@ struct ContentView: View {
             case .failure(let error): errorMessage = error.localizedDescription
             }
         }
-        .alert("Analysis notice", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+        .alert("Analysis notice", isPresented: Binding(
+            get: { errorMessage != nil },
+            set: { if !$0 { errorMessage = nil } }
+        )) {
             Button("OK", role: .cancel) { errorMessage = nil }
         } message: {
             Text(errorMessage ?? "")
         }
     }
-
-    @State private var showImporter = false
 
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -83,9 +85,7 @@ struct ContentView: View {
             ScrollView {
                 VStack(spacing: 5) {
                     ForEach(files, id: \.self) { url in
-                        Button {
-                            selectedURL = url
-                        } label: {
+                        Button { selectedURL = url } label: {
                             HStack(spacing: 9) {
                                 Image(systemName: icon(for: url)).foregroundStyle(Color.red.opacity(0.9))
                                 Text(url.lastPathComponent).lineLimit(1)
@@ -117,7 +117,10 @@ struct ContentView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("MEDIA INSPECTOR").font(.system(size: 10, weight: .bold)).tracking(2).foregroundStyle(.secondary)
-                    Text(selectedURL?.lastPathComponent ?? "Technical overview").font(.system(size: 23, weight: .semibold))
+                    Text(selectedURL?.lastPathComponent ?? "Technical overview")
+                        .font(.system(size: 23, weight: .semibold))
+                        .lineLimit(1)
+                        .textSelection(.enabled)
                 }
                 Spacer()
                 if isInspecting { ProgressView().controlSize(.small) }
@@ -129,30 +132,15 @@ struct ContentView: View {
             if let inspection {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
-                        HStack {
-                            metric("FILE SIZE", value: inspection.fileSize.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? "Unknown")
+                        HStack(spacing: 12) {
                             metric("ENGINE", value: inspection.engineName)
-                            metric("STREAMS", value: "\(inspection.streams.count)")
+                            metric("TRACKS", value: "\(inspection.streams.count)")
                         }
+
                         ForEach(inspection.streams) { stream in
-                            VStack(alignment: .leading, spacing: 12) {
-                                HStack {
-                                    Text(stream.kind.rawValue).font(.system(size: 10, weight: .bold, design: .monospaced)).foregroundStyle(Color.red)
-                                    Text(stream.title).font(.system(size: 15, weight: .semibold))
-                                }
-                                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 12) {
-                                    ForEach(stream.fields) { field in
-                                        VStack(alignment: .leading, spacing: 3) {
-                                            Text(field.name.uppercased()).font(.system(size: 9, weight: .semibold)).tracking(1).foregroundStyle(.secondary)
-                                            Text(field.value).font(.system(size: 13, weight: .medium, design: .monospaced)).textSelection(.enabled)
-                                        }
-                                    }
-                                }
-                            }
-                            .padding(16)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 10))
+                            MediaStreamSection(stream: stream)
                         }
+
                         ForEach(inspection.warnings, id: \.self) { warning in
                             Label(warning, systemImage: "info.circle")
                                 .font(.system(size: 11))
@@ -161,8 +149,9 @@ struct ContentView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
                         }
+
                         if let rawMetadata = inspection.rawMetadata {
-                            DisclosureGroup("RAW MEDIAINFO JSON") {
+                            DisclosureGroup {
                                 ScrollView([.horizontal, .vertical]) {
                                     Text(rawMetadata)
                                         .font(.system(size: 11, design: .monospaced))
@@ -170,10 +159,12 @@ struct ContentView: View {
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .padding(12)
                                 }
-                                .frame(maxHeight: 320)
+                                .frame(maxHeight: 360)
+                            } label: {
+                                Text("RAW MEDIAINFO JSON")
+                                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                                    .tracking(1)
                             }
-                            .font(.system(size: 10, weight: .bold, design: .monospaced))
-                            .tracking(1)
                             .padding(14)
                             .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 9))
                         }
@@ -220,14 +211,10 @@ struct ContentView: View {
     private func addFiles(_ urls: [URL]) {
         let incomingFiles = urls.filter { $0.isFileURL && !$0.hasDirectoryPath }
         guard let firstIncomingFile = incomingFiles.first else { return }
-
         for url in incomingFiles where !files.contains(url) {
             files.append(url)
         }
-
-        // A Finder Services request represents a new user selection. Always
-        // switch the detail view to that request, even when another file is
-        // already selected or the requested URL is already in the library.
+        // A Finder Services request is a new selection. Always show its first file.
         selectedURL = firstIncomingFile
     }
 
@@ -236,11 +223,8 @@ struct ContentView: View {
         guard requestID == inspectionRequestID else { return }
         isInspecting = true
         defer {
-            if requestID == inspectionRequestID {
-                isInspecting = false
-            }
+            if requestID == inspectionRequestID { isInspecting = false }
         }
-
         do {
             let result = try await inspector.inspect(url)
             guard requestID == inspectionRequestID else { return }
@@ -254,5 +238,120 @@ struct ContentView: View {
 
     private func icon(for url: URL) -> String {
         ["wav", "mp3"].contains(url.pathExtension.lowercased()) ? "waveform" : "film"
+    }
+}
+
+/// One independently collapsible MediaInfo track. General starts expanded;
+/// all other tracks remain compact until the user opens them.
+private struct MediaStreamSection: View {
+    let stream: MediaStream
+    @State private var isExpanded: Bool
+    @State private var isAdditionalExpanded = false
+
+    init(stream: MediaStream) {
+        self.stream = stream
+        _isExpanded = State(initialValue: stream.kind == .general)
+    }
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $isExpanded) {
+            VStack(alignment: .leading, spacing: 15) {
+                ForEach(Array(stream.groupedPrimaryFields.enumerated()), id: \.offset) { _, group in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(group.title.uppercased())
+                            .font(.system(size: 9, weight: .bold, design: .monospaced))
+                            .tracking(1.1)
+                            .foregroundStyle(.secondary)
+                            .padding(.bottom, 5)
+                        ForEach(group.fields) { field in
+                            MediaFieldRow(field: field)
+                        }
+                    }
+                }
+
+                if !stream.additionalFields.isEmpty {
+                    DisclosureGroup(isExpanded: $isAdditionalExpanded) {
+                        VStack(spacing: 0) {
+                            ForEach(stream.additionalFields) { field in
+                                MediaFieldRow(field: field)
+                            }
+                        }
+                        .padding(.top, 5)
+                    } label: {
+                        HStack {
+                            Text("ADDITIONAL INFORMATION")
+                            Spacer()
+                            Text("\(stream.additionalFields.count) fields")
+                                .foregroundStyle(.tertiary)
+                        }
+                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .tracking(0.8)
+                    }
+                    .padding(.top, 4)
+                }
+            }
+            .padding(.top, 12)
+        } label: {
+            HStack(spacing: 10) {
+                Text(stream.kind.rawValue)
+                    .font(.system(size: 9, weight: .bold, design: .monospaced))
+                    .tracking(1)
+                    .foregroundStyle(Color.red)
+                    .frame(width: 66, alignment: .leading)
+                Text(stream.title)
+                    .font(.system(size: 14, weight: .semibold))
+                Spacer()
+                Text("\(stream.fields.filter(\.isDisplayable).count) fields")
+                    .font(.system(size: 10, design: .monospaced))
+                    .foregroundStyle(.tertiary)
+            }
+            .contentShape(Rectangle())
+        }
+        .tint(.secondary)
+        .padding(15)
+        .background(Color.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 10))
+    }
+}
+
+/// Ordered two-column key/value rows. Long and structured values can be expanded
+/// without losing the original value held by the model.
+private struct MediaFieldRow: View {
+    let field: MediaField
+    @State private var isValueExpanded = false
+
+    private var shouldCollapse: Bool {
+        field.value.count > 260 || field.value.contains("\n")
+            || field.value.hasPrefix("{") || field.value.hasPrefix("[")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .top, spacing: 14) {
+                Text(field.label)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 178, alignment: .leading)
+                    .textSelection(.enabled)
+                Text(field.value)
+                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .foregroundStyle(.primary)
+                    .textSelection(.enabled)
+                    .lineLimit(shouldCollapse && !isValueExpanded ? 3 : nil)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if shouldCollapse {
+                Button(isValueExpanded ? "Show less" : "Show full value") {
+                    isValueExpanded.toggle()
+                }
+                .font(.system(size: 9, weight: .medium))
+                .buttonStyle(.plain)
+                .foregroundStyle(Color.red.opacity(0.9))
+                .padding(.leading, 192)
+            }
+        }
+        .padding(.vertical, 7)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(Color.white.opacity(0.055)).frame(height: 1)
+        }
     }
 }
