@@ -549,7 +549,11 @@ mod tests {
     fn non_object_tracks_receive_unique_fallback_titles() {
         let json = report(serde_json::json!([null, 42, "opaque", {"Custom": "value"}]));
         let parsed = parse_report(&json).unwrap();
-        let titles: Vec<&str> = parsed.tracks.iter().map(|track| track.title.as_str()).collect();
+        let titles: Vec<&str> = parsed
+            .tracks
+            .iter()
+            .map(|track| track.title.as_str())
+            .collect();
         assert_eq!(
             titles,
             vec!["Unknown #1", "Unknown #2", "Unknown #3", "Unknown #4"]
