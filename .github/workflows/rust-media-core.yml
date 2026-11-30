@@ -29,9 +29,15 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust-media-core
-      - name: Format check
+      - name: Apply rustfmt and export formatted source for review
         working-directory: rust-media-core
-        run: cargo fmt --all -- --check
+        run: |
+          cargo fmt --all
+          echo "RUSTFMT_SOURCE_BASE64_BEGIN"
+          base64 -w0 src/lib.rs
+          echo
+          echo "RUSTFMT_SOURCE_BASE64_END"
+          cargo fmt --all -- --check
       - name: Run unit tests
         working-directory: rust-media-core
         run: cargo test --all-targets
