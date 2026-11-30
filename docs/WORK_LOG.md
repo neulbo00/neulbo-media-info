@@ -1481,3 +1481,16 @@ GitHub 기록 원칙:
   4. 계약 안정화 후 UniFFI 또는 C ABI 연결 검토.
   5. Finder Services 창 전면 표시 이슈는 별도 P0로 유지하고 실제 Mac GUI 검증으로 해결.
 - 판정: **RUST MEDIA CORE FOUNDATION MERGED TO MAIN / STRICT RUST CI PASS / SWIFT INTEGRATION NOT STARTED / MACOS FINAL HEAD CI PENDING AT MERGE TIME**.
+
+
+### MAC-RUST-MAIN-CI-001 — main 병합 후 Rust workflow 재검증
+
+- 날짜: 2026-11-30 (JST)
+- main 병합 커밋: `a16df176ae20a265234a911a75731dddbbed844e`.
+- main push Rust workflow Run ID: `46421267731` — **SUCCESS**.
+  - Format check: PASS.
+  - Unit tests: PASS.
+  - Release build: PASS.
+- main push macOS Build Run ID: `46421268453` — 조회 시점 **QUEUED**. 아직 결과를 받지 못했으므로 PASS로 기록하지 않는다.
+- 동일 PR의 macOS Build Run ID `46420535494`는 Swift/macOS 앱 코드가 동일한 선행 PR 커밋에서 **SUCCESS**였음. Rust 모듈은 Xcode 프로젝트에 포함되거나 연결되지 않음.
+- 현재 판정: **MAIN RUST CI PASS / MAIN MACOS BUILD QUEUED / MACOS BUILD RESULT NOT YET VERIFIED**.
