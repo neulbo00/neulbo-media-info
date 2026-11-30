@@ -1,24 +1,140 @@
 import Foundation
+import CoreFoundation
 
-enum MediaStreamKind: String {
+enum MediaStreamKind: String, CaseIterable {
     case general = "GENERAL"
     case video = "VIDEO"
     case audio = "AUDIO"
     case text = "TEXT"
+    case image = "IMAGE"
+    case menu = "MENU"
     case other = "OTHER"
+    case unknown = "UNKNOWN"
+
+    var displayOrder: Int {
+        switch self {
+        case .general: return 0
+        case .video: return 1
+        case .audio: return 2
+        case .text: return 3
+        case .image: return 4
+        case .menu: return 5
+        case .other: return 6
+        case .unknown: return 7
+        }
+    }
 }
 
-struct MediaField: Identifiable {
-    let id = UUID()
-    let name: String
-    let value: String
+/// A typed representation of a MediaInfo JSON value. The original JSON type is
+/// retained; display formatting is deliberately separate from the stored value.
+indirect enum MediaJSONValue: Equatable, Sendable {
+    case string(String)
+    case number(String)
+    case boolean(Bool)
+    case object([String: MediaJSONValue])
+    case array([MediaJSONValue])
+    case null
+
+    init(any value: Any) {
+        if value is NSNull {
+            self = .null
+        } else if let string = value as? String {
+            self = .string(string)
+        } else if let number = value as? NSNumber {
+            if CFGetTypeID(number) == CFBooleanGetTypeID() {
+                self = .boolean(number.boolValue)
+            } else {
+                self = .number(number.stringValue)
+            }
+        } else if let array = value as? [Any] {
+            self = .array(array.map(MediaJSONValue.init(any:)))
+        } else if let object = value as? [String: Any] {
+            self = .object(object.mapValues(MediaJSONValue.init(any:)))
+        } else {
+            self = .string(String(describing: value))
+        }
+    }
+
+    var displayText: String {
+        switch self {
+        case .string(let value): return value
+        case .number(let value): return value
+        case .boolean(let value): return value ? "true" : "false"
+        case .null: return "null"
+        case .array, .object:
+            guard let data = try? JSONSerialization.data(
+                withJSONObject: foundationObject,
+                options: [.prettyPrinted, .sortedKeys, .fragmentsAllowed]
+            ), let text = String(data: data, encoding: .utf8) else {
+                return String(describing: self)
+            }
+            return text
+        }
+    }
+
+    var isDisplayable: Bool {
+        switch self {
+        case .null: return false
+        case .string(let value): return !value.isEmpty
+        case .array(let values): return !values.isEmpty
+        case .object(let values): return !values.isEmpty
+        case .number, .boolean: return true
+        }
+    }
+
+    private var foundationObject: Any {
+        switch self {
+        case .string(let value): return value
+        case .number(let value): return Decimal(string: value).map { NSDecimalNumber(decimal: $0) } ?? value
+        case .boolean(let value): return value
+        case .null: return NSNull()
+        case .array(let values): return values.map(\.foundationObject)
+        case .object(let values): return values.mapValues(\.foundationObject)
+        }
+    }
 }
 
-struct MediaStream: Identifiable {
-    let id = UUID()
+struct MediaField: Identifiable, Equatable, Sendable {
+    var id: String { key }
+    let key: String                    // Exact MediaInfo source key
+    let label: String                 // Independent display label
+    let rawValue: MediaJSONValue      // Original JSON value/type
+    let priority: Int?                // nil means Additional information
+    let group: String?                // Type-specific display subgroup
+
+    var value: String { rawValue.displayText }
+    var isDisplayable: Bool { rawValue.isDisplayable }
+}
+
+struct MediaStream: Identifiable, Equatable, Sendable {
+    var id: String { "\(kind.rawValue)-\(sourceIndex)" }
     let kind: MediaStreamKind
+    let originalType: String
     let title: String
+    let sourceIndex: Int              // Original media.track array index
+    let typeOrder: String?
+    let fallbackOrder: Int
     let fields: [MediaField]
+
+    var primaryFields: [MediaField] {
+        fields.filter { $0.priority != nil && $0.isDisplayable }
+    }
+    var additionalFields: [MediaField] {
+        fields.filter { $0.priority == nil && $0.isDisplayable }
+    }
+    var groupedPrimaryFields: [(title: String, fields: [MediaField])] {
+        let visible = primaryFields
+        var result: [(title: String, fields: [MediaField])] = []
+        for field in visible {
+            let title = field.group ?? "General"
+            if let index = result.firstIndex(where: { $0.title == title }) {
+                result[index].fields.append(field)
+            } else {
+                result.append((title, [field]))
+            }
+        }
+        return result
+    }
 }
 
 struct MediaInspection: Identifiable {
