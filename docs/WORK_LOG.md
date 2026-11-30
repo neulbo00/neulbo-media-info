@@ -629,6 +629,11 @@ GitHub 기록 원칙:
   - `Info.plist`의 `NSServices` 등록과 메뉴 이름 `미디어 정보 보기`는 수정하지 않았다.
   - `project.yml`의 기존 XcodeGen/Info.plist 연결도 변경하지 않았다.
 - 검증 상태:
+
+- CI 수정 이력:
+  - 최초 PR 빌드 Run ID `46431550087`: **FAIL**. 원인은 `MediaStream`의 호환 initializer를 추가하면서 새 메타데이터용 전체 initializer를 다시 선언하지 않아 CLI parser의 호출 인자와 일치하지 않은 것.
+  - 전체 필드를 받는 initializer를 복구한 수정 commit: `feec2181f5ead07e74149c814d521739b0deb585`.
+  - 수정 HEAD의 macOS Build Run ID `46431931346`: 조회 시점 **PENDING**. 완료 전 PASS로 간주하지 않음.
   - 코드 변경 및 별도 브랜치 기록: 완료.
   - macOS ARM64 Release 빌드: CI 대기.
   - 기존 합성 MOV/MP4/MXF 6개 회귀 테스트: CI/사용자 Mac 재검증 대기.
@@ -1512,3 +1517,34 @@ GitHub 기록 원칙:
   3. `xcodebuild -list -project neulbo-media-info.xcodeproj`로 scheme 확인
   4. `xcodebuild -project neulbo-media-info.xcodeproj -scheme NeulboMediaInfo -destination 'platform=macOS' build`
 - 기존 generated `neulbo-media-info.xcodeproj`는 Git 관리 대상이 아니므로, `project.yml` 변경 후에는 XcodeGen으로 재생성해야 한다.
+
+
+### MAC-UI-METADATA-IMPLEMENTATION-001 — 메타데이터 정보창 설계 반영
+
+- 날짜: 2026-11-30 (JST)
+- 작업 PR: [#14 Redesign metadata information window](https://github.com/neulbo00/neulbo-media-info/pull/14).
+- 기준 설계: `MAC-UI-METADATA-REVIEW-002`. 사용자 승인 설계를 축약하지 않고 Swift 정보창에 반영.
+- Swift 모델 및 MediaInfo CLI 매핑:
+  1. General / Video / Audio / Text / Image / Menu / Other / Unknown 유형을 분리. Image와 Menu를 기존 Video/Other에 합치지 않음.
+  2. `@typeorder`를 우선 사용하고 없으면 유형별 fallback 순번 사용. 원본 배열 index, 원본 type, typeorder를 모델에 보존.
+  3. 원본 MediaInfo field key와 표시 label을 분리. 알려진 키만 명시적 라벨 사전으로 처리하고, 미등록 키는 원본 키 그대로 Additional information에 보존.
+  4. 알려진 필드는 유형별 표시 그룹/순서로 정렬하고, 미등록 필드는 결정적인 키 순서로 Additional information에 배치. 필드 목록은 allow-list로 제한하지 않음.
+  5. 원본 값은 string/number/boolean/object/array/null의 typed representation으로 보존하고 UI 문자열은 별도 생성. 빈 값은 기본 화면에서 숨기되 원본 JSON은 유지.
+  6. General은 기본 펼침, 개별 미디어 트랙은 독립 접힘. Additional information 및 Raw MediaInfo JSON은 접힌 상태로 제공.
+  7. 임의 2열 카드 대신 순서가 있는 Key-Value 행으로 변경. 긴 문자열/중첩 JSON은 미리보기 후 전체 값을 펼칠 수 있게 함.
+  8. 상단 FILE SIZE 중복 요약 제거. 파일명은 선택한 Finder URL을 상단 제목으로 표시하고 General의 CompleteName은 상세 필드로 유지. 앱 버전/빌드와 MediaInfo 엔진 버전은 구분.
+  9. AVFoundation fallback의 기존 데이터 생성 방식과 호환 initializer를 유지.
+- 변경 파일:
+  - `Sources/NeulboMediaInfo/MediaModels.swift`
+  - `Sources/NeulboMediaInfo/MediaInfoCLIInspector.swift`
+  - `Sources/NeulboMediaInfo/ContentView.swift`
+- 검증 상태:
+  - GitHub PR 생성 완료. macOS Build CI 결과 확인 전.
+  - 사용자의 Mac에서 실제 창 UI, MXF/MOV/MP4/WAV 등의 대표 파일 결과를 확인하지 않았으므로 동작 검증 완료로 간주하지 않음.
+  - Rust core의 8개 테스트는 별도 parser 테스트이며 Swift UI/CLI adapter 검증을 대체하지 않음. Rust와 Swift FFI 통합도 여전히 미구현.
+- 후속 검증:
+  1. PR #14 macOS Build 결과 확인 및 컴파일 오류 수정.
+  2. 사용자의 Mac에서 Release 빌드 후 Finder 우클릭 서비스로 정보창 표시 확인.
+  3. 실제 MediaInfo JSON fixture를 확보하고 Swift 매핑/정렬/원본 값 보존 테스트 추가.
+  4. General P0/P1 및 각 트랙 하위 그룹의 우선순위를 실제 MediaInfo 출력과 대조해 보완.
+- 판정: **SWIFT METADATA UI IMPLEMENTED ON PR BRANCH / CI AND REAL-MEDIA GUI VERIFICATION PENDING**.
