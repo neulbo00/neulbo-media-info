@@ -1366,3 +1366,41 @@ GitHub 기록 원칙:
   3. Swift 모델과 Rust public API 계약 확정.
   4. 계약 안정화 후 UniFFI/C ABI로 연결하고, 기존 Swift parser와 결과 비교.
 - 판정: **RUST CORE FOUNDATION IMPLEMENTED ON FEATURE BRANCH / LOCAL TOOLCHAIN UNAVAILABLE / GITHUB ACTIONS AND SWIFT INTEGRATION PENDING**.
+
+
+### MAC-RUST-MEDIA-CORE-CI-REVIEW-001 — Rust 형식 오류 수정 및 PR CI 재검증
+
+- 날짜: 2026-11-30 (JST)
+- 대상 PR: [#12 Add Rust media core foundation](https://github.com/neulbo00/neulbo-media-info/pull/12).
+- 최초 Rust workflow:
+  - Run ID: `46418843614`
+  - 결과: **FAIL**
+  - 실패 단계: `cargo fmt --all -- --check`
+  - 원인: Rust 소스의 enum/match arm, struct 초기화, 체이닝 및 테스트 assertion이 rustfmt 표준 형식과 일치하지 않음.
+  - 단위 테스트와 release build는 선행 형식 검사 실패로 실행되지 않음.
+- 수정:
+  - GitHub Actions의 stable Rust/rustfmt로 `rust-media-core/src/lib.rs` 전체를 포맷한 결과를 소스에 반영.
+  - 테스트나 데이터 처리 로직은 의도적으로 변경하지 않음.
+  - CI workflow는 임시 진단 단계를 제거하고 strict `cargo fmt --all -- --check` 방식으로 복구.
+- 포맷된 working tree에서 수행한 검증:
+  - Rust workflow Run ID: `46420298794`
+  - rustfmt 적용 및 재검사: **PASS**
+  - `cargo test --all-targets`: **PASS**
+  - `cargo build --release`: **PASS**
+  - 주의: 해당 실행은 runner 내부에서 rustfmt를 적용한 뒤 검증한 결과이므로, 포맷 결과를 커밋한 현재 HEAD에 대한 최종 strict CI 결과와 구분한다.
+- macOS Build:
+  - Run ID: `46418843987`
+  - 결과: **SUCCESS**
+  - 기존 Swift/macOS 앱 빌드 경로가 이 PR 변경으로 깨지지 않았음을 CI에서 확인.
+- 현재 판정:
+  - Rust 소스 포맷 수정 커밋: `5c25b1490c96565fc50f51552478833b1a86ea57`.
+  - Strict rustfmt workflow 복구 커밋: `73cfe9e18f858e8c8e22e16f6d9306934718b6cb`.
+  - 최종 strict CI는 이 최신 HEAD에서 다시 실행 중이며, 결과 확인 전 PR 병합하지 않는다.
+- 검증 한계:
+  - GitHub Linux runner의 Rust 단위 테스트 및 release build는 Swift ↔ Rust FFI, MediaInfo 실제 파일 fixture, macOS 앱 통합을 검증하지 않는다.
+  - Rust 코어는 여전히 Swift 앱에 연결되지 않은 독립 라이브러리다.
+- 다음:
+  1. 최신 HEAD의 Rust strict format/test/release CI와 macOS Build 결과 확인.
+  2. PR diff 및 work log를 다시 검토.
+  3. 모든 GitHub 검증이 통과하면 PR #12를 squash merge하고 main 작업 일지에 결과 반영.
+  4. 이후 실제 MediaInfo JSON fixture를 확보해 parser 계약을 검증한 뒤 FFI 설계를 진행.
