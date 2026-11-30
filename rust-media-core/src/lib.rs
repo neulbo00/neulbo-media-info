@@ -135,7 +135,9 @@ pub fn parse_report(json: &str) -> Result<MediaReport, ParseError> {
         let object = match raw_track.as_object() {
             Some(object) => object,
             None => {
-                parsed.push(unknown_track(raw_track.clone(), source_index, 1));
+                let count = counts.entry("unknown".to_owned()).or_insert(0);
+                *count += 1;
+                parsed.push(unknown_track(raw_track.clone(), source_index, *count));
                 continue;
             }
         };
@@ -544,11 +546,30 @@ mod tests {
     }
 
     #[test]
+    fn non_object_tracks_receive_unique_fallback_titles() {
+        let json = report(serde_json::json!([null, 42, "opaque", {"Custom": "value"}]));
+        let parsed = parse_report(&json).unwrap();
+        let titles: Vec<&str> = parsed.tracks.iter().map(|track| track.title.as_str()).collect();
+        assert_eq!(
+            titles,
+            vec!["Unknown #1", "Unknown #2", "Unknown #3", "Unknown #4"]
+        );
+    }
+
+    #[test]
     fn invalid_report_shapes_return_specific_errors() {
+        assert!(matches!(
+            parse_report("{").unwrap_err(),
+            ParseError::InvalidJson(_)
+        ));
         assert_eq!(parse_report("[]").unwrap_err(), ParseError::RootNotObject);
         assert_eq!(
             parse_report("{}").unwrap_err(),
             ParseError::MissingMediaObject
+        );
+        assert_eq!(
+            parse_report(r#"{"media":{}}"#).unwrap_err(),
+            ParseError::MissingTrackArray
         );
         assert_eq!(
             parse_report(r#"{"media":{"track":[]}}"#).unwrap_err(),
