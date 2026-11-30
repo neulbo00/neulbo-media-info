@@ -55,7 +55,7 @@ struct MediaInfoCLIInspector: MediaInspecting {
         guard let media = root["media"] as? [String: Any] else {
             throw InspectorError.invalidEngineOutput("The JSON report did not contain a media object. Root keys: \(root.keys.sorted().joined(separator: ", ")).")
         }
-        guard let tracks = media["track"] as? [[String: Any]], !tracks.isEmpty else {
+        guard let tracks = media["track"] as? [Any], !tracks.isEmpty else {
             let mediaKeys = media.keys.sorted().joined(separator: ", ")
             throw InspectorError.invalidEngineOutput("The media object did not contain a non-empty track array. Media keys: \(mediaKeys).")
         }
@@ -63,7 +63,22 @@ struct MediaInfoCLIInspector: MediaInspecting {
         var streams: [MediaStream] = []
         var typeCounts: [String: Int] = [:]
 
-        for (index, track) in tracks.enumerated() {
+        for (index, rawTrack) in tracks.enumerated() {
+            guard let track = rawTrack as? [String: Any] else {
+                let fallbackOrder = (typeCounts["unknown"] ?? 0) + 1
+                typeCounts["unknown"] = fallbackOrder
+                streams.append(MediaStream(
+                    kind: .unknown,
+                    originalType: "Unknown",
+                    title: "Unknown #\(fallbackOrder)",
+                    sourceIndex: index,
+                    typeOrder: nil,
+                    fallbackOrder: fallbackOrder,
+                    fields: []
+                ))
+                continue
+            }
+
             let originalType = track["@type"] as? String ?? "Unknown"
             let kind = Self.streamKind(for: originalType)
             let countKey = originalType.lowercased()
