@@ -1694,3 +1694,34 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   3. 실제 원본 파일에서 재현되면 진단 로그로 경로 전달, CLI 실행, JSON 파싱, UI 렌더링 중 실패 단계를 특정.
   4. Finder end-to-end가 안정화된 뒤 메타데이터 fixture 기반 Swift UI/model regression tests, Compare, Preferences 순서로 진행.
 - 판정: **MAIN CI AND ARTIFACT PASS / PR #13 SUPERSEDED AND CLOSED / FINDER GUI END-TO-END PENDING**.
+
+
+### CHECKPOINT-2026-12-01-002 — Finder 서비스 버전 혼재 재현 및 메타데이터 UI 가독성 검토
+
+- 날짜: 2026-12-01 (JST)
+- 사용자 실기기 테스트 결과:
+  1. 새 Artifact 앱이 실행 중일 때 Finder 우클릭 → 새 버전 앱에서 파일 정보창이 열림.
+  2. 새 버전의 정보창을 닫은 뒤 다시 Finder 우클릭 → 이전 버전 앱이 열리는 현상 재현.
+  3. 따라서 Finder Services의 앱 등록/실행 대상이 일관되지 않으며, 버전 혼재 문제는 미해결 P0로 유지한다.
+- 진단 원칙:
+  - 아직 원인을 Launch Services 등록, 중복 설치 앱, 동일 bundle identifier/service port, 실행 중 프로세스 재사용 중 하나로 단정하지 않는다.
+  - 앱 번들 식별자, 설치 경로, 서비스 등록 상태, 실행 프로세스 및 Finder Services 요청 전달 대상을 비교한 뒤 수정한다.
+  - 이전 버전 앱을 임의 삭제하거나 등록 정보를 초기화하는 조치는 원인 확인 전 사용자에게 요구하지 않는다.
+- 메타데이터 내용/검증 상태:
+  - 현재 Swift UI는 MediaInfo CLI JSON을 기반으로 General 및 트랙 필드를 분류하고, 알려진 필드는 우선순위/그룹에 따라 표시하며 미등록 필드는 Additional information에 보존하는 구조다.
+  - 원본 JSON은 별도 접힘 영역으로 제공하고, 값의 typed representation 및 원본 필드 키를 모델에 보존하도록 구현되어 있다.
+  - 다만 현재 CI의 synthetic WAV smoke test는 CLI 실행/JSON 분석 경로의 기본 동작 확인이며, 모든 미디어 포맷/필드의 UI 표시 정확성을 검증한 것은 아니다.
+  - Rust core의 8개 단위 테스트는 별도 라이브러리 테스트이며 Swift 앱에 연결되어 있지 않다. Swift UI/model 전체의 fixture 기반 회귀 테스트도 아직 추가되지 않았다.
+  - 따라서 “설계한 원칙을 반영한 구현”은 맞지만 “실제 파일 전 범위에서 검증 완료”라고 표현하지 않는다.
+- UI 가독성 피드백:
+  - 사용자는 현재 정보창 글자가 작고 화면이 아쉽다고 평가했으며, 기본 폰트 크기를 더 키울 수 있는지 요청.
+  - 현재 ContentView.swift의 주요 크기: 필드 라벨 11pt, 값 11pt, 그룹 라벨 9pt, 트랙 제목 14pt, 파일 제목 23pt.
+  - 다음 UI 개선에서는 필드 라벨/값을 우선 13~14pt 수준으로 키우고, 트랙 제목/그룹 제목/행 간격/여백을 함께 조정해 정보 밀도와 가독성 균형을 재검토한다. 원본 데이터 내용이나 필드 우선순위는 변경하지 않는다.
+- CI 상태:
+  - docs-only main push Run #180 / ID `46468591010` (commit `582b33d879653282c460664bae211f75821d1992`): **SUCCESS**.
+- 다음 우선순위:
+  1. Finder 서비스가 새 버전과 이전 버전을 번갈아 여는 원인을 설치 경로/번들 식별자/서비스 등록/실행 프로세스 관점에서 조사하고 재현 조건을 문서화한다.
+  2. 서비스 메뉴가 항상 의도한 단일 앱 번들을 실행하도록 수정하고, 앱 종료/재실행 및 반복 호출 테스트를 추가한다.
+  3. 별도 브랜치에서 메타데이터 UI 폰트/간격을 개선하고 스크린샷으로 전후 비교한다.
+  4. Swift 모델/표시 로직에 JSON fixture 기반 테스트를 추가해 트랙 유형, 필드 순서, unknown-field 보존, 빈 값, 긴/중첩 값, 원본 값 정확성을 검증한다.
+- 판정: **FINDER SERVICE VERSION ROUTING INCONSISTENT / METADATA DESIGN IMPLEMENTED BUT FULL FORMAT-LEVEL UI VERIFICATION PENDING / TYPOGRAPHY IMPROVEMENT REQUESTED**.
