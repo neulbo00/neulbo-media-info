@@ -141,14 +141,35 @@ struct MediaStream: Identifiable, Equatable, Sendable {
     var additionalFields: [MediaField] {
         fields.filter { $0.priority == nil && $0.isDisplayable }
     }
-    init(kind: MediaStreamKind, title: String, fields: [MediaField]) {
+    init(
+        kind: MediaStreamKind,
+        originalType: String,
+        title: String,
+        sourceIndex: Int,
+        typeOrder: String?,
+        fallbackOrder: Int,
+        fields: [MediaField]
+    ) {
         self.kind = kind
-        self.originalType = kind.rawValue.capitalized
+        self.originalType = originalType
         self.title = title
-        self.sourceIndex = 0
-        self.typeOrder = nil
-        self.fallbackOrder = 1
+        self.sourceIndex = sourceIndex
+        self.typeOrder = typeOrder
+        self.fallbackOrder = fallbackOrder
         self.fields = fields
+    }
+
+    /// Compatibility initializer for the AVFoundation fallback inspector.
+    init(kind: MediaStreamKind, title: String, fields: [MediaField]) {
+        self.init(
+            kind: kind,
+            originalType: kind.rawValue.capitalized,
+            title: title,
+            sourceIndex: 0,
+            typeOrder: nil,
+            fallbackOrder: 1,
+            fields: fields
+        )
     }
 
     var groupedPrimaryFields: [(title: String, fields: [MediaField])] {
