@@ -1796,3 +1796,36 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   - 실제 26.10 JSON fixture는 아직 제공/수집되지 않았다.
   - 현재 alias mismatch는 공식 필드 사전과 코드의 비교에서 발견한 항목이며, 실제 26.10 출력 fixture를 통한 최종 판정 전이다.
 - 판정: **PR #17 MERGED / DOCS CI PASS / METADATA UI IMPLEMENTATION BLOCKED ON REAL 26.10 FIXTURE / FINDER ROUTING P0 REMAINS SEPARATE**.
+
+### CHECKPOINT-2026-12-01-005 — Finder Services가 구버전 앱으로 연결되는 현상 재확인
+
+- 날짜: 2026-12-01 (JST)
+- 사용자 재보고: Finder의 **미디어 정보 보기** 서비스가 여전히 구버전 앱으로 연결됨. 따라서 PR #16의 foreground ordering 변경은 이 라우팅 문제를 해결하지 못함.
+- 최신 main 코드 재검토:
+  - `Sources/NeulboMediaInfo/Info.plist`:
+    - Bundle ID: `com.neulbo.media-info` (PRODUCT_BUNDLE_IDENTIFIER).
+    - `NSServices`의 `NSPortName`: `neulbo MEDIA INFO`.
+    - `NSMessage`: `analyzeService`.
+    - 메뉴명: `미디어 정보 보기`.
+  - `project.yml`에서도 Bundle ID가 `com.neulbo.media-info`로 고정.
+  - `MediaInfoAppDelegate.applicationDidFinishLaunching`에서 `NSApp.servicesProvider = self`를 설정.
+  - 앱의 표시/활성화 코드는 Finder 서비스 호출을 수신한 이후 실행되므로, 서비스 요청이 어느 앱 복사본으로 전달되는지 자체를 결정하지 않음.
+- 핵심 조사 가설:
+  - 구버전/신버전 앱 복사본이 동일한 Bundle ID와 동일한 NSPortName으로 등록되어 있을 수 있다.
+  - Launch Services의 중복 앱 등록/서비스 제공자 선택이 구버전 연결의 원인 후보로 올라왔다.
+  - 이는 코드와 사용자 증상에 근거한 가설이며, 사용자 Mac의 실제 앱 경로 및 Launch Services 등록 DB를 확인하기 전에는 확정 원인으로 기록하지 않는다.
+- Apple 문서 확인:
+  - NSServices / NSPortName은 서비스가 요청을 수신하는 포트 이름으로 정의됨.
+  - Services 제공자는 Info.plist의 NSPortName과 동일한 이름으로 등록해야 함.
+  - Launch Services는 앱 실행 및 문서/URL 연결, 앱 등록 정보를 관리함.
+  - 참고: https://developer.apple.com/documentation/bundleresources/information-property-list/nsservices
+  - 참고: https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/SysServices/Articles/properties.html
+  - 참고: https://developer.apple.com/documentation/coreservices/launch_services
+- 조치 원칙:
+  1. 기존 앱 복사본 삭제, Launch Services DB 초기화, 서비스 재등록 명령을 아직 실행하지 않는다.
+  2. 사용자 Mac에 설치된 모든 앱 복사본의 경로, Bundle ID, 버전/build, 수정 시각을 읽기 전용으로 수집한다.
+  3. Launch Services의 등록 정보에서 `com.neulbo.media-info` 및 `neulbo MEDIA INFO`가 어느 경로와 연결되는지 조사한다.
+  4. 원인을 확인한 뒤 단일 canonical install 경로 및 업데이트 전략을 정하고, 필요하면 개발 빌드와 배포 빌드의 Bundle ID 분리 여부를 검토한다.
+  5. 수정 후 앱 종료/재실행, Finder cold launch, 반복 서비스 호출에서 항상 동일한 버전이 연결되는지 사용자 Mac에서 검증한다.
+- 코드 변경: 없음. PR #16의 foreground ordering 변경과 별개로 추적한다.
+- 판정: **FINDER SERVICE VERSION ROUTING STILL FAILS / DUPLICATE APP REGISTRATION IS A LEADING HYPOTHESIS / READ-ONLY MAC DIAGNOSTICS REQUIRED / NO APP DELETION OR DATABASE RESET**.
