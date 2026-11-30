@@ -1,7 +1,7 @@
 # neulbo MEDIA INFO — 작업 일지
 
 - 저장소: https://github.com/neulbo00/neulbo-media-info
-- 브랜치: `main` | 기준일: 2026-11-30 (JST)
+- 브랜치: `main` | 기준일: 2026-12-01 (JST)
 - 목표 플랫폼: macOS 14+, Apple Silicon (arm64)
 - 배포 목표: GitHub Releases / 독립 실행형 DMG
 - 상세 원문 이력: [WORK_LOG_HISTORY.md](WORK_LOG_HISTORY.md)
@@ -47,12 +47,12 @@ Finder-first 방향은 고정한다. 단순 드래그앤드롭 앱이나 앱을 
 | 사용자 Mac Xcode Release ARM64 빌드 | PASS | 2026-11-30 로컬 xcodebuild 성공; 앱 번들 생성 및 후속 런타임 패키징 완료 |
 | MediaInfo CLI 어댑터 | 구현됨 | JSON 분석 경로 및 원본 JSON 보존 확인 |
 | CLI 및 dylib 번들링 | CI 및 최신 로컬 앱 PASS | 최신 로컬 Release 앱에서 v26.10, arm64, 서명 및 의존성 검증 성공; 합성 WAV 분석 PASS |
-| Finder Services 등록 | 구현됨 | Info.plist NSServices 및 서비스 Provider 코드 |
-| Finder 파일 전달 | 부분 PASS | 사용자 Mac MP4 한 건 전달 성공; cold-launch/복수 파일 미검증 |
+| Finder Services 등록 | 구현됨 / CI PASS | Info.plist NSServices 및 서비스 Provider 코드 확인. Finder 실제 메뉴 노출은 사용자 Mac에서 재확인 필요 |
+| Finder 파일 전달 | 부분 PASS / GUI 재검증 필요 | MP4 한 건 전달 성공 보고. cold-launch, 복수 파일 및 새 foreground 코드 end-to-end 미검증 |
 | 실제 테스트 미디어 파일 정보 표시 | PASS (사용자 보고) | 최신 로컬 Release 앱에서 사용자가 테스트 파일들을 열어 정보 표시 정상 확인; 구체적 포맷/파일 목록 및 Finder 실행 경로는 미기록 |
 | MOV 분석 | 부분 PASS | 앱 6에서 별도 ProRes MOV 성공; 기존 문제 MOV는 미재검증 |
-| CI ARM64 빌드 | PASS | Actions #76 및 #90 |
-| CI 앱/내부 바이너리 서명 | PASS | #76/#90 로그, ad-hoc 서명 |
+| CI ARM64 빌드 | PASS | 최신 main 커밋 `fc747a0` 기준 Actions #179 attempt 3 전체 성공 |
+| CI 앱/내부 바이너리 서명 | PASS | Actions #179 attempt 3 앱 번들 및 서명 검증 성공. ad-hoc이며 Developer ID/notarization은 아님 |
 | 최신 로컬 Release 앱 번들 서명 및 CLI smoke test | 로컬 PASS | 합성 WAV 메타데이터 assertion PASS; 최종 앱 ad-hoc strict deep signature PASS |
 | 구형 Downloads 앱 1/2 | FAIL | CLI 해시 불일치, 서명 검증 실패, 종료 코드 137 |
 | Downloads 앱 3/4 | 부분 PASS / 실행 FAIL | CLI 해시 및 서명은 PASS, --Version 실행은 종료 코드 137 |
@@ -60,12 +60,19 @@ Finder-first 방향은 고정한다. 단순 드래그앤드롭 앱이나 앱을 
 | 환경설정 | 미구현 또는 미검증 | 공식 소스 기반 항목 조사 완료 |
 | Developer ID / 공증 / DMG | 미완료 | 정식 배포 단계 |
 
-### 최우선 이슈: CI 산출물과 로컬 앱의 차이
+### 현재 최우선 과제: Finder-first 실제 동작 검증
 
-Actions #76 로그상 원본 CI 앱은 리소스 씰을 포함했고 앱 및 내부 바이너리 서명 검증에 성공했다. 반면 검사한 `~/Downloads/neulbo MEDIA INFO.app`에는 `Contents/_CodeSignature`가 없고 앱과 내부 CLI/dylib의 서명 검증도 실패했다.
+최신 main 커밋 `fc747a06dac5875ef258e1052fe9665927aee9ba`의 macOS Build Actions #179 (Run ID `46446888374`, attempt 3)은 **SUCCESS**다. ARM64 Release 빌드, MediaInfo 런타임 스테이징/검증, 합성 WAV 분석, Finder Services plist 검사, 앱 서명 검증 및 Artifact 업로드가 모두 통과했다.
 
-두 산출물이 같은 파일인지, 다운로드·압축 해제·복사 중 차이가 생겼는지는 아직 확인되지 않았다. 원인을 특정 단계로 단정하지 않는다. **먼저 정확한 #76 Artifact를 새로 받아 기존 앱과 비교한다.**
+- Artifact: `neulbo-media-info-arm64`
+- Artifact ID: `15402021324`
+- Artifact SHA-256: `e2ae068ce29d9480d1e27b5a04ded48191a14878952c77129d146af5715b3df3`
+- Actions: https://github.com/neulbo00/neulbo-media-info/actions/runs/46446888374
+- Artifact 만료: 2026-12-14 17:00:02 UTC
 
+다음은 CI 추가 실행보다 사용자 Mac에서 이 Artifact를 설치해 실제 Finder 흐름을 확인하는 것이다. 앱을 완전히 종료한 상태의 단일 파일 cold-launch, 정보창 전면 표시, 앱 실행 상태의 단일 파일, 복수 파일 선택을 분리해 테스트한다. 기존 일본어 파일명 MOV/MP4/MXF 문제는 합성 파일 앱 6 CLI 직접 검사 6/6 PASS와 별개로, Finder Services → Swift JSON adapter → 정보창 표시까지 검증해야 한다.
+
+과거 Actions #76 Artifact와 Downloads 앱 복사본 불일치 이슈는 앱 5/6의 CLI 해시·서명·실행 및 앱 6의 ProRes MOV CLI 검사로 원본 진단을 완료한 이력이다. 현재 최우선 과제로 남겨두지 않는다.
 ---
 
 ## 3. 기술 구성과 결정
@@ -385,12 +392,15 @@ GitHub 기록 원칙:
 
 ## 8. 현재 재개 지점
 
-**원본 CI Artifact 검증과 앱 6의 로컬 CLI 검증은 완료됐다. 다음 작업은 Finder-first 핵심 흐름의 최종 검증이다.**
+**최신 main은 CI 및 Artifact 생성까지 PASS. 다음 작업은 사용자 Mac에서 Finder-first GUI end-to-end 검증이다.**
 
-앱 6을 기준 앱으로 사용한다. Finder 메뉴 노출, 앱 종료 상태에서의 자동 실행, 복수 파일 전달 및 정보창 표시를 확인한다. 이어 과거 오류가 발생한 별도 MOV `KOUGEI EXPO_DAY1_05高校生花イケパフォーマンス PGM.MOV`를 앱 6으로 재검증한다.
+1. Actions #179 Artifact `15402021324`를 내려받아 압축을 풀고, 새 앱을 별도 위치에 보관한다. 기존 Downloads 앱 복사본을 덮어쓰거나 삭제하지 않는다.
+2. 앱을 완전히 종료한 상태에서 Finder 우클릭 → **미디어 정보 보기**를 실행해 앱 cold launch, 파일 전달, 정보창 전면 표시를 확인한다.
+3. 앱이 이미 실행된 상태에서도 단일 파일을 실행하고, 이어 여러 파일을 선택해 전달 결과를 별도 확인한다.
+4. 합성 MOV/MP4/MXF 및 일본어 파일명 fixture 6개는 앱 6 CLI 직접 분석 6/6 PASS 이력이 있다. 동일 파일을 Finder Services로 실행해 정보창 표시까지 검증한다.
+5. 실제 오류가 보고된 촬영 원본 파일은 합성 fixture와 분리해 재검증한다. 오류가 재현되면 새 진단 코드가 표시하는 exit code/stderr/JSON 오류를 수집한다.
 
-문서 재정리 이전 최신 작업 일지 커밋: `3e6217bea63c614054ada09390f8b65a030a7933`
-
+Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 실제 GUI 결과가 확인되기 전까지 해결 완료로 판정하지 않는다.
 
 ### MAC-CLI-COPIES-003 — Downloads 복수 앱의 CLI 무결성 및 실행 비교
 
@@ -1652,3 +1662,35 @@ GitHub 기록 원칙:
   - PR #10의 선행 활성화 시도는 사용자 Mac에서 실패한 이력이 있으므로, 이번 변경도 실제 Mac 검증 전까지 해결 완료로 단정하지 않는다.
 - 다음 단계: 사용자의 Mac에서 앱을 완전히 종료한 뒤 Finder에서 동영상 파일 우클릭 → “미디어 정보 보기”를 실행해 정보창이 다른 창보다 앞에 표시되는지 확인한다.
 - 판정: **PR MERGED / LATEST MACOS CI PASS / REAL FINDER FOREGROUND GUI VERIFICATION PENDING**.
+
+
+### CHECKPOINT-2026-12-01-001 — 최신 main CI 확인 및 다음 단계 재정렬
+
+- 날짜: 2026-12-01 (JST)
+- 기준 main 커밋: `fc747a06dac5875ef258e1052fe9665927aee9ba`.
+- Actions #179 / Run ID `46446888374`, attempt 3: **SUCCESS**.
+  - 최초 attempt 및 두 번째 attempt는 job cancellation으로 끝났으나, 세 번째 실행은 정상 완료.
+  - ARM64 Release build, MediaInfo CLI/dylib staging 및 verification, synthetic WAV smoke test, Info.plist Finder Services 등록, app bundle signing/verification, Artifact upload 모두 PASS.
+  - 취소된 attempt는 코드 테스트 실패로 간주하지 않는다.
+- Artifact:
+  - 이름: `neulbo-media-info-arm64`
+  - ID: `15402021324`
+  - SHA-256: `e2ae068ce29d9480d1e27b5a04ded48191a14878952c77129d146af5715b3df3`
+  - 만료 예정: 2026-12-14 17:00:02 UTC.
+- 저장소 정리:
+  - 오래된 Finder 전면 표시 PR #13은 후속 PR #16의 병합으로 대체됐음을 댓글로 기록하고 close 처리.
+  - PR #16은 main에 squash merge됐으며, 실제 Finder cold-launch GUI 검증은 여전히 사용자 Mac에서 필요.
+- 최신 코드 확인:
+  - `MediaInfoCLIInspector.swift`는 MediaInfo 자식 프로세스에 UTF-8 locale을 지정하고 stdout/stderr를 동시 캡처한다.
+  - 비정상 종료 시 exit code와 stderr 진단을 포함하며, 빈 stdout/UTF-8/JSON root/media/track 오류를 구분한다.
+  - 이전에 보고된 “stderr를 버린다”는 설명은 현재 main 코드에는 더 이상 해당하지 않는다. 해당 이슈는 진단 코드 개선으로 반영됐지만 실제 오류 원인이 해결됐다는 뜻은 아니다.
+- 미해결 검증:
+  - 새 Artifact를 사용자 Mac에서 실행한 Finder cold-launch/정보창 전면 표시.
+  - Finder Services에서 복수 파일 전달.
+  - 일본어 파일명 MOV/MP4/MXF의 UI 표시 및 실제 촬영 원본 파일.
+- 다음 작업 결정:
+  1. 새 Artifact를 별도 앱으로 설치해 Finder cold-launch 및 foreground 동작 확인.
+  2. 합성 fixture 6개를 Finder Services로 테스트해 CLI 직접 분석 PASS와 UI 경로를 연결 검증.
+  3. 실제 원본 파일에서 재현되면 진단 로그로 경로 전달, CLI 실행, JSON 파싱, UI 렌더링 중 실패 단계를 특정.
+  4. Finder end-to-end가 안정화된 뒤 메타데이터 fixture 기반 Swift UI/model regression tests, Compare, Preferences 순서로 진행.
+- 판정: **MAIN CI AND ARTIFACT PASS / PR #13 SUPERSEDED AND CLOSED / FINDER GUI END-TO-END PENDING**.
