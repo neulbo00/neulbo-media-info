@@ -17,6 +17,7 @@ final class MediaInfoAppState: ObservableObject {
 final class MediaInfoAppDelegate: NSObject, NSApplicationDelegate {
     let appState = MediaInfoAppState()
     private var isWindowPresentationPending = false
+    private var didOrderWindowToFrontWhileInactive = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // A Finder Services request can arrive before SwiftUI's WindowGroup
@@ -92,6 +93,7 @@ final class MediaInfoAppDelegate: NSObject, NSApplicationDelegate {
     /// AppKit reports that the app is active and the window is visible.
     private func presentMainWindowAfterStateUpdate() {
         isWindowPresentationPending = true
+        didOrderWindowToFrontWhileInactive = false
         NSApp.unhide(nil)
         NSApp.activate()
 
@@ -119,11 +121,15 @@ final class MediaInfoAppDelegate: NSObject, NSApplicationDelegate {
         // Unlike makeKeyAndOrderFront, orderFrontRegardless can order a window
         // above other apps even while this app is not yet active. Once AppKit
         // activates this app, make it the key window as well.
-        window.orderFrontRegardless()
+        if !didOrderWindowToFrontWhileInactive {
+            window.orderFrontRegardless()
+            didOrderWindowToFrontWhileInactive = true
+        }
         guard NSApp.isActive else { return }
 
         window.makeKeyAndOrderFront(nil)
         isWindowPresentationPending = false
+        didOrderWindowToFrontWhileInactive = false
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
