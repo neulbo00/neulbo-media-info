@@ -1512,3 +1512,32 @@ GitHub 기록 원칙:
   3. `xcodebuild -list -project neulbo-media-info.xcodeproj`로 scheme 확인
   4. `xcodebuild -project neulbo-media-info.xcodeproj -scheme NeulboMediaInfo -destination 'platform=macOS' build`
 - 기존 generated `neulbo-media-info.xcodeproj`는 Git 관리 대상이 아니므로, `project.yml` 변경 후에는 XcodeGen으로 재생성해야 한다.
+
+
+
+### MAC-FINDER-SERVICE-FRONTMOST-003 — Finder Services 창 전면 표시 수정 시도
+
+- 날짜: 2026-11-30 (JST)
+- 사용자 실기기 확인:
+  - Finder 우클릭 → 미디어 정보 보기 실행 성공.
+  - 정보창은 열리지만 Finder 또는 다른 앱 창 뒤에 표시되는 문제 재현.
+  - 따라서 Services 등록 및 파일 전달/정보창 생성은 동작하며, 남은 문제는 전면 표시/앱 활성화 단계로 좁혀짐.
+- 기존 구현 재검토:
+  - `NSApp.activate(ignoringOtherApps: true)` 및 `makeKeyAndOrderFront(nil)` 호출은 이미 존재했으나 사용자 환경에서 전면 표시 실패.
+  - 단순히 동일 활성화 호출을 반복하는 방식은 해결책으로 채택하지 않음.
+- 수정:
+  - Finder Services 요청 처리 후 대상 창에 `orderFrontRegardless()`를 먼저 호출해 앱이 비활성 상태여도 현재 창 레벨에서 전면 배치하도록 변경.
+  - 이후 `NSApp.activate()` 및 `makeKeyAndOrderFront(nil)`로 앱 활성화와 키 창 전환 요청.
+  - 대상 창이 아직 없는 경우에는 앱 활성화만 요청.
+- 근거:
+  - Apple AppKit 문서에서 `NSWindow.orderFrontRegardless()`는 앱이 활성화되지 않은 상태에서도 창을 해당 레벨의 앞으로 이동시키는 API로 설명하며, 활성 앱이 다른 앱을 통해 데이터를 표시하는 협력 상황을 위한 메서드로 명시되어 있음.
+  - Apple은 기존 `activate(ignoringOtherApps:)`를 deprecated 처리하고 `activate()` 사용을 안내함.
+- 변경 커밋: `42e202a7349bbff08549236e507e7f6fdc1ecaa0`.
+- 검증 상태:
+  - 코드 변경은 feature branch에 반영.
+  - GitHub macOS Build 및 사용자 Mac 재빌드/실행 검증은 아직 수행 전. 성공으로 간주하지 않음.
+- 다음:
+  1. PR 생성 후 macOS Build 결과 확인.
+  2. 통과하면 사용자 Mac에서 새 빌드로 Finder 우클릭 동작 재검증.
+  3. 여전히 전면 표시가 실패하면 앱 활성화 정책/Services 호출 시점/실제 window ordering을 진단 로그로 확인.
+- 판정: **FRONTMOST ORDERING FIX IMPLEMENTED / CI AND REAL-MAC VERIFICATION PENDING**.
