@@ -1316,3 +1316,126 @@ GitHub 기록 원칙:
   - 이번 단계는 설계 재검증 및 작업 일지 기록만 수행.
   - Swift 코드, UI, 프로젝트 설정은 수정하지 않았다.
 - 판정: **DESIGN REVIEW COMPLETE / EXISTING DIRECTION RETAINED WITH REQUIRED SAFETY REFINEMENTS / NO CODE CHANGE REQUIRED AT THIS STAGE**.
+
+
+### MAC-RUST-MEDIA-CORE-FOUNDATION-001 — Rust 분석 코어 독립 모듈 1차 구현
+
+- 날짜: 2026-11-30 (JST)
+- 사용자 승인: 앞선 Rust 전환 재검증 결과에 따라 Swift/macOS 앱은 유지하고, MediaInfo JSON 처리 및 정규화 계층부터 Rust로 분리하는 방향으로 진행.
+- 작업 브랜치: `feat/rust-media-core-foundation`.
+- main 기준 커밋: `3ae64a00ee0cde152bc1314c7f8bfca0714de383`.
+- 추가 파일:
+  - `rust-media-core/Cargo.toml`
+  - `rust-media-core/src/lib.rs`
+  - `rust-media-core/README.md`
+  - `.github/workflows/rust-media-core.yml`
+- 구현 범위:
+  1. serde/serde_json 기반 독립 Rust 라이브러리 생성.
+  2. MediaInfo JSON root 및 원본 track 객체를 보존하는 typed data model.
+  3. General / Video / Audio / Text / Image / Menu / Other / Unknown 트랙 분류.
+  4. @typeorder 우선, 없으면 유형별 fallback 순번 사용.
+  5. General → Video → Audio → Text → Image → Menu → Other → Unknown 순서로 그룹화하고, 동일 유형 안에서는 원본 배열 순서 보존.
+  6. 원본 필드 키, 표시 라벨, 원본 JSON 값, 우선순위를 분리.
+  7. 일부 대표 필드에만 표시 우선순위를 부여하고, 나머지 필드는 Additional information 대상으로 보존.
+  8. null/빈 문자열도 모델에서 제거하지 않고 UI가 표시 여부를 결정하도록 함.
+  9. 잘못된 JSON 구조에 대해 구체적인 ParseError 반환.
+- 단위 테스트 작성:
+  - 유형 그룹화 및 동일 유형 원본 순서
+  - 유형별 fallback 트랙 번호
+  - @typeorder 우선
+  - 알려진 필드 우선순위 및 미등록 필드 보존
+  - 원본 JSON 값 유형과 미지 트랙 보존
+  - Image/Menu 분리
+  - 잘못된 JSON 구조 오류
+- CI:
+  - Rust 전용 GitHub Actions workflow 추가.
+  - Ubuntu runner에서 stable Rust 설치, cargo fmt 검사, cargo test, release build 실행.
+  - 기존 macOS 앱 빌드 workflow는 수정하지 않음.
+- 의도적으로 아직 하지 않은 작업:
+  - SwiftUI, Finder Services, AppKit 코드 변경 없음.
+  - MediaInfo CLI / MediaInfoLib 교체 없음.
+  - Rust와 Swift FFI 연결 없음. 데이터 모델 및 회귀 테스트를 먼저 안정화한 뒤 UniFFI 또는 C ABI를 선택한다.
+  - 실제 미디어 샘플에서 나온 MediaInfo JSON fixture 비교는 후속 단계.
+- 검증 한계:
+  - 현재 작업 컨테이너에는 rustc/cargo가 설치되어 있지 않아 로컬 Rust 컴파일/테스트를 실행하지 못함.
+  - GitHub Actions 결과가 나오기 전까지 Rust 빌드 및 테스트 PASS로 간주하지 않는다.
+  - CI 성공도 Rust parser 자체의 fixture 단위 검증이며 Swift 앱과의 통합 성공을 의미하지 않는다.
+- 다음:
+  1. PR CI에서 format/test/release build 결과 확인 및 실패 수정.
+  2. 사용자 Mac 또는 CI에서 수집한 실제 MediaInfo JSON fixture(MXF/MOV/MP4/WAV 등)로 테스트 추가.
+  3. Swift 모델과 Rust public API 계약 확정.
+  4. 계약 안정화 후 UniFFI/C ABI로 연결하고, 기존 Swift parser와 결과 비교.
+- 판정: **RUST CORE FOUNDATION IMPLEMENTED ON FEATURE BRANCH / LOCAL TOOLCHAIN UNAVAILABLE / GITHUB ACTIONS AND SWIFT INTEGRATION PENDING**.
+
+
+### MAC-RUST-MEDIA-CORE-CI-REVIEW-001 — Rust 형식 오류 수정 및 PR CI 재검증
+
+- 날짜: 2026-11-30 (JST)
+- 대상 PR: [#12 Add Rust media core foundation](https://github.com/neulbo00/neulbo-media-info/pull/12).
+- 최초 Rust workflow:
+  - Run ID: `46418843614`
+  - 결과: **FAIL**
+  - 실패 단계: `cargo fmt --all -- --check`
+  - 원인: Rust 소스의 enum/match arm, struct 초기화, 체이닝 및 테스트 assertion이 rustfmt 표준 형식과 일치하지 않음.
+  - 단위 테스트와 release build는 선행 형식 검사 실패로 실행되지 않음.
+- 수정:
+  - GitHub Actions의 stable Rust/rustfmt로 `rust-media-core/src/lib.rs` 전체를 포맷한 결과를 소스에 반영.
+  - 테스트나 데이터 처리 로직은 의도적으로 변경하지 않음.
+  - CI workflow는 임시 진단 단계를 제거하고 strict `cargo fmt --all -- --check` 방식으로 복구.
+- 포맷된 working tree에서 수행한 검증:
+  - Rust workflow Run ID: `46420298794`
+  - rustfmt 적용 및 재검사: **PASS**
+  - `cargo test --all-targets`: **PASS**
+  - `cargo build --release`: **PASS**
+  - 주의: 해당 실행은 runner 내부에서 rustfmt를 적용한 뒤 검증한 결과이므로, 포맷 결과를 커밋한 현재 HEAD에 대한 최종 strict CI 결과와 구분한다.
+- macOS Build:
+  - Run ID: `46418843987`
+  - 결과: **SUCCESS**
+  - 기존 Swift/macOS 앱 빌드 경로가 이 PR 변경으로 깨지지 않았음을 CI에서 확인.
+- 현재 판정:
+  - Rust 소스 포맷 수정 커밋: `5c25b1490c96565fc50f51552478833b1a86ea57`.
+  - Strict rustfmt workflow 복구 커밋: `73cfe9e18f858e8c8e22e16f6d9306934718b6cb`.
+  - 최종 strict CI는 이 최신 HEAD에서 다시 실행 중이며, 결과 확인 전 PR 병합하지 않는다.
+- 검증 한계:
+  - GitHub Linux runner의 Rust 단위 테스트 및 release build는 Swift ↔ Rust FFI, MediaInfo 실제 파일 fixture, macOS 앱 통합을 검증하지 않는다.
+  - Rust 코어는 여전히 Swift 앱에 연결되지 않은 독립 라이브러리다.
+- 다음:
+  1. 최신 HEAD의 Rust strict format/test/release CI와 macOS Build 결과 확인.
+  2. PR diff 및 work log를 다시 검토.
+  3. 모든 GitHub 검증이 통과하면 PR #12를 squash merge하고 main 작업 일지에 결과 반영.
+  4. 이후 실제 MediaInfo JSON fixture를 확보해 parser 계약을 검증한 뒤 FFI 설계를 진행.
+
+
+### MAC-RUST-MEDIA-CORE-REVIEW-002 — 미분류 트랙 순번 예외 수정 및 최종 Rust 검증
+
+- 날짜: 2026-11-30 (JST)
+- 코드 리뷰에서 발견한 예외:
+  - JSON의 `media.track` 배열에 객체가 아닌 값(null, 숫자, 문자열 등)이 여러 개 포함되면 기존 구현은 모두 `Unknown #1`로 표시할 수 있었음.
+  - 이 경우 미분류 트랙 제목이 중복되어 UI 식별에 문제가 생길 수 있음.
+- 수정:
+  - 객체가 아닌 track 항목도 `Unknown` fallback counter를 공유해 순번이 증가하도록 수정.
+  - 회귀 테스트 `non_object_tracks_receive_unique_fallback_titles` 추가.
+  - JSON 파싱 오류, `media.track` 누락, 빈 track 배열 오류 테스트를 보강.
+- 검증 이력:
+  - 첫 추가 테스트 commit `4ee03f9d0458741bb885dd7cef7c070352997d09`의 CI는 새 테스트 한 줄의 rustfmt 줄바꿈 불일치로 Format check 단계에서 실패. 테스트 실행은 생략됨.
+  - rustfmt 요구 형식으로 수정한 commit: `86379255845c8added11e4518189ed2316cae545`.
+  - 최종 Rust workflow Run ID: `46420912709` — **SUCCESS**.
+  - 최종 단계:
+    - `cargo fmt --all -- --check`: PASS
+    - `cargo test --all-targets`: PASS, **8 passed / 0 failed**
+    - `cargo build --release`: PASS
+  - 이전 포맷 적용 working tree의 테스트 결과와 구분해, 위 결과는 포맷 수정과 회귀 테스트가 커밋된 PR HEAD에서 수행한 strict CI 결과임.
+- macOS Build:
+  - 최신 HEAD Run ID `46420912842`는 조회 시점에 pending 상태.
+  - 같은 Rust 변경사항을 포함하고 Swift/macOS 앱 코드는 동일한 이전 Run ID `46420535494`에서 macOS Build **SUCCESS** 확인.
+  - Rust 코어는 Xcode 프로젝트에 아직 연결되지 않았으므로 해당 변경은 macOS 앱 타깃의 소스/빌드 설정을 수정하지 않음.
+  - 최신 HEAD의 macOS Build 완료 여부는 별도로 추적하며, pending을 PASS로 간주하지 않는다.
+- 현재 판정:
+  - Rust parser foundation / formatting / 8 unit tests / release build: **PASS**.
+  - Swift ↔ Rust 통합 및 실제 MediaInfo JSON fixture 회귀: **NOT IMPLEMENTED / NOT TESTED**.
+  - Finder Services / 창 전면 표시 GUI: 이번 PR 범위 밖이며 사용자 Mac 검증 필요.
+- 다음:
+  1. PR #12 최종 diff 및 CI 상태 확인.
+  2. GitHub 검증을 마친 뒤 squash merge.
+  3. 실제 MXF/MOV/MP4/WAV MediaInfo JSON fixture 확보 및 회귀 테스트 추가.
+  4. Rust 데이터 계약이 안정화된 뒤 UniFFI 또는 C ABI 연결 설계.
