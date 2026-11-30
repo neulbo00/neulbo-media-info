@@ -1829,3 +1829,32 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   5. 수정 후 앱 종료/재실행, Finder cold launch, 반복 서비스 호출에서 항상 동일한 버전이 연결되는지 사용자 Mac에서 검증한다.
 - 코드 변경: 없음. PR #16의 foreground ordering 변경과 별개로 추적한다.
 - 판정: **FINDER SERVICE VERSION ROUTING STILL FAILS / DUPLICATE APP REGISTRATION IS A LEADING HYPOTHESIS / READ-ONLY MAC DIAGNOSTICS REQUIRED / NO APP DELETION OR DATABASE RESET**.
+
+
+### CHECKPOINT-2026-12-01-006 — 중복 Finder Services 등록 및 앱 복사본 진단 결과
+
+- 날짜: 2026-12-01 (JST)
+- 사용자 Mac에서 읽기 전용으로 수집한 결과:
+  - 실제 검색 경로에서 앱 복사본 3개 확인:
+    1. `~/Applications/neulbo MEDIA INFO - Finder Test.app`
+    2. `~/Downloads/neulbo MEDIA INFO.app`
+    3. `~/Downloads/neulbo MEDIA INFO 2.app`
+  - 세 앱 모두 Bundle ID `com.neulbo.media-info`, Finder Services port `neulbo MEDIA INFO`를 사용.
+  - Downloads의 두 앱은 버전 `0.1.0`, build `1`.
+  - Finder Test 앱에서는 `CFBundleShortVersionString` 및 `CFBundleVersion` 값이 출력되지 않았음. 해당 앱의 실제 코드/빌드 정체는 추가 확인 필요.
+- Launch Services `-dump` 결과:
+  - 사용자 제공 출력에서 `미디어 정보 보기` 서비스 등록 항목 48건을 확인.
+  - 관련 앱 등록 경로에 AppTranslocation 임시 경로, `~/.Trash` 안의 과거 앱, 프로젝트 `build` 출력물, Xcode `DerivedData` 출력물 및 위 Applications/Downloads 복사본이 포함됨.
+  - AppTranslocation 경로 일부는 `Bundle node not found on disk` / `mount state: not mounted`로 표시되어 현재 접근 가능한 설치 앱이 아니라 과거/임시 등록 흔적일 수 있음.
+  - 따라서 단순히 현재 디스크에 보이는 3개 복사본만이 아니라, 과거 실행/이동/삭제된 앱의 Launch Services 등록 흔적도 다수 누적되어 있음.
+- 판정:
+  - 같은 Bundle ID와 같은 NSPortName을 가진 여러 앱 복사본 및 다수의 서비스 등록이 실제로 확인됨.
+  - 이는 Finder가 일관되지 않은 앱 복사본을 실행하는 현상을 설명할 수 있는 강한 원인 후보이며, 기존 가설의 근거가 크게 강화됨.
+  - 다만 이 덤프만으로 Finder가 구체적으로 어느 등록 항목을 선택하는지, 구버전이 실제 어느 경로에서 실행되는지까지 확정할 수는 없음.
+- 조치 원칙:
+  1. 아직 앱 복사본 삭제, 휴지통 비우기, Launch Services DB 초기화, 강제 재등록을 수행하지 않는다.
+  2. 다음 단계에서 사용자가 유지할 단일 정식 앱 경로를 정한다. 개발 산출물/Downloads 테스트 복사본과 정식 설치 앱을 구분한다.
+  3. 정식 앱 한 개만 남긴 상태에서 해당 앱의 Bundle ID, version/build, NSPortName, 실제 실행 경로를 확인하고 Launch Services 등록을 정리하는 절차를 설계한다.
+  4. 정리 후 Finder 서비스 메뉴의 반복 호출 및 앱 종료 상태 cold launch를 검증한다.
+- 코드 변경: 없음. Finder 서비스 제공자 선택 문제의 진단 단계이며, PR #16의 창 전면 표시와는 별도 이슈.
+- 판정: **DUPLICATE APP COPIES AND 48 SERVICE REGISTRATION ENTRIES CONFIRMED / EXACT SELECTED PROVIDER NOT YET IDENTIFIED / NO DELETION OR DATABASE RESET**.
