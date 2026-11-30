@@ -256,7 +256,8 @@ private struct MediaStreamSection: View {
     var body: some View {
         DisclosureGroup(isExpanded: $isExpanded) {
             VStack(alignment: .leading, spacing: 15) {
-                ForEach(Array(stream.groupedPrimaryFields.enumerated()), id: \.offset) { _, group in
+                ForEach(Array(stream.groupedPrimaryFields.enumerated()), id: \.offset) { item in
+                    let group = item.element
                     VStack(alignment: .leading, spacing: 2) {
                         Text(group.title.uppercased())
                             .font(.system(size: 9, weight: .bold, design: .monospaced))
