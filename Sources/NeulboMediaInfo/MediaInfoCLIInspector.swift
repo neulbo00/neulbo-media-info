@@ -246,7 +246,7 @@ struct MediaInfoCLIInspector: MediaInspecting {
         switch kind {
         case .general:
             groups = [
-                ("Overview", ["format", "formatprofile", "commercialname", "codecid", "filesize", "duration", "overallbitrate", "framerate", "encodeddate", "taggeddate", "writingapplication", "writinglibrary", "completename"]),
+                ("Overview", ["format", "formatprofile", "codecid", "filesize", "duration", "overallbitrate", "framerate", "encodeddate", "taggeddate", "writingapplication", "writinglibrary", "completename"]),
                 ("File details", ["formatsettings", "isstreamable", "streamsize", "fileextension", "filename", "foldername", "filemodifieddate"])
             ]
         case .video:
