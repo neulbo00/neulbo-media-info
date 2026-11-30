@@ -30,9 +30,9 @@ final class MediaInfoAppDelegate: NSObject, NSApplicationDelegate {
         )
         NotificationCenter.default.addObserver(
             self,
-            selector: #selector(windowDidBecomeVisible(_:)),
-            name: NSWindow.didBecomeVisibleNotification,
-            object: nil
+            selector: #selector(applicationDidUpdateWindows(_:)),
+            name: NSApplication.didUpdateNotification,
+            object: NSApp
         )
 
         // Register this object as the provider for the NSServices entry in Info.plist.
@@ -106,7 +106,7 @@ final class MediaInfoAppDelegate: NSObject, NSApplicationDelegate {
         presentPendingWindowIfReady()
     }
 
-    @objc private func windowDidBecomeVisible(_ notification: Notification) {
+    @objc private func applicationDidUpdateWindows(_ notification: Notification) {
         presentPendingWindowIfReady()
     }
 
