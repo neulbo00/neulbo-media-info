@@ -1316,3 +1316,53 @@ GitHub 기록 원칙:
   - 이번 단계는 설계 재검증 및 작업 일지 기록만 수행.
   - Swift 코드, UI, 프로젝트 설정은 수정하지 않았다.
 - 판정: **DESIGN REVIEW COMPLETE / EXISTING DIRECTION RETAINED WITH REQUIRED SAFETY REFINEMENTS / NO CODE CHANGE REQUIRED AT THIS STAGE**.
+
+
+### MAC-RUST-MEDIA-CORE-FOUNDATION-001 — Rust 분석 코어 독립 모듈 1차 구현
+
+- 날짜: 2026-11-30 (JST)
+- 사용자 승인: 앞선 Rust 전환 재검증 결과에 따라 Swift/macOS 앱은 유지하고, MediaInfo JSON 처리 및 정규화 계층부터 Rust로 분리하는 방향으로 진행.
+- 작업 브랜치: `feat/rust-media-core-foundation`.
+- main 기준 커밋: `3ae64a00ee0cde152bc1314c7f8bfca0714de383`.
+- 추가 파일:
+  - `rust-media-core/Cargo.toml`
+  - `rust-media-core/src/lib.rs`
+  - `rust-media-core/README.md`
+  - `.github/workflows/rust-media-core.yml`
+- 구현 범위:
+  1. serde/serde_json 기반 독립 Rust 라이브러리 생성.
+  2. MediaInfo JSON root 및 원본 track 객체를 보존하는 typed data model.
+  3. General / Video / Audio / Text / Image / Menu / Other / Unknown 트랙 분류.
+  4. @typeorder 우선, 없으면 유형별 fallback 순번 사용.
+  5. General → Video → Audio → Text → Image → Menu → Other → Unknown 순서로 그룹화하고, 동일 유형 안에서는 원본 배열 순서 보존.
+  6. 원본 필드 키, 표시 라벨, 원본 JSON 값, 우선순위를 분리.
+  7. 일부 대표 필드에만 표시 우선순위를 부여하고, 나머지 필드는 Additional information 대상으로 보존.
+  8. null/빈 문자열도 모델에서 제거하지 않고 UI가 표시 여부를 결정하도록 함.
+  9. 잘못된 JSON 구조에 대해 구체적인 ParseError 반환.
+- 단위 테스트 작성:
+  - 유형 그룹화 및 동일 유형 원본 순서
+  - 유형별 fallback 트랙 번호
+  - @typeorder 우선
+  - 알려진 필드 우선순위 및 미등록 필드 보존
+  - 원본 JSON 값 유형과 미지 트랙 보존
+  - Image/Menu 분리
+  - 잘못된 JSON 구조 오류
+- CI:
+  - Rust 전용 GitHub Actions workflow 추가.
+  - Ubuntu runner에서 stable Rust 설치, cargo fmt 검사, cargo test, release build 실행.
+  - 기존 macOS 앱 빌드 workflow는 수정하지 않음.
+- 의도적으로 아직 하지 않은 작업:
+  - SwiftUI, Finder Services, AppKit 코드 변경 없음.
+  - MediaInfo CLI / MediaInfoLib 교체 없음.
+  - Rust와 Swift FFI 연결 없음. 데이터 모델 및 회귀 테스트를 먼저 안정화한 뒤 UniFFI 또는 C ABI를 선택한다.
+  - 실제 미디어 샘플에서 나온 MediaInfo JSON fixture 비교는 후속 단계.
+- 검증 한계:
+  - 현재 작업 컨테이너에는 rustc/cargo가 설치되어 있지 않아 로컬 Rust 컴파일/테스트를 실행하지 못함.
+  - GitHub Actions 결과가 나오기 전까지 Rust 빌드 및 테스트 PASS로 간주하지 않는다.
+  - CI 성공도 Rust parser 자체의 fixture 단위 검증이며 Swift 앱과의 통합 성공을 의미하지 않는다.
+- 다음:
+  1. PR CI에서 format/test/release build 결과 확인 및 실패 수정.
+  2. 사용자 Mac 또는 CI에서 수집한 실제 MediaInfo JSON fixture(MXF/MOV/MP4/WAV 등)로 테스트 추가.
+  3. Swift 모델과 Rust public API 계약 확정.
+  4. 계약 안정화 후 UniFFI/C ABI로 연결하고, 기존 Swift parser와 결과 비교.
+- 판정: **RUST CORE FOUNDATION IMPLEMENTED ON FEATURE BRANCH / LOCAL TOOLCHAIN UNAVAILABLE / GITHUB ACTIONS AND SWIFT INTEGRATION PENDING**.
