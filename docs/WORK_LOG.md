@@ -1605,6 +1605,7 @@ GitHub 기록 원칙:
   3. 앱 활성화와 key 가능한 실제 창의 visible 상태가 모두 확인된 시점에 창을 전면 배치.
   4. 앱이 아직 비활성 상태여도 `orderFrontRegardless()`로 시각적 전면 배치를 요청하고, 앱 활성화 후 `makeKeyAndOrderFront`로 key window 처리.
   5. 창 생성/표시가 서비스 요청보다 늦거나, 알림이 요청보다 먼저 발생한 경우를 모두 처리하도록 다음 main-queue 검사도 유지.
+  6. 비활성 상태에서 `didUpdateNotification`이 반복되어도 `orderFrontRegardless()`를 요청당 한 번만 호출하도록 상태를 관리.
 - 변경 파일: `Sources/NeulboMediaInfo/MediaInfoAppDelegate.swift`.
 - 참고:
   - Apple `NSApplication.activate()`: https://developer.apple.com/documentation/appkit/nsapplication/activate()
