@@ -43,6 +43,7 @@ Finder-first 방향은 고정한다. 단순 드래그앤드롭 앱이나 앱을 
 | 영역 | 상태 | 근거 / 남은 검증 |
 |---|---|---|
 | SwiftUI 앱 기반 | 구현됨 / CI PASS | ARM64 빌드 성공 |
+| Rust MediaInfo JSON core | 구현됨 / CI PASS / main 병합 | PR #12 squash merge `a16df176ae20a265234a911a75731dddbbed844e`; Rust strict CI 8 tests PASS 및 release build PASS; Swift FFI/실제 미디어 fixture 연결은 미완료 |
 | 사용자 Mac Xcode Release ARM64 빌드 | PASS | 2026-11-30 로컬 xcodebuild 성공; 앱 번들 생성 및 후속 런타임 패키징 완료 |
 | MediaInfo CLI 어댑터 | 구현됨 | JSON 분석 경로 및 원본 JSON 보존 확인 |
 | CLI 및 dylib 번들링 | CI 및 최신 로컬 앱 PASS | 최신 로컬 Release 앱에서 v26.10, arm64, 서명 및 의존성 검증 성공; 합성 WAV 분석 PASS |
@@ -1439,3 +1440,44 @@ GitHub 기록 원칙:
   2. GitHub 검증을 마친 뒤 squash merge.
   3. 실제 MXF/MOV/MP4/WAV MediaInfo JSON fixture 확보 및 회귀 테스트 추가.
   4. Rust 데이터 계약이 안정화된 뒤 UniFFI 또는 C ABI 연결 설계.
+
+
+### MAC-RUST-MEDIA-CORE-MERGE-001 — Rust 분석 코어 1차 구현 main 병합
+
+- 날짜: 2026-11-30 (JST)
+- PR: [#12 Add Rust media core foundation](https://github.com/neulbo00/neulbo-media-info/pull/12).
+- PR head: `ed033b16af15de98ff384d5cf9580c6058ee97d6`.
+- 병합 방식: squash merge.
+- Merge commit: `a16df176ae20a265234a911a75731dddbbed844e`.
+- Rust 최종 검증:
+  - Workflow Run ID: `46421131147` — **SUCCESS**.
+  - `cargo fmt --all -- --check`: PASS.
+  - `cargo test --all-targets`: **8 passed / 0 failed**.
+  - `cargo build --release`: PASS.
+- macOS 빌드 검증:
+  - PR 초기 및 중간 커밋에서 macOS Build 성공 확인(Run ID `46418843987`, `46420298703`, `46420535494`).
+  - 최종 PR HEAD에 대한 Run ID `46421131306`은 병합 시점에 pending 상태였으며 PASS로 간주하지 않음.
+  - PR에는 Swift/AppKit/Xcode 프로젝트 파일 변경이 없고 Rust 코어는 아직 Xcode 프로젝트에 연결되지 않음. 다만 최신 HEAD의 별도 macOS workflow 결과는 pending으로 기록.
+- 병합된 구현:
+  - `rust-media-core/` 독립 Rust 라이브러리.
+  - MediaInfo JSON 원본 root/track/field value 보존.
+  - General / Video / Audio / Text / Image / Menu / Other / Unknown 분류.
+  - 유형별 fallback 순번 및 `@typeorder` 보존.
+  - 일부 대표 필드 우선순위 및 미등록 필드 보존.
+  - malformed JSON 및 미분류/non-object track 회귀 테스트.
+  - Rust 전용 GitHub Actions workflow.
+- 변경하지 않은 기존 핵심:
+  - SwiftUI/AppKit 앱과 Finder Services 코드.
+  - 공식 MediaInfo CLI/MediaInfoLib 분석 엔진.
+  - 앱 UI와 Swift 모델.
+- 검증 한계:
+  - Rust는 아직 앱의 분석 경로에서 호출되지 않음.
+  - 실제 MXF/MOV/MP4/WAV에서 추출한 MediaInfo JSON fixture는 아직 없음.
+  - Swift ↔ Rust FFI, 사용자 Mac에서의 앱 동작, Finder 메뉴 및 창 전면 표시를 검증한 PR이 아님.
+- 다음 작업:
+  1. 실제 MediaInfo JSON fixture 확보 및 포맷별 parser 회귀 테스트 추가.
+  2. Swift 모델과 Rust public API 데이터 계약 확정.
+  3. 기존 Swift parser와 Rust parser 결과를 비교.
+  4. 계약 안정화 후 UniFFI 또는 C ABI 연결 검토.
+  5. Finder Services 창 전면 표시 이슈는 별도 P0로 유지하고 실제 Mac GUI 검증으로 해결.
+- 판정: **RUST MEDIA CORE FOUNDATION MERGED TO MAIN / STRICT RUST CI PASS / SWIFT INTEGRATION NOT STARTED / MACOS FINAL HEAD CI PENDING AT MERGE TIME**.
