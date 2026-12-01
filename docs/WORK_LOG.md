@@ -2092,3 +2092,16 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
 - 안전 제한: 앱 삭제/이동, 휴지통 비우기, Launch Services DB 초기화 및 강제 재등록은 수행하지 않음.
 - 코드 변경: 없음.
 - 판정: **BUILD 1 PROCESS CONFIRMED IN ACTIVITY MONITOR / PID 29734 / EXECUTABLE PATH STILL TO BE IDENTIFIED**.
+
+
+### CHECKPOINT-2026-12-01-018 — PID 29775 실행 경로 조회 결과 없음
+
+- 날짜: 2026-12-01 (JST)
+- 사용자가 PID `29775`에 대해 아래 읽기 전용 명령을 실행했으나 출력이 비어 있었음:
+  `lsof -a -p 29775 -d txt -Fn 2>/dev/null | head -20`
+- 판정: PID 29775의 실행 파일 경로는 확인되지 않음. 이 결과만으로 PID가 종료됐는지, 번호가 잘못됐는지, 프로세스 접근이 제한됐는지는 구분할 수 없음.
+- 앞선 PID 29734의 결과는 별도로 유효하며, 실행 파일 경로가 macOS AppTranslocation 임시 경로 아래의 `neulbo MEDIA INFO.app/Contents/MacOS/neulbo MEDIA INFO`였음.
+- 다음 단계: Activity Monitor에서 현재 실행 중인 `neulbo MEDIA INFO`의 PID를 다시 확인하고, 해당 PID가 살아 있는지 `ps -p <PID> -o pid=,comm=`로 확인한 직후 같은 PID로 `lsof`를 실행한다. PID 29734의 경로는 필요하면 앱 번들 메타데이터 조사에 사용한다.
+- 안전 제한: 앱 복사본 삭제/이동, 휴지통 비우기, Launch Services DB 초기화 및 강제 재등록은 수행하지 않음.
+- 코드 변경: 없음.
+- 판정: **PID 29775 PATH NOT RETURNED / PID 29734 TRANLOCATION PATH CONFIRMED / CURRENT PID NEEDS IMMEDIATE VALIDATION**.
