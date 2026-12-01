@@ -1888,3 +1888,24 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   - Local build script: `2d6c4598fec22822b94ae66af97e6d66cda1ec44`
   - README build instructions: `(same branch, follow-up commit)`
 - 판정: **BUILD NUMBER AUTOMATION IMPLEMENTED ON FEATURE BRANCH / CI VALIDATION PENDING / MARKETING VERSION REMAINS INTENTIONALLY MANAGED**.
+
+
+### CHECKPOINT-2026-12-01-008 — 버전 자동화 CI 통과 및 main 병합
+
+- 날짜: 2026-12-01 (JST)
+- PR #18 `Automate app build numbering`의 GitHub Actions `macOS Build` 결과:
+  - Workflow run: #187
+  - 결과: **SUCCESS**
+  - 실행: [GitHub Actions run #46544299187](https://github.com/neulbo00/neulbo-media-info/actions/runs/46544299187)
+  - 앱 번들의 제품 버전 형식과 `CFBundleVersion == GITHUB_RUN_NUMBER` 검증을 포함한 전체 workflow 통과.
+- PR #18 squash merge 완료:
+  - PR: https://github.com/neulbo00/neulbo-media-info/pull/18
+  - Merge commit: `83ab5daf58b2b5c2893817ec858de5c9607b0e0e`
+- 병합 결과:
+  - CI 빌드 번호 자동 주입/검증이 main에 반영됨.
+  - 로컬 Release 빌드 스크립트 `Scripts/build-local.sh`가 main에 반영됨.
+  - README 버전 정책과 로컬 빌드 안내가 main에 반영됨.
+- 주의:
+  - 이번 CI는 GitHub macOS ARM64 runner에서 검증한 결과이며, 사용자 Mac에 앱을 설치하거나 Finder 서비스 라우팅을 확인한 것은 아님.
+  - 제품 버전(`MARKETING_VERSION`)은 여전히 의미 기반으로 관리하고, Build 번호만 자동 생성한다.
+- 판정: **PR #18 CI PASS / MERGED TO MAIN / LOCAL MAC AND FINDER VALIDATION PENDING**.
