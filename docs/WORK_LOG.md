@@ -2028,3 +2028,25 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
 - 안전 제한: 앱 복사본 삭제/이동, 휴지통 비우기, Launch Services DB 초기화 및 강제 재등록은 아직 수행하지 않는다.
 - 코드 변경: 없음.
 - 판정: **FINDER SERVICE STILL ROUTES TO BUILD 1 / SELECTED APP PATH NOT YET IDENTIFIED / READ-ONLY PROCESS PATH DIAGNOSTIC REQUIRED**.
+
+
+### CHECKPOINT-2026-12-01-015 — Finder 서비스 실행 프로세스 검색 결과
+
+- 날짜: 2026-12-01 (JST)
+- Build 1 정보창이 표시된 상태에서 사용자가 실행한 읽기 전용 명령:
+  `pgrep -fl 'neulbo|MediaInfo'`
+- 결과:
+  - 출력된 일치 항목은 Chrome crash handler, Gemini crash handler, Google Drive crash handler, Stats 업데이트 프로세스뿐.
+  - `neulbo` 또는 `MediaInfo`가 포함된 앱 본체 프로세스는 결과에서 확인되지 않음.
+  - 앞선 `pgrep -x "neulbo MEDIA INFO"` 역시 출력이 비어 있었음.
+- 판정:
+  - 현재 확보한 프로세스 검색 결과만으로는 Finder 서비스가 실행한 앱의 PID/실행 경로를 식별할 수 없음.
+  - 프로세스 이름이 예상과 다르거나, 명령 실행 시점에 정보창/앱이 이미 닫혔거나, 서비스 실행 방식이 예상과 다를 가능성이 남아 있음. 어느 경우인지는 미확정.
+  - Build 1이 실제로 어느 앱 복사본에서 실행됐는지 아직 특정하지 못함.
+- 다음 단계:
+  1. 사용자가 명령 실행 시점에 Build 1 정보창이 실제로 열려 있었는지 확인.
+  2. 열려 있었다면 Activity Monitor에서 해당 창/프로세스를 확인하거나 macOS 애플리케이션 프로세스 목록을 이용해 실제 프로세스 이름을 찾는다.
+  3. PID가 확인되면 실행 파일 경로 및 해당 번들의 Build/Bundle ID/NSPortName을 읽기 전용으로 검사한다.
+- 안전 제한: 앱 복사본 삭제, 휴지통 비우기, Launch Services DB 초기화, 강제 재등록은 수행하지 않음.
+- 코드 변경: 없음.
+- 판정: **PROCESS SEARCH DID NOT IDENTIFY THE APP / BUILD 1 PROVIDER PATH STILL UNKNOWN / CONFIRM WINDOW STATE BEFORE NEXT DIAGNOSTIC**.
