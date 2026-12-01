@@ -2206,3 +2206,17 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   3. 원인과 안전한 수정 절차를 확정하기 전까지 앱 삭제/이동, 휴지통 비우기, Launch Services DB 초기화 및 강제 재등록은 하지 않음.
 - 코드 변경: 없음.
 - 판정: **FINDER SERVICE CONFIRMED RUNNING BUILD 1 FROM APPTRANSLOCATION**.
+
+
+### CHECKPOINT-2026-12-01-025 — 구버전 앱 제거 후 최신 앱으로 Finder 서비스 정상 실행
+
+- 날짜: 2026-12-01 (JST)
+- 사용자 확인: 이전 버전 앱을 삭제한 뒤 Finder 우클릭 서비스 실행 시 최신 프로그램으로 열림.
+- 판정:
+  - 동일한 Bundle ID(`com.neulbo.media-info`)와 Finder 서비스 포트(`neulbo MEDIA INFO`)를 가진 구버전 앱 복사본이 최신 앱보다 우선 선택되던 문제가, 구버전 앱 제거 후 해소된 것으로 사용자 테스트에서 확인됨.
+  - Build 1의 AppTranslocation 실행 경로 및 Build 1 메타데이터 확인에 이어, 실제 사용자 동작으로 최신 앱 실행을 검증함.
+  - 최신 앱의 정확한 빌드 번호가 이번 Finder 실행에서 다시 확인된 것은 아니므로, 최신 앱으로 연결된 사실과 Build 187 실행 확인은 구분해서 기록.
+- 변경 사항: 사용자가 직접 이전 버전 앱을 삭제함. assistant는 삭제 작업을 수행하지 않음.
+- 코드 변경: 없음.
+- 다음 단계: Finder 우클릭으로 정보창 표시, 전면 표시, 미디어 메타데이터 정확성, 지원 파일 형식별 동작을 실제 파일로 테스트. 이상이 없으면 현재 해결 상태를 기준으로 작업 일지 및 README의 설치/업데이트 안내를 보완할지 검토.
+- 판정: **FINDER SERVICE NOW OPENS THE CURRENT APP AFTER OLD APP REMOVAL (USER-VERIFIED)**.
