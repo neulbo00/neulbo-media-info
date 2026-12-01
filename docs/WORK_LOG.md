@@ -1973,3 +1973,21 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   3. Launch Services 중복 등록 정리 계획을 수립하되, 사용자 동의 전 앱 삭제/휴지통 비우기/DB 초기화는 하지 않는다.
   4. Finder 앱 종료 상태 cold launch 및 반복 호출 테스트를 수행한다.
 - 판정: **BUILD 187 ARTIFACT DOWNLOADED AND BUNDLE METADATA/ARM64 VERIFIED / USER MAC INSTALL AND FINDER ROUTING PENDING**.
+
+
+### CHECKPOINT-2026-12-01-012 — Build 187 다운로드 앱 설치 보고 및 실제 번들 확인 대기
+
+- 날짜: 2026-12-01 (JST)
+- 사용자 보고: Build 187 앱을 Downloads에 설치/압축 해제했으며, Finder에 표시되는 앱 이름은 **`늘보 미디어 인포 3`**로 설정되어 있음.
+- 아직 확인되지 않은 사항:
+  - 정확한 전체 경로 및 실제 번들 파일명(`.app` 확장자 포함 여부)
+  - 앱 번들의 `CFBundleIdentifier`, `CFBundleShortVersionString`, `CFBundleVersion`, `NSPortName`
+  - 이름이 바뀐 것이 단순 Finder 표시명 변경인지, 다른 앱 복사본인지 여부
+  - 해당 앱이 실제로 Build 187인지, Finder Services에 등록/선택되는지 여부
+- Build 187의 기준 정보는 CHECKPOINT-2026-12-01-011을 유지한다. 이름만으로 최신 빌드라고 판정하지 않는다.
+- 조치 원칙:
+  1. 현재 Downloads 앱을 삭제하거나 이름을 다시 바꾸지 않는다.
+  2. 앱 번들의 실제 메타데이터를 읽기 전용으로 확인한다.
+  3. Build 187 및 Bundle ID/service port가 일치하면 이후 정식 설치 경로를 정하고 Launch Services 중복 등록을 조사한다.
+- 코드 변경: 없음.
+- 판정: **USER REPORTS DOWNLOAD/EXTRACTION COMPLETE / APP NAME REPORTED AS `늘보 미디어 인포 3` / BUNDLE IDENTITY AND BUILD 187 NOT YET VERIFIED**.
