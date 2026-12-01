@@ -2050,3 +2050,26 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
 - 안전 제한: 앱 복사본 삭제, 휴지통 비우기, Launch Services DB 초기화, 강제 재등록은 수행하지 않음.
 - 코드 변경: 없음.
 - 판정: **PROCESS SEARCH DID NOT IDENTIFY THE APP / BUILD 1 PROVIDER PATH STILL UNKNOWN / CONFIRM WINDOW STATE BEFORE NEXT DIAGNOSTIC**.
+
+
+### CHECKPOINT-2026-12-01-016 — Build 1 정보창은 열렸으나 다른 앱 창 뒤에 표시됨
+
+- 날짜: 2026-12-01 (JST)
+- 사용자 추가 확인:
+  - 앞선 프로세스 검색 명령 실행 당시 미디어 정보창은 실제로 열려 있었음.
+  - 해당 정보창은 다른 프로그램 창 뒤편에 가려져 있었음.
+- 진단상 의미:
+  - Finder 서비스 호출로 정보창이 생성되었다는 점은 확인됨.
+  - 그러나 창이 전면으로 올라오지 않는 문제는 사용자 Mac의 Finder 콜드 런치 상황에서도 재현됨.
+  - 기존 PR #16의 foreground ordering 변경이 이 실제 상황을 해결하지 못했거나, Launch Services/서비스 호출 시점의 활성화 제약과 상호작용할 가능성이 있음. 구체 원인은 미확정.
+  - `pgrep -fl 'neulbo|MediaInfo'` 출력에 앱 본체가 없었던 것은, 정보창이 뒤에 열린 상태였다는 사실과 함께 재검토해야 함. 실행 프로세스 이름이 검색 패턴과 다를 가능성은 남아 있음.
+- 이슈 분리:
+  1. **서비스 제공자 라우팅:** Build 187 설치가 확인됐지만 Finder 호출 시 Build 1이 표시됨. 실제 선택된 앱 경로는 여전히 미확인.
+  2. **창 전면 표시:** 정보창은 생성되나 다른 앱 창 뒤에 가려짐. 사용자 Mac에서 재현 확인.
+- 다음 단계:
+  1. 정보창을 다시 열어 둔 상태에서 Activity Monitor의 프로세스 목록을 확인하고, 앱 이름/프로세스를 찾아 PID와 실제 경로를 식별한다.
+  2. 실행 경로가 확인되면 해당 앱 번들의 Build/Bundle ID/NSPortName을 읽기 전용으로 확인한다.
+  3. 라우팅 문제를 특정한 뒤, 전면 표시 문제는 Finder 서비스 콜드 런치/기존 앱 실행 상태를 나눠 별도 재현하고 코드와 호출 흐름을 재검토한다.
+- 안전 제한: 앱 복사본 삭제/이동, 휴지통 비우기, Launch Services DB 초기화 및 강제 재등록은 수행하지 않음.
+- 코드 변경: 없음.
+- 판정: **INFO WINDOW CREATION CONFIRMED / WINDOW REMAINS BEHIND OTHER APP / BUILD 1 PROVIDER PATH UNKNOWN / ROUTING AND FOREGROUND ISSUES TRACKED SEPARATELY**.
