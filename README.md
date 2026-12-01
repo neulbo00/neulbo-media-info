@@ -47,8 +47,8 @@ See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the current licensing r
 
 1. Install Xcode 16 or later.
 2. Install XcodeGen and MediaInfo for local development: `brew install xcodegen media-info`
-3. From this directory run: `swift Scripts/generate-app-icon.swift` then `xcodegen generate`
-4. Open `neulbo-media-info.xcodeproj` and build the `NeulboMediaInfo` scheme. The app will use the installed `mediainfo` command when available.
+3. From the repository root, run `bash Scripts/build-local.sh`. This generates the Xcode project and builds an ARM64 Release app with a build number derived from the current Git revision.
+4. The local development app uses the installed `mediainfo` command when available. The standalone MediaInfo runtime packaging and signature checks are performed by the GitHub Actions workflow.
 
 Minimum deployment target: macOS 14.0. Apple Silicon is the primary target.
 
