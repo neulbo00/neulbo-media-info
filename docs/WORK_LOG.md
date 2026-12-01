@@ -2182,3 +2182,27 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
 - 코드 변경: 없음.
 - 안전 제한: 앱 복사본 삭제/이동, 휴지통 비우기, Launch Services DB 초기화 및 강제 재등록은 수행하지 않음.
 - 판정: **FINDER SERVICE EXECUTABLE PATH CONFIRMED UNDER APPTRANSLOCATION / BUNDLE BUILD NUMBER STILL TO BE VERIFIED**.
+
+
+### CHECKPOINT-2026-12-01-024 — Finder 서비스가 실행한 구버전 빌드 확인
+
+- 날짜: 2026-12-01 (JST)
+- 사용자가 AppTranslocation 경로의 앱 번들에서 직접 읽은 `Contents/Info.plist` 결과:
+  - `CFBundleShortVersionString = 0.1.0`
+  - `CFBundleVersion = 1`
+  - `CFBundleIdentifier = com.neulbo.media-info`
+  - Finder 서비스 메시지: `analyzeService`
+  - 서비스 포트: `neulbo MEDIA INFO`
+  - 메뉴명: `미디어 정보 보기`
+  - 지원 유형: movie, video, audio, image, subtitle
+- 판정:
+  - Finder 서비스 호출이 실제로 Build 1 앱 복사본을 실행했다는 사실을 확인.
+  - 해당 실행 파일은 AppTranslocation 임시 경로 아래에 있음.
+  - Build 187 설치본 자체의 버전 설정 문제라기보다, macOS가 동일 Bundle ID / 서비스 포트의 구버전 앱 복사본을 서비스 제공자로 선택하는 등록/발견 문제로 범위를 좁힘.
+  - AppTranslocation은 macOS Gatekeeper의 앱 격리 실행 경로와 관련되지만, 현재 자료만으로 원본 앱의 정확한 위치나 격리 속성, Launch Services가 선택한 등록 항목의 출처까지 확정하지 않음.
+- 다음 단계:
+  1. 실행 중인 앱의 AppTranslocation 경로에서 원본 앱 위치를 역추적할 수 있는지, 그리고 기존 앱 복사본의 위치/격리 속성을 읽기 전용으로 조사.
+  2. Downloads에 둔 Build 187 설치본과 과거 앱 복사본의 Launch Services 서비스 등록 상태를 비교.
+  3. 원인과 안전한 수정 절차를 확정하기 전까지 앱 삭제/이동, 휴지통 비우기, Launch Services DB 초기화 및 강제 재등록은 하지 않음.
+- 코드 변경: 없음.
+- 판정: **FINDER SERVICE CONFIRMED RUNNING BUILD 1 FROM APPTRANSLOCATION**.
