@@ -2150,3 +2150,19 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
 - 안전 제한: 앱 복사본 삭제/이동, 휴지통 비우기, Launch Services DB 초기화 및 강제 재등록은 수행하지 않음.
 - 코드 변경: 없음.
 - 판정: **STALE PID DIAGNOSTICS DISCARDED / LIVE FINDER-SERVICE PID CAPTURE REQUIRED**.
+
+
+### CHECKPOINT-2026-12-01-022 — Activity Monitor에서 새 Finder 서비스 프로세스 PID 재확인
+
+- 날짜: 2026-12-01 (JST)
+- 사용자가 Finder 서비스로 정보창을 연 상태에서 Activity Monitor 스크린샷 제공.
+- 화면에서 확인되는 항목:
+  - 프로세스 이름: `neulbo MEDIA INFO`
+  - 현재 PID: `29942`
+  - 사용자: `neulbo`
+  - Activity Monitor는 `모든 프로세스` 보기이며 디스크 탭이 표시됨.
+- 이전 PID `29775`는 터미널 `ps` 조회 시점에 존재하지 않았고, 이번 스크린샷의 PID는 `29942`로 달라졌다. 따라서 이전 PID를 재사용하지 않는다.
+- 현재 화면은 프로세스 존재를 확인하지만 실행 파일의 전체 경로, 앱 번들 경로 및 Build 번호는 보여주지 않는다.
+- 다음 단계: Activity Monitor에서 해당 프로세스 행을 더블클릭해 프로세스 정보 창을 열고, 실행 파일 경로를 확인할 수 있는 세부 정보를 확보한다. 경로를 확인한 뒤 해당 앱의 Info.plist에서 Bundle ID/version/build/NSPortName을 읽기 전용으로 확인한다.
+- 코드 변경: 없음. 앱 삭제/이동, 휴지통 비우기, Launch Services DB 초기화 및 강제 재등록도 수행하지 않음.
+- 판정: **LIVE PROCESS PID 29942 CONFIRMED / EXECUTABLE AND APP BUNDLE PATH STILL UNKNOWN / PROCESS INFO DETAILS REQUIRED**.
