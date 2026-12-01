@@ -1926,3 +1926,19 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
 - 빌드 번호는 workflow run #187을 앱 번들에 주입하고 plist 검증에서 일치 확인.
 - 사용자 Mac에 설치/실행하지 않았으므로 Finder 서비스가 어느 앱 복사본을 선택하는지에 대한 검증은 여전히 남아 있음.
 - 판정: **ARM64 CI ARTIFACT AVAILABLE / BUILD 187 VERIFIED / USER MAC INSTALL AND FINDER ROUTING STILL PENDING**.
+
+
+### CHECKPOINT-2026-12-01-010 — Finder Test 앱의 구버전 출처 정정
+
+- 날짜: 2026-12-01 (JST)
+- 사용자 확인: `~/Applications/neulbo MEDIA INFO - Finder Test.app`은 최신 빌드에서 생성한 앱이 아니라 **이전 버전에서 만들어진 테스트 앱**이다.
+- 따라서 이 앱을 최신 구현 또는 최신 빌드의 대표 앱으로 취급하지 않는다. 기존 CHECKPOINT-2026-12-01-006의 버전/build 정보가 확인되지 않았다는 관찰은 유지하되, 최신 앱 여부에 관한 불확실성은 사용자 확인으로 해소되었다.
+- 현재 최신 CI 기준 산출물은 CHECKPOINT-2026-12-01-009의 Actions #187 Artifact(Build 187)이다. 단, 해당 Artifact를 사용자 Mac에 설치해 검증했다는 뜻은 아니다.
+- 남은 작업:
+  1. 사용자 Mac에서 실제로 최신 Actions #187 Artifact를 설치/압축 해제한 경로를 확인한다.
+  2. 그 앱의 Bundle ID, version/build, `NSPortName`, 실행 파일/CLI 및 서명 정보를 읽기 전용으로 확인한다.
+  3. 최신 앱을 정식 기준 앱으로 정한 뒤, 중복 앱 등록을 안전하게 정리할 방안을 결정한다.
+  4. Finder에서 앱이 종료된 상태의 cold launch와 반복 호출이 모두 동일한 앱으로 연결되는지 확인한다.
+- 조치 제한: 앱 삭제, 휴지통 비우기, Launch Services DB 초기화 및 강제 재등록은 아직 수행하지 않는다.
+- 코드 변경: 없음.
+- 판정: **FINDER TEST APP CONFIRMED AS LEGACY / LATEST CI ARTIFACT NOT YET INSTALLED OR VERIFIED ON USER MAC / ROUTING ISSUE OPEN**.
