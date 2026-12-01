@@ -2118,3 +2118,23 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
 - 안전 제한: 앱 복사본 삭제/이동, 휴지통 비우기, Launch Services DB 초기화 및 강제 재등록은 수행하지 않음.
 - 코드 변경: 없음.
 - 판정: **PID 29775 NOT PRESENT AT CHECK TIME / NO PRE-LAUNCH REQUIRED / PID 29734 TRANLOCATION PATH REMAINS THE BEST TRACE**.
+
+
+### CHECKPOINT-2026-12-01-020 — AppTranslocation 임시 경로 소멸 확인
+
+- 날짜: 2026-12-01 (JST)
+- 사용자가 PID 29734에서 과거 확인한 AppTranslocation 앱 경로를 대상으로 디렉터리 존재 여부 및 Info.plist 조회를 실행.
+- 결과: `AppTranslocation 경로가 더 이상 존재하지 않습니다.`
+- 판정:
+  - 해당 경로는 macOS AppTranslocation의 임시 실행 위치이며, 현재는 마운트/경로가 유지되지 않음.
+  - 과거 PID 29734가 해당 임시 경로에서 실행됐다는 증거는 유효하지만, 지금 그 경로에서 번들 메타데이터를 읽을 수는 없음.
+  - PID 29775는 별도 `ps` 확인에서 존재하지 않았음.
+  - 앱을 수동으로 미리 실행하지 않는다는 테스트 원칙을 유지한다.
+- 다음 단계:
+  1. Finder에서 앱이 종료된 상태로 미디어 파일 우클릭 → **미디어 정보 보기**를 다시 호출한다.
+  2. 정보창이 열리면 Activity Monitor에서 `neulbo MEDIA INFO` 프로세스를 즉시 찾아 현재 PID를 확인한다.
+  3. 그 현재 PID에 대해 즉시 `lsof -a -p <현재PID> -d txt -Fn 2>/dev/null | head -20`을 실행해 실행 경로를 수집한다.
+  4. 경로가 확보되면 즉시 같은 세션에서 Info.plist의 Bundle ID/version/build를 읽는다. AppTranslocation 경로는 서비스 종료/재호출 후 사라질 수 있으므로 지체하지 않는다.
+- 안전 제한: 앱 삭제/이동, 휴지통 비우기, Launch Services DB 초기화 및 강제 재등록은 수행하지 않음.
+- 코드 변경: 없음.
+- 판정: **OLD APPTRANSLOCATION PATH EXPIRED / HISTORICAL PID 29734 PATH EVIDENCE RETAINED / NEED FRESH PID AND PATH DURING FINDER SERVICE SESSION**.
