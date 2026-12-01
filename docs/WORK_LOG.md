@@ -2105,3 +2105,16 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
 - 안전 제한: 앱 복사본 삭제/이동, 휴지통 비우기, Launch Services DB 초기화 및 강제 재등록은 수행하지 않음.
 - 코드 변경: 없음.
 - 판정: **PID 29775 PATH NOT RETURNED / PID 29734 TRANLOCATION PATH CONFIRMED / CURRENT PID NEEDS IMMEDIATE VALIDATION**.
+
+
+### CHECKPOINT-2026-12-01-019 — PID 29775 프로세스 생존 확인 결과 없음
+
+- 날짜: 2026-12-01 (JST)
+- 사용자가 `ps -p 29775 -o pid=,comm=` 실행. 출력이 비어 있었음.
+- 판정: 조회 시점에 PID 29775 프로세스는 확인되지 않음. 이 PID는 현재 유효한 앱 프로세스 PID가 아니므로 이 번호로 추가 `lsof`를 반복하지 않는다.
+- 사용자가 앱을 미리 실행할 필요는 없음. 목표는 앱이 종료된 상태에서 Finder 서비스를 호출해 앱/정보창이 자동으로 생성되는 것임.
+- 유효한 기존 증거: PID 29734의 `lsof` 출력에서 실행 경로가 AppTranslocation 아래의 `neulbo MEDIA INFO.app`로 확인됨. 이 경로가 현재도 존재하는지 확인한 뒤 Info.plist의 Bundle ID/version/build/service port를 읽기 전용으로 조사한다.
+- 다음 단계: PID 29734에서 확보한 정확한 AppTranslocation 앱 경로를 대상으로 번들 디렉터리 존재 여부와 Info.plist 메타데이터를 읽기 전용 조회한다. 경로가 사라졌다면 Finder 서비스 재호출 후 Activity Monitor에서 그 순간의 PID를 다시 확인한다.
+- 안전 제한: 앱 복사본 삭제/이동, 휴지통 비우기, Launch Services DB 초기화 및 강제 재등록은 수행하지 않음.
+- 코드 변경: 없음.
+- 판정: **PID 29775 NOT PRESENT AT CHECK TIME / NO PRE-LAUNCH REQUIRED / PID 29734 TRANLOCATION PATH REMAINS THE BEST TRACE**.
