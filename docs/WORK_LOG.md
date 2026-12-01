@@ -2166,3 +2166,19 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
 - 다음 단계: Activity Monitor에서 해당 프로세스 행을 더블클릭해 프로세스 정보 창을 열고, 실행 파일 경로를 확인할 수 있는 세부 정보를 확보한다. 경로를 확인한 뒤 해당 앱의 Info.plist에서 Bundle ID/version/build/NSPortName을 읽기 전용으로 확인한다.
 - 코드 변경: 없음. 앱 삭제/이동, 휴지통 비우기, Launch Services DB 초기화 및 강제 재등록도 수행하지 않음.
 - 판정: **LIVE PROCESS PID 29942 CONFIRMED / EXECUTABLE AND APP BUNDLE PATH STILL UNKNOWN / PROCESS INFO DETAILS REQUIRED**.
+
+
+### CHECKPOINT-2026-12-01-023 — Activity Monitor에서 Finder 서비스 앱의 실제 실행 경로 확인
+
+- 날짜: 2026-12-01 (JST)
+- 사용자가 Activity Monitor의 프로세스 정보에서 복사한 열린 파일 경로:
+  `/private/var/folders/cn/6_09sp216cz0428t4cn8sqsw0000gn/T/AppTranslocation/5C05F3BD-412E-475F-912C-539C4EC59CF6/d/neulbo MEDIA INFO.app/Contents/MacOS/neulbo MEDIA INFO`
+- 판정:
+  - Finder 서비스로 실행된 앱 본체의 경로가 macOS AppTranslocation 임시 위치임을 확인.
+  - 이는 Downloads의 Build 187 앱 경로가 아니라 AppTranslocation 아래의 앱 복사본에서 실행됐음을 보여준다.
+  - 다만 이 경로의 앱 번들 버전/빌드 번호는 아직 확인하지 않았으므로 Build 1인지 여부는 이 경로만으로 단정하지 않는다.
+  - AppTranslocation 경로는 프로세스 종료 후 사라질 수 있으므로, 실행 중인 동안 해당 앱의 Info.plist를 즉시 읽어 Bundle ID, short version, build number, Finder service metadata를 확인한다.
+- 다음 단계: 앱 프로세스가 살아 있는 동안 아래 경로의 `Contents/Info.plist`에서 메타데이터를 읽기 전용으로 확인한다. 이후 실제 Launch Services 등록 및 배포 앱의 격리(quarantine) 상태를 별도 검토하되, 삭제/초기화는 하지 않는다.
+- 코드 변경: 없음.
+- 안전 제한: 앱 복사본 삭제/이동, 휴지통 비우기, Launch Services DB 초기화 및 강제 재등록은 수행하지 않음.
+- 판정: **FINDER SERVICE EXECUTABLE PATH CONFIRMED UNDER APPTRANSLOCATION / BUNDLE BUILD NUMBER STILL TO BE VERIFIED**.
