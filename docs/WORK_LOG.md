@@ -2073,3 +2073,22 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
 - 안전 제한: 앱 복사본 삭제/이동, 휴지통 비우기, Launch Services DB 초기화 및 강제 재등록은 수행하지 않음.
 - 코드 변경: 없음.
 - 판정: **INFO WINDOW CREATION CONFIRMED / WINDOW REMAINS BEHIND OTHER APP / BUILD 1 PROVIDER PATH UNKNOWN / ROUTING AND FOREGROUND ISSUES TRACKED SEPARATELY**.
+
+
+### CHECKPOINT-2026-12-01-017 — Activity Monitor에서 Build 1 프로세스 PID 확인
+
+- 날짜: 2026-12-01 (JST)
+- 사용자가 Build 1 정보창이 열린 상태에서 Activity Monitor 스크린샷 제공.
+- 스크린샷에서 확인되는 항목:
+  - 프로세스 이름: `neulbo MEDIA INFO`
+  - PID: `29734`
+  - 사용자: `neulbo`
+  - 디스크 탭에서 읽은 바이트 537 KB, 쓴 바이트 0바이트로 표시.
+  - 사용자는 해당 프로세스가 Build 1이라고 확인.
+- 정정:
+  - 직전 CHECKPOINT-016의 `pgrep` 검색 결과는 앱 프로세스가 없다는 의미가 아니며, 실제 앱이 실행 중인 상태에서도 검색 명령으로 식별되지 않았음.
+  - Activity Monitor가 실제 프로세스와 PID를 확인해 주었으므로, 다음 진단은 프로세스 이름 검색이 아니라 PID `29734`를 직접 대상으로 한다.
+- 다음 단계: 정보창을 열린 상태로 유지하고 `lsof -a -p 29734 -d txt -Fn` 등으로 실제 실행 파일 경로를 읽기 전용 확인한다. 이후 해당 앱 번들의 Build/Bundle ID/NSPortName을 확인한다.
+- 안전 제한: 앱 삭제/이동, 휴지통 비우기, Launch Services DB 초기화 및 강제 재등록은 수행하지 않음.
+- 코드 변경: 없음.
+- 판정: **BUILD 1 PROCESS CONFIRMED IN ACTIVITY MONITOR / PID 29734 / EXECUTABLE PATH STILL TO BE IDENTIFIED**.
