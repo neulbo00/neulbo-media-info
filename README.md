@@ -54,7 +54,20 @@ Minimum deployment target: macOS 14.0. Apple Silicon is the primary target.
 
 ## App version and icon
 
-The development version is `0.1.0` (build `1`). The version is embedded in the app bundle for Finder's Get Info panel and shown in the app's About panel and sidebar. The custom macOS AppIcon asset catalog is generated from `Sources/NeulboMediaInfo/Resources/AppIcon.svg` by `Scripts/generate-app-icon.swift`.
+The app uses two separate version fields:
+
+- **Marketing version** (`MARKETING_VERSION`, currently `0.1.0`): the user-facing release version. Bump this deliberately when preparing a feature, fix, or release; semantic version changes should not be guessed automatically.
+- **Build number** (`CURRENT_PROJECT_VERSION`): generated automatically. GitHub Actions uses the workflow run number, so each CI build receives a new increasing number. Local Release builds use the current Git commit count through `Scripts/build-local.sh`. Rebuilding the same commit intentionally keeps the same build number.
+
+Both values are embedded in `Info.plist`, shown in the About panel, and available in Finder's Get Info panel. The custom macOS AppIcon asset catalog is generated from `Sources/NeulboMediaInfo/Resources/AppIcon.svg` by `Scripts/generate-app-icon.swift`.
+
+For a local Apple Silicon Release build:
+
+```bash
+bash Scripts/build-local.sh
+```
+
+Use the script rather than the Xcode GUI's default build number when creating a uniquely identified test build.
 
 ## Distribution checklist
 
