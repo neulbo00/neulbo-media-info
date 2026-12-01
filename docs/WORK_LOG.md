@@ -1858,3 +1858,33 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   4. 정리 후 Finder 서비스 메뉴의 반복 호출 및 앱 종료 상태 cold launch를 검증한다.
 - 코드 변경: 없음. Finder 서비스 제공자 선택 문제의 진단 단계이며, PR #16의 창 전면 표시와는 별도 이슈.
 - 판정: **DUPLICATE APP COPIES AND 48 SERVICE REGISTRATION ENTRIES CONFIRMED / EXACT SELECTED PROVIDER NOT YET IDENTIFIED / NO DELETION OR DATABASE RESET**.
+
+
+### CHECKPOINT-2026-12-01-007 — 앱 버전과 빌드 번호 자동 관리 추가
+
+- 날짜: 2026-12-01 (JST)
+- 사용자 요청: 새 프로그램 빌드 때 버전 표기가 자동으로 구분/증가해야 하는지 확인하고, 가능한 자동화를 적용.
+- 기존 상태 확인:
+  - `project.yml`의 `MARKETING_VERSION`은 `0.1.0`, `CURRENT_PROJECT_VERSION`은 `1`로 고정되어 있었음.
+  - `Info.plist`는 두 값을 각각 `CFBundleShortVersionString`과 `CFBundleVersion`에 연결하고 있음.
+  - About 패널은 앱 버전과 Build 번호를 표시하고 있음.
+  - 기존 CI workflow는 빌드 메타데이터 검증에서 앱 버전 `0.1.0`, Build `1`을 하드코딩해 다음 빌드 구분을 막고 있었음.
+- 변경 사항(브랜치 `automation/version-build-number`):
+  1. GitHub Actions 빌드 시 `CURRENT_PROJECT_VERSION`에 `GITHUB_RUN_NUMBER`를 주입. CI 실행마다 증가하는 빌드 번호를 사용.
+  2. CI 검증은 앱 버전의 SemVer 형식(`major.minor.patch`)을 확인하고, 앱 번들의 Build 값이 해당 workflow run number와 정확히 같은지 확인하도록 변경.
+  3. 로컬 Release 빌드용 `Scripts/build-local.sh` 추가. 현재 Git commit count를 Build 번호로 넣고, 빌드 후 앱 번들의 Version/Build 값을 출력.
+  4. README의 빌드 및 버전 정책을 갱신.
+- 버전 정책:
+  - 사용자에게 보이는 제품 버전(`MARKETING_VERSION`)은 기능/수정/배포 범위를 판단해 의도적으로 올린다. 의미가 다른 버전을 자동 추측해 올리는 것은 피한다.
+  - 빌드 번호(`CURRENT_PROJECT_VERSION`)는 CI에서 자동 증가하며, 로컬은 현재 Git revision 기준으로 재현 가능하게 생성한다. 같은 커밋을 다시 빌드하면 같은 번호가 유지된다.
+  - Xcode GUI에서 직접 빌드하면 프로젝트 기본값 Build `1`이 사용될 수 있으므로, 고유한 로컬 테스트 빌드는 `bash Scripts/build-local.sh`를 사용한다.
+- 검증 상태:
+  - GitHub 파일 변경 내용 재조회 및 workflow/script/README의 변경 내용 확인 완료.
+  - PR CI 실행 전이므로 실제 Xcode 빌드 및 plist 검증은 **PENDING**.
+  - 로컬 사용자 Mac의 실행/설치/ Finder 라우팅은 이번 변경으로 검증하지 않았으며 해결된 것으로 간주하지 않음.
+- 관련 변경 커밋:
+  - Workflow: `c8f15ad549ae7b9f3c35490be84b588b8bf8ad7f`
+  - README version policy: `69c50b4641be75885c6ff870ce23c0d6d7329af3`
+  - Local build script: `2d6c4598fec22822b94ae66af97e6d66cda1ec44`
+  - README build instructions: `(same branch, follow-up commit)`
+- 판정: **BUILD NUMBER AUTOMATION IMPLEMENTED ON FEATURE BRANCH / CI VALIDATION PENDING / MARKETING VERSION REMAINS INTENTIONALLY MANAGED**.

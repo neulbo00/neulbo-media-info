@@ -47,14 +47,27 @@ See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the current licensing r
 
 1. Install Xcode 16 or later.
 2. Install XcodeGen and MediaInfo for local development: `brew install xcodegen media-info`
-3. From this directory run: `swift Scripts/generate-app-icon.swift` then `xcodegen generate`
-4. Open `neulbo-media-info.xcodeproj` and build the `NeulboMediaInfo` scheme. The app will use the installed `mediainfo` command when available.
+3. From the repository root, run `bash Scripts/build-local.sh`. This generates the Xcode project and builds an ARM64 Release app with a build number derived from the current Git revision.
+4. The local development app uses the installed `mediainfo` command when available. The standalone MediaInfo runtime packaging and signature checks are performed by the GitHub Actions workflow.
 
 Minimum deployment target: macOS 14.0. Apple Silicon is the primary target.
 
 ## App version and icon
 
-The development version is `0.1.0` (build `1`). The version is embedded in the app bundle for Finder's Get Info panel and shown in the app's About panel and sidebar. The custom macOS AppIcon asset catalog is generated from `Sources/NeulboMediaInfo/Resources/AppIcon.svg` by `Scripts/generate-app-icon.swift`.
+The app uses two separate version fields:
+
+- **Marketing version** (`MARKETING_VERSION`, currently `0.1.0`): the user-facing release version. Bump this deliberately when preparing a feature, fix, or release; semantic version changes should not be guessed automatically.
+- **Build number** (`CURRENT_PROJECT_VERSION`): generated automatically. GitHub Actions uses the workflow run number, so each CI build receives a new increasing number. Local Release builds use the current Git commit count through `Scripts/build-local.sh`. Rebuilding the same commit intentionally keeps the same build number.
+
+Both values are embedded in `Info.plist`, shown in the About panel, and available in Finder's Get Info panel. The custom macOS AppIcon asset catalog is generated from `Sources/NeulboMediaInfo/Resources/AppIcon.svg` by `Scripts/generate-app-icon.swift`.
+
+For a local Apple Silicon Release build:
+
+```bash
+bash Scripts/build-local.sh
+```
+
+Use the script rather than the Xcode GUI's default build number when creating a uniquely identified test build.
 
 ## Distribution checklist
 
