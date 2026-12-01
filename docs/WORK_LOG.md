@@ -1942,3 +1942,34 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
 - 조치 제한: 앱 삭제, 휴지통 비우기, Launch Services DB 초기화 및 강제 재등록은 아직 수행하지 않는다.
 - 코드 변경: 없음.
 - 판정: **FINDER TEST APP CONFIRMED AS LEGACY / LATEST CI ARTIFACT NOT YET INSTALLED OR VERIFIED ON USER MAC / ROUTING ISSUE OPEN**.
+
+
+### CHECKPOINT-2026-12-01-011 — GitHub Actions Build 187 산출물 직접 검사
+
+- 날짜: 2026-12-01 (JST)
+- GitHub Actions Artifact ID `15437214495`를 다운로드해 ZIP 내부를 직접 검사했다.
+- 외부 Artifact ZIP:
+  - 파일: `neulbo-media-info-build-187.zip`
+  - SHA-256: 기존 CHECKPOINT-2026-12-01-009에 기록한 `fdc57b35d98374964598f72e7f7e8e3e4655b1a4ecde4c303c7832e75a541333`와 일치.
+  - 내부에 앱 패키지 ZIP `neulbo-media-info-arm64.zip` 포함.
+- 내부 앱 패키지 ZIP SHA-256: `cb1b626305005f2d067c535025f4fb62f16d664d18e6e2431c79c1aa535509ff`.
+- 앱 번들 Info.plist에서 직접 확인:
+  - `CFBundleIdentifier=com.neulbo.media-info`
+  - `CFBundleShortVersionString=0.1.0`
+  - `CFBundleVersion=187`
+  - `CFBundleExecutable=neulbo MEDIA INFO`
+  - `LSMinimumSystemVersion=14.0`
+  - Finder service: `NSMessage=analyzeService`, `NSPortName=neulbo MEDIA INFO`, 메뉴명 `미디어 정보 보기`, `NSRequiredContext={}`.
+  - `NSSendFileTypes`: public.movie, public.video, public.audio, public.image, public.subtitle.
+- `file` 검사로 앱 실행 파일, MediaInfo CLI, libmediainfo 및 libzen이 모두 Mach-O ARM64임을 확인했다.
+- CI Run #187에서 코드 서명 및 서명 검증 단계가 SUCCESS였다는 기존 기록은 유지한다. 이번 컨테이너 검사에서는 macOS `codesign` 명령으로 서명을 재검증하지 않았다.
+- 중요한 한계:
+  - Build 187 아카이브의 구조, plist 메타데이터, Mach-O 아키텍처 확인은 완료.
+  - 사용자 Mac에 설치/실행/등록하지 않았으므로 Launch Services가 이 앱을 선택하는지, Finder 콜드 런치 및 반복 호출이 정상인지 미검증.
+  - 동일 Bundle ID/NSPortName을 가진 구버전 앱 복사본 및 과거 등록 흔적은 아직 정리하지 않았다.
+- 다음 단계:
+  1. 사용자가 Build 187 앱을 `~/Applications/neulbo MEDIA INFO.app`의 단일 기준 경로에 배치한다.
+  2. 사용자 Mac에서 해당 앱의 실제 경로, version/build, Bundle ID, service port, 실행 중 프로세스 경로를 읽기 전용으로 확인한다.
+  3. Launch Services 중복 등록 정리 계획을 수립하되, 사용자 동의 전 앱 삭제/휴지통 비우기/DB 초기화는 하지 않는다.
+  4. Finder 앱 종료 상태 cold launch 및 반복 호출 테스트를 수행한다.
+- 판정: **BUILD 187 ARTIFACT DOWNLOADED AND BUNDLE METADATA/ARM64 VERIFIED / USER MAC INSTALL AND FINDER ROUTING PENDING**.
