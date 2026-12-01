@@ -1909,3 +1909,20 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   - 이번 CI는 GitHub macOS ARM64 runner에서 검증한 결과이며, 사용자 Mac에 앱을 설치하거나 Finder 서비스 라우팅을 확인한 것은 아님.
   - 제품 버전(`MARKETING_VERSION`)은 여전히 의미 기반으로 관리하고, Build 번호만 자동 생성한다.
 - 판정: **PR #18 CI PASS / MERGED TO MAIN / LOCAL MAC AND FINDER VALIDATION PENDING**.
+
+
+### CHECKPOINT-2026-12-01-009 — 자동 빌드 산출물 확인
+
+- 날짜: 2026-12-01 (JST)
+- PR #18 CI 산출물 확인:
+  - Artifact: `neulbo-media-info-arm64`
+  - Artifact ID: `15437214495`
+  - 크기: 4,474,899 bytes
+  - SHA-256: `fdc57b35d98374964598f72e7f7e8e3e4655b1a4ecde4c303c7832e75a541333`
+  - 만료 예정: 2026-12-15 00:20:47 UTC
+  - 다운로드/보관 페이지: https://github.com/neulbo00/neulbo-media-info/actions/runs/46544299187
+- CI 세부 단계 13개 확인:
+  - ARM64 runner 확인, Xcode 프로젝트 생성, 앱 빌드, MediaInfo runtime stage/verify, synthetic WAV 검사, 앱 번들 및 Finder Services plist 검사, 코드 서명/서명 검증, ZIP 업로드 모두 SUCCESS.
+- 빌드 번호는 workflow run #187을 앱 번들에 주입하고 plist 검증에서 일치 확인.
+- 사용자 Mac에 설치/실행하지 않았으므로 Finder 서비스가 어느 앱 복사본을 선택하는지에 대한 검증은 여전히 남아 있음.
+- 판정: **ARM64 CI ARTIFACT AVAILABLE / BUILD 187 VERIFIED / USER MAC INSTALL AND FINDER ROUTING STILL PENDING**.
