@@ -1991,3 +1991,21 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   3. Build 187 및 Bundle ID/service port가 일치하면 이후 정식 설치 경로를 정하고 Launch Services 중복 등록을 조사한다.
 - 코드 변경: 없음.
 - 판정: **USER REPORTS DOWNLOAD/EXTRACTION COMPLETE / APP NAME REPORTED AS `늘보 미디어 인포 3` / BUNDLE IDENTITY AND BUILD 187 NOT YET VERIFIED**.
+
+
+### CHECKPOINT-2026-12-01-013 — 사용자 Mac에서 Build 187 확인
+
+- 날짜: 2026-12-01 (JST)
+- 사용자 확인: Downloads의 **`늘보 미디어 인포 3`** 앱 정보에서 Build 번호 **187** 확인.
+- 따라서 이 앱은 최신 GitHub Actions Build 187 테스트 산출물로 식별되었다.
+- 테스트 기준 앱 이름/위치:
+  - 표시명: `늘보 미디어 인포 3`
+  - 위치: Downloads (사용자 보고)
+  - Bundle ID / 서비스 포트는 Build 187 산출물 기준 `com.neulbo.media-info` / `neulbo MEDIA INFO`; 사용자 Mac 설치본에서의 직접 재확인은 아직 미실시.
+- 다음 단계:
+  1. 이 앱을 실행하거나 Finder에서 선택한 미디어 파일에 대해 **미디어 정보 보기**를 호출한다.
+  2. 앱이 종료된 상태의 첫 호출(cold launch)에서 Build 187이 실행되는지 확인한다.
+  3. 정보창을 닫은 뒤 다시 호출해도 같은 Build 187 앱이 열리는지 확인한다.
+  4. 이후 앱 실행 중 호출과 복수 파일 선택을 별도로 검사한다.
+- 아직 수행하지 않은 작업: 구버전 앱 삭제/이동, Launch Services DB 초기화, 강제 재등록.
+- 판정: **BUILD 187 CONFIRMED BY USER ON MAC / FINDER SERVICE ROUTING TEST PENDING**.
