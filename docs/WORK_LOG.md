@@ -2138,3 +2138,15 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
 - 안전 제한: 앱 삭제/이동, 휴지통 비우기, Launch Services DB 초기화 및 강제 재등록은 수행하지 않음.
 - 코드 변경: 없음.
 - 판정: **OLD APPTRANSLOCATION PATH EXPIRED / HISTORICAL PID 29734 PATH EVIDENCE RETAINED / NEED FRESH PID AND PATH DURING FINDER SERVICE SESSION**.
+
+
+### CHECKPOINT-2026-12-01-021 — 다음 진단 절차를 실시간 PID 캡처로 전환
+
+- 날짜: 2026-12-01 (JST)
+- 기존 PID 29734는 AppTranslocation 임시 경로를 보여준 과거 증거이며, 경로가 사라져 현재 메타데이터를 조회할 수 없음.
+- PID 29775는 `ps` 조회에서 존재하지 않아 현재 진단 대상으로 사용하지 않음.
+- 다음 절차는 앱을 미리 실행하지 않고, 앱 종료 상태에서 Finder 서비스를 호출한 뒤 정보창이 열린 동안 Activity Monitor에서 **그 순간의 현재 PID**를 확인해 즉시 `ps`와 `lsof`로 경로를 수집하는 방식으로 진행한다.
+- PID를 재사용하거나 이전 PID를 추측하지 않는다.
+- 안전 제한: 앱 복사본 삭제/이동, 휴지통 비우기, Launch Services DB 초기화 및 강제 재등록은 수행하지 않음.
+- 코드 변경: 없음.
+- 판정: **STALE PID DIAGNOSTICS DISCARDED / LIVE FINDER-SERVICE PID CAPTURE REQUIRED**.
