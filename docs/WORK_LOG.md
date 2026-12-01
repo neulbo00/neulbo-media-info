@@ -2009,3 +2009,22 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   4. 이후 앱 실행 중 호출과 복수 파일 선택을 별도로 검사한다.
 - 아직 수행하지 않은 작업: 구버전 앱 삭제/이동, Launch Services DB 초기화, 강제 재등록.
 - 판정: **BUILD 187 CONFIRMED BY USER ON MAC / FINDER SERVICE ROUTING TEST PENDING**.
+
+
+### CHECKPOINT-2026-12-01-014 — Finder 서비스가 Build 1 앱으로 연결되는 현상 재현
+
+- 날짜: 2026-12-01 (JST)
+- 사용자 테스트 보고: Build 187 앱을 기준으로 Finder에서 앱이 종료된 상태의 **미디어 정보 보기** 서비스를 호출했으나, 연결되어 열린 앱의 빌드 번호가 **1**로 표시됨.
+- 판정:
+  - Build 187 설치 자체는 사용자 확인 완료(CHECKPOINT-013).
+  - Finder 서비스 호출은 여전히 Build 1 앱으로 연결되는 것으로 사용자 관찰됨.
+  - 따라서 Finder 서비스 제공자 선택/Launch Services 중복 등록 문제는 해결되지 않음.
+  - Build 1 앱의 실제 실행 경로 및 번들 정체는 아직 미확인. 사용자가 본 Build 1 표시가 어느 앱 복사본에서 나온 것인지 확인해야 함.
+- 다음 진단:
+  1. Finder 서비스로 정보창을 연 상태를 유지한다.
+  2. 실행 중인 `neulbo MEDIA INFO` 프로세스의 PID 및 실제 실행 파일 경로를 읽기 전용으로 수집한다.
+  3. 해당 경로의 Info.plist에서 Bundle ID, version/build, NSPortName을 확인한다.
+  4. 실제 선택된 앱 경로를 확정한 뒤 Launch Services 등록 정리 방안을 결정한다.
+- 안전 제한: 앱 복사본 삭제/이동, 휴지통 비우기, Launch Services DB 초기화 및 강제 재등록은 아직 수행하지 않는다.
+- 코드 변경: 없음.
+- 판정: **FINDER SERVICE STILL ROUTES TO BUILD 1 / SELECTED APP PATH NOT YET IDENTIFIED / READ-ONLY PROCESS PATH DIAGNOSTIC REQUIRED**.
