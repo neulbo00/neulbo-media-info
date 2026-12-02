@@ -58,7 +58,7 @@ final class MediaFieldFormattingTests: XCTestCase {
     func testDropFrameTimecodeSkipsTwoLabelsAtMinuteBoundary() {
         XCTAssertEqual(
             MediaTimecodeFormatter.format(
-                durationMilliseconds: 60_000,
+                durationMilliseconds: 60_060,
                 frameRate: 30_000.0 / 1_001.0,
                 dropFrame: true
             ),
