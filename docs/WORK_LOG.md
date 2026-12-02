@@ -2256,3 +2256,38 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   - 다음 단계: PR 생성 후 GitHub Actions 빌드 통과 확인. 이후 사용자의 Mac에서 Build artifact를 설치해 MXF/MOV/MP4/WAV 등 실제 파일의 값과 단위가 맞는지 확인.
 - 코드 변경: 있음. UI 레이아웃은 변경하지 않고 모델의 표시값 포맷터만 추가.
 - 판정: **DISPLAY-ONLY UNIT FORMATTING IMPLEMENTED / RAW METADATA PRESERVED / BUILD AND REAL-FILE VALIDATION PENDING**.
+
+
+### CHECKPOINT-2026-12-02-027 — 표시 단위 CI 통과 및 PR #19 병합
+
+- 날짜: 2026-12-02 (JST)
+- PR: [#19 Add units to displayed media metadata values](https://github.com/neulbo00/neulbo-media-info/pull/19)
+- 병합: **완료**, squash merge
+- 병합 커밋: `dcbcd87537ebb86202c1154a901d50c4c6fa4c1d`
+- CI:
+  - Actions run ID: `46802854356`, run number `207`
+  - build job: **completed / success**
+  - ARM64 app artifact: `neulbo-media-info-arm64`
+  - Artifact ID: `15567032320`
+  - Artifact SHA-256: `60000f4f5a94c113e0b03e3620188c54fe5ddaadca1f35fb442d96fcb7fa8fc3`
+  - [Actions run](https://github.com/neulbo00/neulbo-media-info/actions/runs/46802854356)
+  - Artifact 만료: 2026-12-16 03:30 UTC
+- 변경 파일: `Sources/NeulboMediaInfo/MediaModels.swift`, `docs/WORK_LOG.md`
+- 구현: MediaField 표시값에 파일 크기, 비트레이트, 재생 시간, 지연, 샘플링 주파수, 프레임레이트, 픽셀 크기, 비트 심도, 프레임 수, 채널 수 등의 단위를 적용. 원본 typed value와 RAW MediaInfo JSON은 그대로 보존.
+- 테스트 기준 자료: 사용자가 제공한 MediaInfoLib 26.10 JSON.
+  - 대상은 MXF가 아니라 MOV 컨테이너의 ProRes 422 LT 파일임.
+  - General: FileSize 28,961,081,344 bytes, OverallBitRate 101,452,524 bit/s, Duration 2,283.715 ms 단위의 MediaInfo 시간값(실제 재생 시간 2,283.715초), FrameRate 29.970.
+  - Video: ProRes 422 LT, 1920×1080, 99,142,860 bit/s, Interlaced / TFF, 4:2:2.
+  - Audio: PCM, 24-bit, 48,000 Hz, 2 channels.
+  - 별도 QuickTime timecode track 존재.
+- 사용자 피드백: 정보창 표시값이 통과한 것으로 보인다고 보고. 이 피드백은 긍정적인 예비 확인으로 기록하며, 구체적인 화면 캡처/앱 빌드 번호/실제 Finder 경로가 함께 확인된 완전한 재현 검증으로 확대 해석하지 않음.
+- 검증 구분:
+  - 코드 및 ARM64 CI 빌드: **PASS**
+  - PR 병합: **완료**
+  - 제공 JSON의 메타데이터 기준값 확인: **PASS**
+  - 병합 후 새 main Artifact를 사용자 Mac에 설치한 Finder 실파일 테스트: **별도 확인 필요**
+- 다음 단계:
+  1. 최신 main의 후속 CI/Artifact 상태를 확인하고, 사용자가 실제 Finder 우클릭으로 ProRes MOV를 열어 표시값과 RAW JSON이 일치하는지 확인.
+  2. 동일한 표시 포맷을 MXF, MP4, WAV 등에서 점검. MXF는 실제 MXF fixture로 별도 검증.
+  3. FileSize / StreamSize 표시가 실제 UI의 요약 영역과 트랙 상세 영역 어디에 노출되는지 확인. 현재 PR은 MediaField.value 경로를 포맷하며, 별도 요약용 MediaInspection.fileSize 연결 여부와는 구분.
+- 판정: **PR #19 MERGED / ARM64 CI PASS / USER REPORTS DISPLAY VALUES APPEAR TO PASS / POST-MERGE FINDER VALIDATION STILL REQUIRED**.
