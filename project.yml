@@ -36,6 +36,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.neulbo.media-info.tests
         GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/neulbo MEDIA INFO.app/Contents/MacOS/neulbo MEDIA INFO"
+        BUNDLE_LOADER: "$(TEST_HOST)"
 schemes:
   NeulboMediaInfo:
     build:
