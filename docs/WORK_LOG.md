@@ -13,10 +13,10 @@
 ## 최신 상태 스냅샷 (2026-12-02 JST)
 
 - PR #19, PR #20: 모두 main 병합 완료.
-- 최신 main 커밋: `0d1843be261e534e486941b0cd8ca1a33df30e3d`.
-- 최신 main GitHub Actions Build #211 (Run ID `46805527787`): **SUCCESS**.
-- 최신 ARM64 Artifact: `neulbo-media-info-arm64`, ID `15568022786`, SHA-256 `30d7db4b6067640e8e75963ff1a0859002d4f4b81f52e5c85954a76d894a642d`, 만료 2026-12-16 03:52 UTC.
-- Build #211에서 ARM64 빌드, 번들 MediaInfo 런타임, 합성 WAV 분석, Finder Services 번들 등록, 코드 서명 및 Artifact 업로드가 성공.
+- 최신 main 커밋: `bcdbdf62bd5efec7ef63cb0e3e2f410568f8dc22` (PR #24 squash merge).
+- 최신 main GitHub Actions Build #234 (Run ID `46817975837`): **SUCCESS**.
+- 최신 ARM64 Artifact: `neulbo-media-info-arm64`, ID `15573408637`, 크기 4,493,999 bytes, SHA-256 `83af2ef49b2913a700db6ff2466da43a4a31761d4fca353fea7bd3a24d3e99b0`, 만료 2026-12-16 05:36 UTC.
+- Build #234에서 XCTest 회귀 테스트, ARM64 빌드, 번들 MediaInfo 런타임, 합성 WAV 분석, Finder Services 번들 등록, 코드 서명 및 Artifact 업로드가 성공.
 - **중요한 한계:** Build #211은 합성 WAV CI 테스트다. 사용자 ProRes MOV/MXF의 실제 정보창 표시, Finder 콜드 런치, 정보창 전면 표시를 검증한 결과가 아니다.
 - 다음 우선순위는 Build #211 Artifact를 사용자 Mac에서 실제 Finder 우클릭으로 시험하는 것. ProRes 422 LT MOV의 General / Video / Audio / Other(Timecode) 분류, 단위 표시, RAW JSON 대조, 이어 실제 MXF 파일을 별도 검증한다.
 - 아래의 과거 CI 대시보드/우선 과제 기록은 이 최신 스냅샷과 CHECKPOINT-2026-12-02-029를 기준으로 읽는다.
@@ -2520,3 +2520,21 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
 - 정정: CHECKPOINT-2026-12-02-035의 당시 `NOT MERGED`는 이후 결과로 superseded 됨. PR #24는 2026-12-02 14:33 JST에 병합 완료.
 - 병합 후 main Actions run 및 새 Artifact 생성 상태는 별도 확인 필요. 실제 사용자 Mac Finder 우클릭 실행과 ProRes/MXF 실파일 확인도 별도.
 - 판정: **PR #24 MERGED / MAIN POST-MERGE CI PENDING VERIFICATION / REAL-MAC TEST REQUIRED**.
+
+
+### CHECKPOINT-2026-12-02-037 — PR #24 병합 후 main Build #234 성공 및 최신 Artifact 확보
+
+- 날짜: 2026-12-02 (JST)
+- 기준 main 커밋: `bcdbdf62bd5efec7ef63cb0e3e2f410568f8dc22` (PR #24 squash merge).
+- GitHub Actions main Build #234, Run ID `46817975837`: **completed / success**.
+  - [Actions Build #234](https://github.com/neulbo00/neulbo-media-info/actions/runs/46817975837).
+  - XCTest model regression tests, ARM64 app build, standalone MediaInfo runtime stage/verification, synthetic WAV smoke test, app bundle/Finder Services registration, code signing/verification, Artifact upload 모든 단계 성공.
+- 최신 ARM64 Artifact:
+  - 이름: `neulbo-media-info-arm64`
+  - Artifact ID: `15573408637`
+  - 크기: 4,493,999 bytes
+  - SHA-256: `83af2ef49b2913a700db6ff2466da43a4a31761d4fca353fea7bd3a24e99b0 `
+  - 생성: 2026-12-02 05:36:03 UTC
+  - 만료: 2026-12-16 05:36:01 UTC
+- 검증 범위: CI에서 XCTest, ARM64 빌드/패키징, 번들 MediaInfo의 synthetic WAV 분석, Finder Services 등록, 서명 및 Artifact 생성을 확인. 실제 Finder에서 앱을 실행하지 않은 상태의 우클릭 콜드 런치, 정보창 전면 표시, ProRes/MXF 실파일 UI 결과는 사용자 Mac에서 별도 확인해야 함.
+- 판정: **PR #24 MERGED / MAIN BUILD #234 PASS / ARM64 ARTIFACT AVAILABLE / REAL-MAC FINDER AND PRORES-MXF UI VALIDATION REQUIRED**.
