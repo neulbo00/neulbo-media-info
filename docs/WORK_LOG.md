@@ -2465,7 +2465,7 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   - AUDIO CODEC 및 AUDIO CHANNELS (오디오 트랙별 값, 복수 트랙은 A1/A2 식별자 표시)
   - DURATION (`HH;MM;SS;FF`), OVERALL BIT RATE, STREAM INVENTORY
 - Duration 표시:
-  - MediaInfo General Duration(ms) × Video FrameRate로 프레임 수를 계산.
+  - Video stream의 MediaInfo FrameCount가 있으면 이를 우선 사용하고, 없으면 General Duration(ms) × Video FrameRate로 프레임 수를 계산. VFR에서도 보고된 실제 FrameCount를 우선해 단순 평균 프레임레이트 환산 오차를 줄임.
   - 29.97/59.94의 drop-frame 보정은 MediaInfo의 `TimeCode_DropFrame` 값이 명시적으로 Yes/true/1일 때만 적용. 그 외에는 drop-frame을 추정하지 않고 동일한 세미콜론 구분 형식으로 표시.
   - Duration 또는 유효한 FrameRate가 없으면 `Not reported`로 표시. MediaInfo 원본 JSON 및 raw value는 변경하지 않음.
 - XCTest 추가: 일반 프레임레이트 타임코드, 29.97 DF minute boundary, 유효하지 않은 Duration/FrameRate 입력 테스트.
