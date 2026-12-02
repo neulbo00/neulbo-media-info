@@ -38,6 +38,17 @@ jobs:
       - name: Show build environment
         run: xcodebuild -version
 
+      - name: Run model regression tests
+        run: |
+          xcodebuild \
+            -project neulbo-media-info.xcodeproj \
+            -scheme NeulboMediaInfo \
+            -configuration Debug \
+            -destination 'platform=macOS' \
+            -derivedDataPath build/TestDerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            test
+
       - name: Build ARM64 app
         run: |
           xcodebuild \
