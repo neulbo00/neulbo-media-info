@@ -10,6 +10,19 @@
 
 ---
 
+## 최신 상태 스냅샷 (2026-12-02 JST)
+
+- PR #19, PR #20: 모두 main 병합 완료.
+- 최신 main 커밋: `0d1843be261e534e486941b0cd8ca1a33df30e3d`.
+- 최신 main GitHub Actions Build #211 (Run ID `46805527787`): **SUCCESS**.
+- 최신 ARM64 Artifact: `neulbo-media-info-arm64`, ID `15568022786`, SHA-256 `30d7db4b6067640e8e75963ff1a0859002d4f4b81f52e5c85954a76d894a642d`, 만료 2026-12-16 03:52 UTC.
+- Build #211에서 ARM64 빌드, 번들 MediaInfo 런타임, 합성 WAV 분석, Finder Services 번들 등록, 코드 서명 및 Artifact 업로드가 성공.
+- **중요한 한계:** Build #211은 합성 WAV CI 테스트다. 사용자 ProRes MOV/MXF의 실제 정보창 표시, Finder 콜드 런치, 정보창 전면 표시를 검증한 결과가 아니다.
+- 다음 우선순위는 Build #211 Artifact를 사용자 Mac에서 실제 Finder 우클릭으로 시험하는 것. ProRes 422 LT MOV의 General / Video / Audio / Other(Timecode) 분류, 단위 표시, RAW JSON 대조, 이어 실제 MXF 파일을 별도 검증한다.
+- 아래의 과거 CI 대시보드/우선 과제 기록은 이 최신 스냅샷과 CHECKPOINT-2026-12-02-029를 기준으로 읽는다.
+
+---
+
 ## 1. 제품 목표
 
 **앱을 먼저 실행하지 않고 Finder에서 영상 파일을 우클릭해 미디어 정보 기능을 실행하면, 선택한 파일의 상세 정보창이 표시되어야 한다.**
