@@ -2311,6 +2311,12 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   - Video: `Format_Commercial`, `TimeCode` 관련 별도 Other 트랙
   - Other: `TimeCode_FirstFrame`, `TimeCode_LastFrame`, `TimeCode_DropFrame`, `TimeCode_Stripped`
 - 보존 원칙: 필드 원본 key/value는 변경하지 않으며, priority/group/label 메타데이터만 보완. 매핑되지 않는 값은 계속 Additional information에 남김.
-- 검증 상태: 코드 수정 완료. GitHub Actions 빌드 및 PR 검증 전. 실제 fixture를 대상으로 한 자동화 회귀 테스트 타깃은 저장소에 아직 확인되지 않아, 이번 단계에서 테스트 성공을 주장하지 않음.
-- 다음 단계: PR #20에서 CI 빌드 통과 확인 후, 실제 JSON fixture에서 General / Video / Audio / Other 필드가 기대한 그룹에 배치되는지 확인. 이어 overview-first UI 설계 및 `MediaInspection.fileSize` 표시 연결을 별도 단계로 진행.
-- 판정: **MEDIAINFO 26.10 FIELD ALIASES UPDATED / CI AND FIXTURE REGRESSION VALIDATION PENDING**.
+- 검증 상태:
+  - PR #20 ARM64 GitHub Actions build: **PASS** (run #210, run ID `46803738433`).
+  - Build ARM64 app, bundled MediaInfo runtime, synthetic WAV exercise, app bundle / Finder Services registration, code signing, artifact upload 단계 모두 성공.
+  - PR #20 squash merge 완료: `0d1843be261e534e486941b0cd8ca1a33df30e3d`.
+  - ARM64 artifact: `neulbo-media-info-arm64`, artifact ID `15567906485`, SHA-256 `11b63bf32ad6aa7d6ce5313198083a8b89ca8bf85c80e9b72908ead781a2165e`, 만료 2026-12-16 03:37 UTC.
+  - [PR #20](https://github.com/neulbo00/neulbo-media-info/pull/20) / [Actions run #210](https://github.com/neulbo00/neulbo-media-info/actions/runs/46803738433).
+  - 실제 제공 JSON을 코드에 자동 투입하는 fixture regression 테스트는 아직 없으므로, CI PASS는 컴파일/패키징/일반 MediaInfo 런타임 확인을 뜻하며 해당 ProRes JSON의 화면 분류 결과까지 자동 검증한 것은 아님.
+- 다음 단계: 병합 후 main의 신규 CI Artifact 생성 확인. 실제 ProRes 422 LT MOV와 MXF를 Finder 우클릭으로 열어 General / Video / Audio / Other 필드 그룹 및 표시값을 실기기에서 검증. 이어 overview-first UI 설계 및 `MediaInspection.fileSize` 표시 연결을 별도 단계로 진행.
+- 판정: **PR #20 MERGED / ARM64 CI PASS / SUPPLIED JSON FIELD ALIASES IMPLEMENTED / ACTUAL FIXTURE UI REGRESSION AND POST-MERGE FINDER TEST PENDING**.
