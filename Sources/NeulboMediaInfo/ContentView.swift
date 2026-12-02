@@ -132,10 +132,7 @@ struct ContentView: View {
             if let inspection {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
-                        HStack(spacing: 12) {
-                            metric("ENGINE", value: inspection.engineName)
-                            metric("TRACKS", value: "\(inspection.streams.count)")
-                        }
+                        fileOverview
 
                         ForEach(inspection.streams) { stream in
                             MediaStreamSection(stream: stream)
@@ -198,14 +195,75 @@ struct ContentView: View {
         }
     }
 
-    private func metric(_ title: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(title).font(.system(size: 9, weight: .bold)).tracking(1.2).foregroundStyle(.secondary)
-            Text(value).font(.system(size: 13, weight: .medium, design: .monospaced)).lineLimit(1)
+    private var fileOverview: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("FILE OVERVIEW")
+                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                .tracking(1.2)
+                .foregroundStyle(.secondary)
+
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 145), spacing: 10)], spacing: 10) {
+                overviewMetric("FILE SIZE", value: fileSizeText)
+                overviewMetric("CONTAINER", value: generalValue(for: ["Format_Commercial_IfAny", "Format_Commercial", "Format"]) ?? "Not reported")
+                overviewMetric("DURATION", value: generalValue(for: ["Duration"]) ?? "Not reported")
+                overviewMetric("OVERALL BIT RATE", value: generalValue(for: ["OverallBitRate"]) ?? "Not reported")
+                overviewMetric("STREAM INVENTORY", value: streamInventoryText)
+            }
         }
+        .padding(15)
+        .background(Color.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    private var fileSizeText: String {
+        if let fileSize = inspection?.fileSize {
+            return ByteCountFormatter.string(fromByteCount: fileSize, countStyle: .file)
+        }
+        return generalValue(for: ["FileSize"]) ?? "Not reported"
+    }
+
+    private var streamInventoryText: String {
+        guard let inspection else { return "Not reported" }
+        let counts = MediaStreamKind.allCases
+            .filter { $0 != .general }
+            .compactMap { kind -> String? in
+                let count = inspection.streams.filter { $0.kind == kind }.count
+                guard count > 0 else { return nil }
+                return "\(count) \(kind.rawValue.capitalized)"
+            }
+        return counts.isEmpty ? "No streams" : counts.joined(separator: " · ")
+    }
+
+    private func generalValue(for keys: [String]) -> String? {
+        guard let general = inspection?.streams.first(where: { $0.kind == .general }) else {
+            return nil
+        }
+        for key in keys {
+            if let field = general.fields.first(where: {
+                $0.key.lowercased().filter { $0 != "_" && $0 != " " && $0 != "-" } ==
+                    key.lowercased().filter { $0 != "_" && $0 != " " && $0 != "-" }
+            }), field.isDisplayable {
+                return field.value
+            }
+        }
+        return nil
+    }
+
+    private func overviewMetric(_ title: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title)
+                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .tracking(1)
+                .foregroundStyle(.secondary)
+            Text(value)
+                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                .foregroundStyle(.primary)
+                .lineLimit(2)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
+        }
+        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(13)
-        .background(Color.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 8))
+        .background(Color.black.opacity(0.16), in: RoundedRectangle(cornerRadius: 7))
     }
 
     private func addFiles(_ urls: [URL]) {
