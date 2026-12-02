@@ -2370,3 +2370,27 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   3. MXF 실파일에서 트랙별 정보 확인.
   4. UI 점검과 별도로 요약 영역의 파일 크기 표시 및 overview-first 정보 계층을 개선.
 - 판정: **MAIN BUILD #211 PASS / LATEST ARM64 ARTIFACT AVAILABLE / REAL-MAC FINDER FIXTURE TEST STILL REQUIRED**.
+
+### CHECKPOINT-2026-12-02-030 — 첫 화면을 파일 개요 중심으로 재구성
+
+- 날짜: 2026-12-02 (JST)
+- 근거 문서: `docs/METADATA_REPORT_REAUDIT.md`의 overview-first 권고 및 미사용 `MediaInspection.fileSize` 확인.
+- 작업 브랜치: `feature/overview-first-report`
+- 변경 파일: `Sources/NeulboMediaInfo/ContentView.swift`
+- 변경 내용:
+  - 기존 첫 화면의 `ENGINE` / 전체 `TRACKS` 진단 카드 대신 `FILE OVERVIEW` 영역을 배치.
+  - 파일 크기: 파일 URL에서 읽은 실제 파일 크기(`MediaInspection.fileSize`)를 우선 표시하고, 없을 때 MediaInfo General의 FileSize로 fallback.
+  - 컨테이너: General의 `Format_Commercial_IfAny`, `Format_Commercial`, `Format` 순서로 실제 존재하는 값 표시.
+  - 재생 시간 및 전체 비트레이트: General 트랙의 MediaInfo 필드를 사용하며, 기존 MediaField 표시 포맷터를 그대로 이용.
+  - 스트림 인벤토리: General을 제외한 Video / Audio / Text / Image / Menu / Other / Unknown 개수를 유형별로 표시.
+  - 기존 General 및 개별 트랙의 상세 필드, Additional information, RAW JSON은 유지.
+- 설계 원칙:
+  - 값이 없는 경우 임의의 값을 만들지 않고 `Not reported` 표시.
+  - 코덱/컨테이너 추정이나 트랙 병합 없음.
+  - MediaInfo 원본 JSON과 typed raw value는 변경하지 않음.
+  - 엔진명은 사용자용 파일 개요에서 제외하며, 진단 정보는 후속 UI 단계에서 별도 위치를 검토.
+- 검증 상태:
+  - 변경은 GitHub 브랜치에 반영됨.
+  - 이 체크포인트 작성 시점에는 PR/CI 검증 전이며, 실제 macOS UI 레이아웃도 아직 확인 전.
+  - 다음 단계: PR 생성 및 ARM64 CI 확인. 이후 ProRes MOV / MXF 다중 오디오 실파일에서 카드 배치, 긴 컨테이너명, 스트림 개수 표시, 좁은 창 크기를 사용자 Mac에서 확인.
+- 판정: **OVERVIEW-FIRST UI CHANGE IMPLEMENTED / RAW METADATA PRESERVED / CI AND REAL-MAC UI VALIDATION PENDING**.
