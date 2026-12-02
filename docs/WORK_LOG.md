@@ -2483,3 +2483,26 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
 - 검증 범위: PR 최신 코드의 XCTest 및 CI ARM64 빌드/패키징/합성 WAV/Services/signing 단계 성공. 실제 사용자 Mac Finder 우클릭 동작과 ProRes/MXF 실파일 표시 확인은 여전히 별도.
 - 병합 여부: 사용자 요청은 상태 확인이므로 PR #24는 병합하지 않고 OPEN 상태 유지.
 - 판정: **PR #24 LATEST CI PASS / MERGEABLE / ARTIFACT AVAILABLE / REAL-MAC VALIDATION REQUIRED / NOT MERGED**.
+
+### CHECKPOINT-2026-12-02-033 — 엔진/영상/오디오 기술 요약 및 프레임 타임코드
+
+- 날짜: 2026-12-02 (JST)
+- 사용자 요청: 첫 화면 상단에 엔진명과 주요 기술 사양을 먼저 표시하고, 화면 크기, 비디오 코덱/포맷, 오디오 코덱, 오디오 채널 수를 추가. Duration은 `HH;MM;SS;FF` 형태로 표시.
+- 작업 브랜치: `feature/technical-overview-summary-v2`.
+- 변경 파일:
+  - `Sources/NeulboMediaInfo/ContentView.swift`
+  - `Sources/NeulboMediaInfo/MediaModels.swift`
+  - `Tests/NeulboMediaInfoTests/MediaFieldFormattingTests.swift`
+- FILE OVERVIEW 카드 순서/내용:
+  - ENGINE (`MediaInspection.engineName`), FILE SIZE, CONTAINER
+  - VIDEO SIZE (첫 번째 Video stream의 Width × Height)
+  - VIDEO CODEC (Commercial format 우선, 없으면 Format + Profile / CodecID)
+  - AUDIO CODEC 및 AUDIO CHANNELS (오디오 트랙별 값, 복수 트랙은 A1/A2 식별자 표시)
+  - DURATION (`HH;MM;SS;FF`), OVERALL BIT RATE, STREAM INVENTORY
+- Duration 표시:
+  - Video stream의 MediaInfo FrameCount가 있으면 이를 우선 사용하고, 없으면 General Duration(ms) × Video FrameRate로 프레임 수를 계산. VFR에서도 보고된 실제 FrameCount를 우선해 단순 평균 프레임레이트 환산 오차를 줄임.
+  - 29.97/59.94의 drop-frame 보정은 MediaInfo의 `TimeCode_DropFrame` 값이 명시적으로 Yes/true/1일 때만 적용. 그 외에는 drop-frame을 추정하지 않고 동일한 세미콜론 구분 형식으로 표시.
+  - Duration 또는 유효한 FrameRate가 없으면 `Not reported`로 표시. MediaInfo 원본 JSON 및 raw value는 변경하지 않음.
+- XCTest 추가: 일반 프레임레이트 타임코드, 29.97 DF minute boundary, 유효하지 않은 Duration/FrameRate 입력 테스트.
+- 검증 예정: PR CI에서 XCTest 및 ARM64 빌드/패키징/synthetic WAV/Services/signing 전 단계 확인. 실제 Finder UI 및 ProRes/MXF 실파일 표시는 사용자 Mac 확인이 별도 필요.
+- 판정: **TECHNICAL OVERVIEW IMPLEMENTED ON FEATURE BRANCH / FRAME TIMECODE TESTS ADDED / PR CI PENDING / REAL-MAC FIXTURE VALIDATION REQUIRED**.
