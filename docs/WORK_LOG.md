@@ -2396,13 +2396,19 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   - [Actions Build #216](https://github.com/neulbo00/neulbo-media-info/actions/runs/46807190761).
   - CI는 앱 빌드/패키징/합성 WAV 실행을 검증했으며 실제 Finder UI에서의 카드 레이아웃, ProRes MOV / MXF 다중 오디오, 좁은 창 크기는 아직 확인 전.
   - 다음 단계: 병합 후 새 main Artifact를 사용자 Mac에서 실제 Finder 우클릭으로 실행해 파일 크기, 컨테이너, Duration, Overall Bit Rate, stream inventory의 표시와 창 크기별 레이아웃 확인.
-- 판정: **OVERVIEW-FIRST UI CHANGE IMPLEMENTED / RAW METADATA PRESERVED / CI AND REAL-MAC UI VALIDATION PENDING**.
+- 병합: PR #22 squash merge 완료. merge commit `744a385169801a94642ec470b94c9c7e96dd8564`.
+- 병합 후 main Build #218, Run ID `46807533422`: **completed / success**. ARM64 build, bundled MediaInfo runtime, synthetic WAV smoke test, Finder Services registration, code signing and artifact upload all passed.
+- [Actions Build #218](https://github.com/neulbo00/neulbo-media-info/actions/runs/46807533422).
+- main Artifact: `neulbo-media-info-arm64`, ID `15569341899`, size 4,486,037 bytes, SHA-256 `ead09e6629c125dc2c8b5e4cfbdf6349835c267d3218e2a02e49ad193a400fa5`, expires 2026-12-16 04:08 UTC.
+- This Artifact contains the merged overview-first UI. It is ad-hoc signed for engineering validation and is not Developer ID signed or notarized.
+- PR #22 CI Build #216 성공은 feature branch의 ARM64 빌드/패키징/합성 WAV/Services/signing 확인이며, 실제 사용자 Mac UI 검증은 별도.
+- 판정: **OVERVIEW-FIRST UI MERGED / PR CI AND MAIN BUILD #218 PASS / ARTIFACT AVAILABLE / REAL-MAC UI VALIDATION REQUIRED**.
 
 
 ### CHECKPOINT-2026-12-02-031 — 표시값 회귀 테스트 타깃 추가 및 XCTest 호스트 경로 수정
 
 - 날짜: 2026-12-02 (JST)
-- PR: [#23 Add media field formatting regression tests](https://github.com/neulbo00/neulbo-media-info/pull/23)
+- 후속 PR: [#23 Add media field formatting regression tests](https://github.com/neulbo00/neulbo-media-info/pull/23)
 - 작업 브랜치: `test/media-field-formatting-ci`
 - 변경 파일:
   - `project.yml`: macOS `NeulboMediaInfoTests` unit-test target 및 scheme 추가. 앱 모듈 이름을 `NeulboMediaInfo`로 명시.
@@ -2413,12 +2419,10 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   - XcodeGen project 생성은 성공했으나 `xcodebuild test`가 기본 TEST_HOST 경로에서 앱 실행 파일을 찾지 못해 테스트 실행 전 중단.
   - 원인: 기본 테스트 호스트 경로는 `NeulboMediaInfo.app/Contents/MacOS/NeulboMediaInfo`였지만 실제 앱 이름은 `neulbo MEDIA INFO.app/Contents/MacOS/neulbo MEDIA INFO`.
 - 수정:
-  - `TEST_HOST`와 `BUNDLE_LOADER`를 실제 앱 번들 및 실행 파일 경로로 명시.
-  - 수정 후 커밋: `51e5c90af25e22137b20bd6c694fe4b0f38fe327`.
-  - 최초 PR #21은 닫고 수정 코드를 PR #23으로 재구성. PR #21은 종료 상태이며 PR #23이 현재 후속 PR.
+  - `TEST_HOST`와 `BUNDLE_LOADER`를 실제 앱 번들 및 실행 파일 경로로 명시. 수정 커밋 `51e5c90af25e22137b20bd6c694fe4b0f38fe327`.
+  - 최초 PR #21은 닫고 수정 코드를 PR #23으로 재구성. PR #21은 종료 상태이며 PR #23이 후속 PR.
 - 현재 상태:
-  - PR #23은 열려 있음. 이 PR의 수정된 head에 대한 새 Actions run은 아직 확인되지 않아 XCTest 통과 여부는 **NOT VERIFIED**.
-  - PR #22의 overview-first UI는 별도 병합 완료. 이 테스트 PR은 해당 UI 변경과 독립적이며 앱 표시 동작 자체는 변경하지 않음.
+  - PR #23은 열려 있음. 수정된 head에 대한 새 Actions run은 아직 생성/확인되지 않아 XCTest 통과 여부는 **NOT VERIFIED**.
   - 이 테스트는 표시값 formatter 단위 테스트이며 실제 MediaInfo 26.10 JSON fixture parsing / field alias / Finder UI 회귀 테스트는 아님.
-- 다음 단계: PR #23의 수정된 head에 대해 XCTest CI를 실행해 통과 여부 확인. 통과 전에는 테스트 인프라 변경을 main에 병합하지 않음.
-- 판정: **FORMATTER TESTS IMPLEMENTED / TEST_HOST PATH FIXED / PR #23 OPEN / UPDATED-HEAD CI NOT YET VERIFIED**.
+  - 테스트 인프라 변경은 통과 CI 확인 전까지 main에 병합하지 않음.
+- 판정: **FORMATTER TESTS IMPLEMENTED / TEST_HOST PATH FIXED / PR #23 OPEN / UPDATED-HEAD CI NOT VERIFIED**.
