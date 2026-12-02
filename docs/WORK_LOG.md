@@ -2447,3 +2447,17 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   - Artifact는 ad-hoc 서명이며 Developer ID 서명 및 notarization 완료로 간주하지 않음.
 - 다음 단계: 최신 main Artifact를 사용자 Mac에 설치하고 Finder 우클릭 → `미디어 정보 보기`로 ProRes MOV와 MXF 실파일을 점검. 결과를 바탕으로 표시값 및 레이아웃 회귀를 확인.
 - 판정: **PR #22 MERGED / PR BUILD #216 PASS / MAIN BUILD #220 PASS / LATEST ARM64 ARTIFACT AVAILABLE / REAL-MAC FIXTURE VALIDATION REQUIRED**.
+
+
+### CHECKPOINT-2026-12-02-034 — PR #23 회귀 테스트 병합 및 main 검증
+
+- 날짜: 2026-12-02 (JST)
+- PR #23 `Add media field formatting regression tests`: **MERGED**. Squash merge commit `fca48a96ac5f8f06d4bc7b69c7fab05f0c469bbb`.
+- PR #23 최종 head `961a79a81e21e5a490d8fd3ceab7172967d44cf7`, Actions Build #223, Run ID `46813568764`: **completed / success**.
+- GitHub Actions Build #221, Run ID `46807787414`: **completed / success**. Model regression tests, ARM64 build, bundled MediaInfo runtime, synthetic WAV, Finder Services registration, signing verification, Artifact upload 모두 성공.
+- 병합 후 main Build #224, Run ID `46813635130`: **completed / success**.
+  - Model regression tests, ARM64 build, standalone runtime, synthetic WAV, app bundle/Services, signing, Artifact upload 전 단계 성공.
+  - Artifact `neulbo-media-info-arm64`, ID `15571318903`, size 4,485,990 bytes, SHA-256 `6b840788e51e88f1f17bd48d37ede2b5a0eee057038197b20bdebb9dea5a43ee`, expires 2026-12-16 05:00 UTC.
+  - [Actions Build #224](https://github.com/neulbo00/neulbo-media-info/actions/runs/46813635130).
+- 정정: CHECKPOINT-2026-12-02-031의 당시 `PR #23 OPEN / UPDATED-HEAD CI NOT VERIFIED`는 이후 결과로 superseded 됨. PR #23은 병합됐고 XCTest 및 main CI가 통과.
+- 판정: **FORMATTER XTEST INFRA MERGED / PR CI PASS / MAIN BUILD #224 PASS / ARTIFACT AVAILABLE**.
