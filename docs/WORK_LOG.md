@@ -2396,4 +2396,30 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   - [Actions Build #216](https://github.com/neulbo00/neulbo-media-info/actions/runs/46807190761).
   - CI는 앱 빌드/패키징/합성 WAV 실행을 검증했으며 실제 Finder UI에서의 카드 레이아웃, ProRes MOV / MXF 다중 오디오, 좁은 창 크기는 아직 확인 전.
   - 다음 단계: 병합 후 새 main Artifact를 사용자 Mac에서 실제 Finder 우클릭으로 실행해 파일 크기, 컨테이너, Duration, Overall Bit Rate, stream inventory의 표시와 창 크기별 레이아웃 확인.
-- 판정: **OVERVIEW-FIRST UI CHANGE IMPLEMENTED / RAW METADATA PRESERVED / CI AND REAL-MAC UI VALIDATION PENDING**.
+- 병합: PR #22 squash merge 완료. merge commit `744a385169801a94642ec470b94c9c7e96dd8564`.
+- 병합 후 main Build #218, Run ID `46807533422`: **진행 중**. [Actions Build #218](https://github.com/neulbo00/neulbo-media-info/actions/runs/46807533422).
+- PR #22 CI Build #216 성공은 feature branch의 ARM64 빌드/패키징/합성 WAV/Services/signing 확인이며, 실제 사용자 Mac UI 검증은 별도.
+- 판정: **OVERVIEW-FIRST UI MERGED / PR CI PASS / MAIN BUILD #218 IN PROGRESS / REAL-MAC UI VALIDATION REQUIRED**.
+
+
+### CHECKPOINT-2026-12-02-031 — 표시값 회귀 테스트 타깃 추가 및 XCTest 호스트 경로 수정
+
+- 날짜: 2026-12-02 (JST)
+- 후속 PR: [#23 Add media field formatting regression tests](https://github.com/neulbo00/neulbo-media-info/pull/23)
+- 작업 브랜치: `test/media-field-formatting-ci`
+- 변경 파일:
+  - `project.yml`: macOS `NeulboMediaInfoTests` unit-test target 및 scheme 추가. 앱 모듈 이름을 `NeulboMediaInfo`로 명시.
+  - `Tests/NeulboMediaInfoTests/MediaFieldFormattingTests.swift`: Duration, bitrate, sampling rate, dimensions, frame rate, bit depth, file size, raw value 보존 테스트 추가.
+  - `.github/workflows/macos-build.yml`: ARM64 Release 빌드 전에 XCTest 실행.
+- 최초 검증:
+  - PR #21의 최초 Actions run #215 (`46807073942`)는 **FAIL**.
+  - XcodeGen project 생성은 성공했으나 `xcodebuild test`가 기본 TEST_HOST 경로에서 앱 실행 파일을 찾지 못해 테스트 실행 전 중단.
+  - 원인: 기본 테스트 호스트 경로는 `NeulboMediaInfo.app/Contents/MacOS/NeulboMediaInfo`였지만 실제 앱 이름은 `neulbo MEDIA INFO.app/Contents/MacOS/neulbo MEDIA INFO`.
+- 수정:
+  - `TEST_HOST`와 `BUNDLE_LOADER`를 실제 앱 번들 및 실행 파일 경로로 명시. 수정 커밋 `51e5c90af25e22137b20bd6c694fe4b0f38fe327`.
+  - 최초 PR #21은 닫고 수정 코드를 PR #23으로 재구성. PR #21은 종료 상태이며 PR #23이 후속 PR.
+- 현재 상태:
+  - PR #23은 열려 있음. 수정된 head에 대한 새 Actions run은 아직 생성/확인되지 않아 XCTest 통과 여부는 **NOT VERIFIED**.
+  - 이 테스트는 표시값 formatter 단위 테스트이며 실제 MediaInfo 26.10 JSON fixture parsing / field alias / Finder UI 회귀 테스트는 아님.
+  - 테스트 인프라 변경은 통과 CI 확인 전까지 main에 병합하지 않음.
+- 판정: **FORMATTER TESTS IMPLEMENTED / TEST_HOST PATH FIXED / PR #23 OPEN / UPDATED-HEAD CI NOT VERIFIED**.
