@@ -261,12 +261,12 @@ struct MediaInfoCLIInspector: MediaInspecting {
             ]
         case .audio:
             groups = [
-                ("Format & Codec", ["format", "commercialname", "formatversion", "formatprofile", "codecid", "codec"]),
+                ("Format & Codec", ["format", "commercialname", "formatcommercial", "formatcommercialifany", "formatversion", "formatprofile", "codecid", "codec"]),
                 ("Track identity & Language", ["id", "uniqueid", "title", "language", "default", "forced"]),
                 ("Channels & Layout", ["channels", "channelpositions", "channellayout"]),
                 ("Sampling & Bit depth", ["samplingrate", "samplesperframe", "bitdepth", "compressionmode"]),
                 ("Bitrate & Compression", ["bitrate", "bitratemode", "streamsize"]),
-                ("Duration, Delay & Encoding", ["duration", "delay", "delayrelative", "videosourcedelay", "encodedlibrary", "encodedlibrarysettings", "encodeddate", "taggeddate"])
+                ("Duration, Delay & Encoding", ["duration", "delay", "delayrelative", "videosourcedelay", "encodedapplication", "encodedlibrary", "encodedlibrarysettings", "encodeddate", "taggeddate"])
             ]
         case .text:
             groups = [
