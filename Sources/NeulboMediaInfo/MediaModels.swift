@@ -97,6 +97,51 @@ indirect enum MediaJSONValue: Equatable, Sendable {
 /// Adds explicit units to numeric MediaInfo fields without changing source data.
 /// MediaInfo JSON reports byte counts in bytes, bit rates in bits/second,
 /// durations and delays in milliseconds, and sampling rates in hertz.
+/// Converts a MediaInfo duration in milliseconds into HH;MM;SS;FF.
+/// Drop-frame label skipping is applied only when MediaInfo explicitly reports it.
+enum MediaTimecodeFormatter {
+    static func format(durationMilliseconds: Double, frameRate: Double, dropFrame: Bool) -> String? {
+        guard durationMilliseconds.isFinite, durationMilliseconds >= 0,
+              frameRate.isFinite, frameRate > 0 else {
+            return nil
+        }
+
+        let nominalRate = Int(frameRate.rounded())
+        guard nominalRate > 0, nominalRate <= 120 else { return nil }
+        let exactFrames = durationMilliseconds / 1_000 * frameRate
+        guard exactFrames.isFinite, exactFrames <= Double(Int64.max - 1) else { return nil }
+        let frameNumber = Int64(exactFrames.rounded())
+
+        let dropCount: Int64
+        if dropFrame && nominalRate == 30 && abs(frameRate - (30_000.0 / 1_001.0)) < 0.02 {
+            dropCount = 2
+        } else if dropFrame && nominalRate == 60 && abs(frameRate - (60_000.0 / 1_001.0)) < 0.02 {
+            dropCount = 4
+        } else {
+            dropCount = 0
+        }
+
+        var displayedFrames = frameNumber
+        if dropCount > 0 {
+            let framesPerMinute = Int64(nominalRate) * 60 - dropCount
+            let framesPerTenMinutes = Int64(nominalRate) * 600 - dropCount * 9
+            let tenMinuteBlocks = frameNumber / framesPerTenMinutes
+            let remainder = frameNumber % framesPerTenMinutes
+            let additionalMinutes = max(Int64(0), (remainder - dropCount) / framesPerMinute)
+            displayedFrames += dropCount * (tenMinuteBlocks * 9 + additionalMinutes)
+        }
+
+        let rate = Int64(nominalRate)
+        let framesPerHour = rate * 3_600
+        let framesPerMinute = rate * 60
+        let hours = displayedFrames / framesPerHour
+        let minutes = (displayedFrames % framesPerHour) / framesPerMinute
+        let seconds = (displayedFrames % framesPerMinute) / rate
+        let frames = displayedFrames % rate
+        return String(format: "%02lld;%02lld;%02lld;%02lld", hours, minutes, seconds, frames)
+    }
+}
+
 private enum MediaValueFormatter {
     static func display(_ rawValue: MediaJSONValue, key: String) -> String {
         guard let number = numericValue(from: rawValue), number.isFinite else {
