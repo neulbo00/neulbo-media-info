@@ -270,7 +270,7 @@ struct MediaInfoCLIInspector: MediaInspecting {
             ]
         case .text:
             groups = [
-                ("Format & Codec", ["format", "commercialname", "codecid", "codec"]),
+                ("Format & Codec", ["format", "commercialname", "formatcommercial", "formatcommercialifany", "codecid", "codec"]),
                 ("Language & Title", ["language", "title", "id", "uniqueid"]),
                 ("Muxing & Flags", ["muxingmode", "default", "forced", "streamsize"])
             ]
@@ -329,7 +329,7 @@ struct MediaInfoCLIInspector: MediaInspecting {
             "timecodedropframe": "Drop-frame timecode", "timecodestripped": "Timecode stripped",
             "timecodesource": "Time code source", "overallbitratemode": "Overall bit rate mode",
             "encodeddate": "Encoded date", "taggeddate": "Tagged date",
-            "encodedapplication": "Encoded application", "encodedlibrary": "Encoded library",
+            "encodedapplication": "Encoded application",
             "writingapplication": "Writing application", "writinglibrary": "Writing library",
             "streamsize": "Stream size", "compressionmode": "Compression mode",
             "encodedlibrary": "Encoded library", "encodedlibrarysettings": "Encoded library settings",
