@@ -94,6 +94,110 @@ indirect enum MediaJSONValue: Equatable, Sendable {
     }
 }
 
+/// Adds explicit units to numeric MediaInfo fields without changing source data.
+/// MediaInfo JSON reports byte counts in bytes, bit rates in bits/second,
+/// durations and delays in milliseconds, and sampling rates in hertz.
+private enum MediaValueFormatter {
+    static func display(_ rawValue: MediaJSONValue, key: String) -> String {
+        guard let number = numericValue(from: rawValue), number.isFinite else {
+            return rawValue.displayText
+        }
+
+        switch normalizedKey(key) {
+        case "filesize", "streamsize":
+            guard abs(number) <= Double(Int64.max) else { return rawValue.displayText }
+            return ByteCountFormatter.string(
+                fromByteCount: Int64(number.rounded()),
+                countStyle: .file
+            )
+        case "bitrate", "overallbitrate", "bitratenominal", "bitratemaximum", "bitrateminimum":
+            return bitRate(number)
+        case "duration":
+            return duration(milliseconds: number)
+        case "delay", "delayrelative", "videosourcedelay":
+            return "\(compactNumber(number)) ms"
+        case "samplingrate":
+            return number >= 1_000
+                ? "\(compactNumber(number / 1_000)) kHz"
+                : "\(compactNumber(number)) Hz"
+        case "framerate", "framerateoriginal", "framerateminimum", "frameratemaximum":
+            return "\(compactNumber(number, maximumFractionDigits: 3)) fps"
+        case "width", "height", "storedwidth", "storedheight", "sampledwidth", "sampledheight":
+            return "\(compactNumber(number, maximumFractionDigits: 0)) px"
+        case "bitdepth":
+            return "\(compactNumber(number, maximumFractionDigits: 0))-bit"
+        case "framecount":
+            return "\(compactNumber(number, maximumFractionDigits: 0)) frames"
+        case "channels":
+            return "\(compactNumber(number, maximumFractionDigits: 0)) ch"
+        case "samplesperframe":
+            return "\(compactNumber(number, maximumFractionDigits: 0)) samples"
+        case "rotation":
+            return "\(compactNumber(number, maximumFractionDigits: 1))°"
+        case "maxcll", "maxfall":
+            return "\(compactNumber(number, maximumFractionDigits: 1)) cd/m²"
+        default:
+            return rawValue.displayText
+        }
+    }
+
+    private static func numericValue(from value: MediaJSONValue) -> Double? {
+        let text: String
+        switch value {
+        case .number(let number), .string(let number):
+            text = number.trimmingCharacters(in: .whitespacesAndNewlines)
+        default:
+            return nil
+        }
+        return Double(text)
+    }
+
+    private static func normalizedKey(_ key: String) -> String {
+        key.lowercased().filter { $0 != "_" && $0 != " " && $0 != "-" }
+    }
+
+    private static func bitRate(_ bitsPerSecond: Double) -> String {
+        let magnitude = abs(bitsPerSecond)
+        if magnitude >= 1_000_000_000 {
+            return "\(compactNumber(bitsPerSecond / 1_000_000_000)) Gb/s"
+        }
+        if magnitude >= 1_000_000 {
+            return "\(compactNumber(bitsPerSecond / 1_000_000)) Mb/s"
+        }
+        if magnitude >= 1_000 {
+            return "\(compactNumber(bitsPerSecond / 1_000)) kb/s"
+        }
+        return "\(compactNumber(bitsPerSecond, maximumFractionDigits: 0)) bit/s"
+    }
+
+    private static func duration(milliseconds: Double) -> String {
+        let totalSeconds = abs(milliseconds) / 1_000
+        let sign = milliseconds < 0 ? "-" : ""
+        if totalSeconds >= 3_600 {
+            let hours = Int(totalSeconds / 3_600)
+            let minutes = Int((totalSeconds - Double(hours * 3_600)) / 60)
+            let seconds = totalSeconds - Double(hours * 3_600 + minutes * 60)
+            return "\(sign)\(hours) h \(minutes) min \(compactNumber(seconds, maximumFractionDigits: 3)) s"
+        }
+        if totalSeconds >= 60 {
+            let minutes = Int(totalSeconds / 60)
+            let seconds = totalSeconds - Double(minutes * 60)
+            return "\(sign)\(minutes) min \(compactNumber(seconds, maximumFractionDigits: 3)) s"
+        }
+        return "\(sign)\(compactNumber(totalSeconds, maximumFractionDigits: 3)) s"
+    }
+
+    private static func compactNumber(_ value: Double, maximumFractionDigits: Int = 2) -> String {
+        let formatter = NumberFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.numberStyle = .decimal
+        formatter.usesGroupingSeparator = false
+        formatter.minimumFractionDigits = 0
+        formatter.maximumFractionDigits = maximumFractionDigits
+        return formatter.string(from: NSNumber(value: value)) ?? String(value)
+    }
+}
+
 struct MediaField: Identifiable, Equatable, Sendable {
     var id: String { key }
     let key: String                    // Exact MediaInfo source key
@@ -102,7 +206,9 @@ struct MediaField: Identifiable, Equatable, Sendable {
     let priority: Int?                // nil means Additional information
     let group: String?                // Type-specific display subgroup
 
-    var value: String { rawValue.displayText }
+    /// Human-readable value for the report. The original typed value remains
+    /// available as rawValue and is never rewritten in the raw MediaInfo JSON.
+    var value: String { MediaValueFormatter.display(rawValue, key: key) }
     var isDisplayable: Bool { rawValue.isDisplayable }
 
     init(key: String, label: String, rawValue: MediaJSONValue, priority: Int?, group: String?) {
