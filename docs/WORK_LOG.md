@@ -2447,3 +2447,27 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   - Artifact는 ad-hoc 서명이며 Developer ID 서명 및 notarization 완료로 간주하지 않음.
 - 다음 단계: 최신 main Artifact를 사용자 Mac에 설치하고 Finder 우클릭 → `미디어 정보 보기`로 ProRes MOV와 MXF 실파일을 점검. 결과를 바탕으로 표시값 및 레이아웃 회귀를 확인.
 - 판정: **PR #22 MERGED / PR BUILD #216 PASS / MAIN BUILD #220 PASS / LATEST ARM64 ARTIFACT AVAILABLE / REAL-MAC FIXTURE VALIDATION REQUIRED**.
+
+
+### CHECKPOINT-2026-12-02-033 — 엔진/영상/오디오 기술 요약 및 프레임 타임코드
+
+- 날짜: 2026-12-02 (JST)
+- 사용자 요청: 첫 화면 상단에 엔진명과 주요 기술 사양을 먼저 표시하고, 화면 크기, 비디오 코덱/포맷, 오디오 코덱, 오디오 채널 수를 추가. Duration은 `HH;MM;SS;FF` 형태로 표시.
+- 작업 브랜치: `feature/technical-overview-summary-v2`.
+- 변경 파일:
+  - `Sources/NeulboMediaInfo/ContentView.swift`
+  - `Sources/NeulboMediaInfo/MediaModels.swift`
+  - `Tests/NeulboMediaInfoTests/MediaFieldFormattingTests.swift`
+- FILE OVERVIEW 카드 순서/내용:
+  - ENGINE (`MediaInspection.engineName`), FILE SIZE, CONTAINER
+  - VIDEO SIZE (첫 번째 Video stream의 Width × Height)
+  - VIDEO CODEC (Commercial format 우선, 없으면 Format + Profile / CodecID)
+  - AUDIO CODEC 및 AUDIO CHANNELS (오디오 트랙별 값, 복수 트랙은 A1/A2 식별자 표시)
+  - DURATION (`HH;MM;SS;FF`), OVERALL BIT RATE, STREAM INVENTORY
+- Duration 표시:
+  - MediaInfo General Duration(ms) × Video FrameRate로 프레임 수를 계산.
+  - 29.97/59.94의 drop-frame 보정은 MediaInfo의 `TimeCode_DropFrame` 값이 명시적으로 Yes/true/1일 때만 적용. 그 외에는 drop-frame을 추정하지 않고 동일한 세미콜론 구분 형식으로 표시.
+  - Duration 또는 유효한 FrameRate가 없으면 `Not reported`로 표시. MediaInfo 원본 JSON 및 raw value는 변경하지 않음.
+- XCTest 추가: 일반 프레임레이트 타임코드, 29.97 DF minute boundary, 유효하지 않은 Duration/FrameRate 입력 테스트.
+- 검증 예정: PR CI에서 XCTest 및 ARM64 빌드/패키징/synthetic WAV/Services/signing 전 단계 확인. 실제 Finder UI 및 ProRes/MXF 실파일 표시는 사용자 Mac 확인이 별도 필요.
+- 판정: **TECHNICAL OVERVIEW IMPLEMENTED ON FEATURE BRANCH / FRAME TIMECODE TESTS ADDED / PR CI PENDING / REAL-MAC FIXTURE VALIDATION REQUIRED**.
