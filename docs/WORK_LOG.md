@@ -2397,9 +2397,12 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   - CI는 앱 빌드/패키징/합성 WAV 실행을 검증했으며 실제 Finder UI에서의 카드 레이아웃, ProRes MOV / MXF 다중 오디오, 좁은 창 크기는 아직 확인 전.
   - 다음 단계: 병합 후 새 main Artifact를 사용자 Mac에서 실제 Finder 우클릭으로 실행해 파일 크기, 컨테이너, Duration, Overall Bit Rate, stream inventory의 표시와 창 크기별 레이아웃 확인.
 - 병합: PR #22 squash merge 완료. merge commit `744a385169801a94642ec470b94c9c7e96dd8564`.
-- 병합 후 main Build #218, Run ID `46807533422`: **진행 중**. [Actions Build #218](https://github.com/neulbo00/neulbo-media-info/actions/runs/46807533422).
+- 병합 후 main Build #218, Run ID `46807533422`: **completed / success**. ARM64 build, bundled MediaInfo runtime, synthetic WAV smoke test, Finder Services registration, code signing and artifact upload all passed.
+- [Actions Build #218](https://github.com/neulbo00/neulbo-media-info/actions/runs/46807533422).
+- main Artifact: `neulbo-media-info-arm64`, ID `15569341899`, size 4,486,037 bytes, SHA-256 `ead09e6629c125dc2c8b5e4cfbdf6349835c267d3218e2a02e49ad193a400fa5`, expires 2026-12-16 04:08 UTC.
+- This Artifact contains the merged overview-first UI. It is ad-hoc signed for engineering validation and is not Developer ID signed or notarized.
 - PR #22 CI Build #216 성공은 feature branch의 ARM64 빌드/패키징/합성 WAV/Services/signing 확인이며, 실제 사용자 Mac UI 검증은 별도.
-- 판정: **OVERVIEW-FIRST UI MERGED / PR CI PASS / MAIN BUILD #218 IN PROGRESS / REAL-MAC UI VALIDATION REQUIRED**.
+- 판정: **OVERVIEW-FIRST UI MERGED / PR CI AND MAIN BUILD #218 PASS / ARTIFACT AVAILABLE / REAL-MAC UI VALIDATION REQUIRED**.
 
 
 ### CHECKPOINT-2026-12-02-031 — 표시값 회귀 테스트 타깃 추가 및 XCTest 호스트 경로 수정
