@@ -2360,3 +2360,9 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
 - 코드 변경 범위: 앱의 실제 표시 로직은 변경하지 않고 테스트 인프라와 테스트 코드만 추가.
 - 다음 단계: PR Actions에서 XcodeGen scheme 생성 및 XCTest 실행 결과를 확인. 실패 시 원인을 수정하고 재검증한 뒤, 통과 시 병합 여부를 판단. 이후 실제 MediaInfo JSON fixture 테스트와 overview-first UI 개선을 진행.
 - 판정: **FORMATTER TEST TARGET IMPLEMENTED / PR #21 OPEN / CI VALIDATION PENDING / NO APP BEHAVIOR CHANGE**.
+- 최초 CI 결과 보완:
+  - Actions run #215 (`46807073942`)는 **FAIL**. XcodeGen project 생성은 성공했으나 `xcodebuild test`에서 `Could not find test host`가 발생해 테스트 실행 전 중단.
+  - 원인: 테스트 타깃이 기본값으로 `NeulboMediaInfo.app/Contents/MacOS/NeulboMediaInfo`를 찾았지만 실제 앱 번들/실행 파일 이름은 `neulbo MEDIA INFO.app/Contents/MacOS/neulbo MEDIA INFO`임.
+  - 수정: 테스트 타깃의 `TEST_HOST`와 `BUNDLE_LOADER`를 실제 앱 번들/실행 파일 경로로 명시.
+  - 수정 커밋: `51e5c90af25e22137b20bd6c694fe4b0f38fe327`.
+  - 수정 후 PR head에서 새 CI 재실행을 기다리는 중. 아직 XCTest 통과 판정을 내리지 않음.
