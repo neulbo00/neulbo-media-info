@@ -2291,3 +2291,26 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   2. 동일한 표시 포맷을 MXF, MP4, WAV 등에서 점검. MXF는 실제 MXF fixture로 별도 검증.
   3. FileSize / StreamSize 표시가 실제 UI의 요약 영역과 트랙 상세 영역 어디에 노출되는지 확인. 현재 PR은 MediaField.value 경로를 포맷하며, 별도 요약용 MediaInspection.fileSize 연결 여부와는 구분.
 - 판정: **PR #19 MERGED / ARM64 CI PASS / USER REPORTS DISPLAY VALUES APPEAR TO PASS / POST-MERGE FINDER VALIDATION STILL REQUIRED**.
+
+
+### CHECKPOINT-2026-12-02-028 — MediaInfo 26.10 실제 키 이름에 맞춘 필드 그룹 매핑 보완
+
+- 날짜: 2026-12-02 (JST)
+- 근거: 사용자가 제공한 MediaInfoLib 26.10 ProRes 422 LT MOV JSON과 `docs/METADATA_REPORT_REAUDIT.md`의 기존 키 불일치 감사.
+- 작업 브랜치: `fix/mediainfo-field-aliases`
+- 변경 파일: `Sources/NeulboMediaInfo/MediaInfoCLIInspector.swift`
+- 수정 내용:
+  - `Format_Commercial` / `Format_Commercial_IfAny`를 기존 codec/commercial-name 그룹에 연결.
+  - `TimeCode_FirstFrame` / `TimeCode_LastFrame` 실제 키 이름을 timecode 필드 그룹과 라벨에 연결.
+  - Other 타입의 timecode 트랙에 Timecode / Track identity / Timing 그룹 추가. DropFrame, Stripped, FrameRate, FrameCount도 해당 그룹에서 확인 가능하게 구성.
+  - General 그룹에 `OverallBitRate_Mode`, `Encoded_Application`, `Encoded_Library` 실제 키를 우선 표시 대상으로 추가.
+  - Video / Audio의 commercial format 및 encoded application alias를 보완.
+  - Text / Image에도 commercial format alias를 적용.
+- 테스트 기준 샘플에서 실제 확인된 키:
+  - General: `Format_Commercial`, `OverallBitRate_Mode`, `Encoded_Library`
+  - Video: `Format_Commercial`, `TimeCode` 관련 별도 Other 트랙
+  - Other: `TimeCode_FirstFrame`, `TimeCode_LastFrame`, `TimeCode_DropFrame`, `TimeCode_Stripped`
+- 보존 원칙: 필드 원본 key/value는 변경하지 않으며, priority/group/label 메타데이터만 보완. 매핑되지 않는 값은 계속 Additional information에 남김.
+- 검증 상태: 코드 수정 완료. GitHub Actions 빌드 및 PR 검증 전. 실제 fixture를 대상으로 한 자동화 회귀 테스트 타깃은 저장소에 아직 확인되지 않아, 이번 단계에서 테스트 성공을 주장하지 않음.
+- 다음 단계: PR #20에서 CI 빌드 통과 확인 후, 실제 JSON fixture에서 General / Video / Audio / Other 필드가 기대한 그룹에 배치되는지 확인. 이어 overview-first UI 설계 및 `MediaInspection.fileSize` 표시 연결을 별도 단계로 진행.
+- 판정: **MEDIAINFO 26.10 FIELD ALIASES UPDATED / CI AND FIXTURE REGRESSION VALIDATION PENDING**.
