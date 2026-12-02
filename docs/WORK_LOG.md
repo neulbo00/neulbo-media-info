@@ -2334,35 +2334,91 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
 - 다음 단계: 병합 후 main의 신규 CI Artifact 생성 확인. 실제 ProRes 422 LT MOV와 MXF를 Finder 우클릭으로 열어 General / Video / Audio / Other 필드 그룹 및 표시값을 실기기에서 검증. 이어 overview-first UI 설계 및 `MediaInspection.fileSize` 표시 연결을 별도 단계로 진행.
 - 판정: **PR #20 MERGED / ARM64 CI PASS / SUPPLIED JSON FIELD ALIASES IMPLEMENTED / ACTUAL FIXTURE UI REGRESSION AND POST-MERGE FINDER TEST PENDING**.
 
-
-### CHECKPOINT-2026-12-02-031 — 표시값 회귀 테스트 타깃 추가 및 PR #21 검증 대기
+### CHECKPOINT-2026-12-02-029 — PR #20 병합 후 main Build #211 성공 및 최신 Artifact 확보
 
 - 날짜: 2026-12-02 (JST)
-- PR: [#21 Add media field formatting regression tests](https://github.com/neulbo00/neulbo-media-info/pull/21)
-- 작업 브랜치: `test/media-field-formatting`
-- 변경 파일:
-  - `project.yml`: `NeulboMediaInfoTests` macOS unit-test target 및 명시적 scheme 추가. 앱 모듈 이름을 `NeulboMediaInfo`로 고정.
-  - `Tests/NeulboMediaInfoTests/MediaFieldFormattingTests.swift`: MediaField 표시값 테스트 추가.
-  - `.github/workflows/macos-build.yml`: ARM64 Release 빌드 전에 XCTest 실행.
-- 테스트 범위:
-  - MediaInfo millisecond Duration의 시간 표시 변환
-  - OverallBitRate의 bit/s → Mb/s 표시
-  - SamplingRate의 Hz → kHz 표시
-  - Width / Height px, FrameRate fps, BitDepth bit
-  - FileSize의 ByteCountFormatter 적용
-  - 표시값 변환 후 원본 `rawValue` 보존
-  - 숫자가 아닌 Format 및 알 수 없는 vendor field 값 보존
+- 기준 커밋: `0d1843be261e534e486941b0cd8ca1a33df30e3d` (PR #20 squash merge)
+- GitHub Actions main run:
+  - Run number: **#211**
+  - Run ID: `46805527787`
+  - 결과: **completed / success**
+  - [Actions run #211](https://github.com/neulbo00/neulbo-media-info/actions/runs/46805527787)
+- 완료된 모든 단계:
+  - Apple Silicon runner 확인
+  - 빌드 도구 및 MediaInfo 런타임 설치
+  - 앱 아이콘 asset catalog 및 Xcode project 생성
+  - ARM64 앱 빌드
+  - 독립 실행형 MediaInfo 런타임 stage 및 검증
+  - synthetic WAV로 번들 MediaInfo 실행 확인
+  - 앱 번들 및 Finder Services 등록 확인
+  - 앱 코드 서명 및 검증
+  - ARM64 앱 Artifact 업로드
+- 최신 Artifact:
+  - 이름: `neulbo-media-info-arm64`
+  - Artifact ID: `15568022786`
+  - 크기: 4,479,232 bytes
+  - SHA-256: `30d7db4b6067640e8e75963ff1a0859002d4f4b81f52e5c85954a76d894a642d`
+  - 생성: 2026-12-02 03:52:20 UTC
+  - 만료: 2026-12-16 03:52:18 UTC
+- 판정:
+  - PR #20 병합 코드 기준 main ARM64 CI: **PASS**
+  - 앱 패키징 / MediaInfo 런타임 / Finder Services 선언 / 코드 서명 / Artifact 생성: **PASS**
+  - 이는 CI 환경에서의 패키징 및 기본 런타임 검증이며, 사용자의 Mac에서 이 Artifact를 설치한 뒤 실제 Finder 우클릭으로 ProRes/MXF 파일을 검사한 결과와는 구분한다.
+- 다음 단계:
+  1. 사용자가 최신 main Artifact를 설치하고 앱이 종료된 상태에서 Finder 우클릭 → **미디어 정보 보기**를 실행.
+  2. ProRes 422 LT MOV에서 General / Video / Audio / Other(Timecode) 분류와 단위 표시 확인.
+  3. MXF 실파일에서 트랙별 정보 확인.
+  4. UI 점검과 별도로 요약 영역의 파일 크기 표시 및 overview-first 정보 계층을 개선.
+- 판정: **MAIN BUILD #211 PASS / LATEST ARM64 ARTIFACT AVAILABLE / REAL-MAC FINDER FIXTURE TEST STILL REQUIRED**.
+
+### CHECKPOINT-2026-12-02-030 — 첫 화면을 파일 개요 중심으로 재구성
+
+- 날짜: 2026-12-02 (JST)
+- 근거 문서: `docs/METADATA_REPORT_REAUDIT.md`의 overview-first 권고 및 미사용 `MediaInspection.fileSize` 확인.
+- 작업 브랜치: `feature/overview-first-report`
+- 변경 파일: `Sources/NeulboMediaInfo/ContentView.swift`
+- 변경 내용:
+  - 기존 첫 화면의 `ENGINE` / 전체 `TRACKS` 진단 카드 대신 `FILE OVERVIEW` 영역을 배치.
+  - 파일 크기: 파일 URL에서 읽은 실제 파일 크기(`MediaInspection.fileSize`)를 우선 표시하고, 없을 때 MediaInfo General의 FileSize로 fallback.
+  - 컨테이너: General의 `Format_Commercial_IfAny`, `Format_Commercial`, `Format` 순서로 실제 존재하는 값 표시.
+  - 재생 시간 및 전체 비트레이트: General 트랙의 MediaInfo 필드를 사용하며, 기존 MediaField 표시 포맷터를 그대로 이용.
+  - 스트림 인벤토리: General을 제외한 Video / Audio / Text / Image / Menu / Other / Unknown 개수를 유형별로 표시.
+  - 기존 General 및 개별 트랙의 상세 필드, Additional information, RAW JSON은 유지.
+- 설계 원칙:
+  - 값이 없는 경우 임의의 값을 만들지 않고 `Not reported` 표시.
+  - 코덱/컨테이너 추정이나 트랙 병합 없음.
+  - MediaInfo 원본 JSON과 typed raw value는 변경하지 않음.
+  - 엔진명은 사용자용 파일 개요에서 제외하며, 진단 정보는 후속 UI 단계에서 별도 위치를 검토.
 - 검증 상태:
-  - PR 생성 완료, 아직 병합하지 않음.
-  - PR Actions run #215, ID `46807073942`: **진행 중**. 최초 조회 시 build tools 설치 완료, 아이콘 asset 생성 단계 진행 중이며 XCTest 단계는 아직 시작 전.
-  - [Actions run #215](https://github.com/neulbo00/neulbo-media-info/actions/runs/46807073942).
-  - 현재 테스트는 모델 표시 포맷 회귀를 다루며, 실제 MediaInfo 26.10 JSON fixture 파싱/필드 alias 회귀나 Finder UI 동작까지 검증하지는 않음.
-- 코드 변경 범위: 앱의 실제 표시 로직은 변경하지 않고 테스트 인프라와 테스트 코드만 추가.
-- 다음 단계: PR Actions에서 XcodeGen scheme 생성 및 XCTest 실행 결과를 확인. 실패 시 원인을 수정하고 재검증한 뒤, 통과 시 병합 여부를 판단. 이후 실제 MediaInfo JSON fixture 테스트와 overview-first UI 개선을 진행.
-- 판정: **FORMATTER TEST TARGET IMPLEMENTED / PR #21 OPEN / CI VALIDATION PENDING / NO APP BEHAVIOR CHANGE**.
-- 최초 CI 결과 보완:
-  - Actions run #215 (`46807073942`)는 **FAIL**. XcodeGen project 생성은 성공했으나 `xcodebuild test`에서 `Could not find test host`가 발생해 테스트 실행 전 중단.
-  - 원인: 테스트 타깃이 기본값으로 `NeulboMediaInfo.app/Contents/MacOS/NeulboMediaInfo`를 찾았지만 실제 앱 번들/실행 파일 이름은 `neulbo MEDIA INFO.app/Contents/MacOS/neulbo MEDIA INFO`임.
-  - 수정: 테스트 타깃의 `TEST_HOST`와 `BUNDLE_LOADER`를 실제 앱 번들/실행 파일 경로로 명시.
-  - 수정 커밋: `51e5c90af25e22137b20bd6c694fe4b0f38fe327`.
-  - 수정 후 PR head에서 새 CI 재실행을 기다리는 중. 아직 XCTest 통과 판정을 내리지 않음.
+  - PR #22: [Show file overview before track details](https://github.com/neulbo00/neulbo-media-info/pull/22).
+  - GitHub Actions Build #216, Run ID `46807190761`: **completed / success**. ARM64 빌드, 번들 MediaInfo runtime, 합성 WAV smoke test, Finder Services 등록, 서명 검증 및 Artifact 업로드 완료.
+  - Artifact: `neulbo-media-info-arm64`, ID `15569267138`, SHA-256 `7c8ef5475067f3c46b7d780f176134d61df96cb01cb92443700b716eaf0bd219`, 만료 2026-12-16 04:05 UTC.
+  - [Actions Build #216](https://github.com/neulbo00/neulbo-media-info/actions/runs/46807190761).
+  - CI는 앱 빌드/패키징/합성 WAV 실행을 검증했으며 실제 Finder UI에서의 카드 레이아웃, ProRes MOV / MXF 다중 오디오, 좁은 창 크기는 아직 확인 전.
+  - 다음 단계: 병합 후 새 main Artifact를 사용자 Mac에서 실제 Finder 우클릭으로 실행해 파일 크기, 컨테이너, Duration, Overall Bit Rate, stream inventory의 표시와 창 크기별 레이아웃 확인.
+- 판정: **OVERVIEW-FIRST UI CHANGE IMPLEMENTED / RAW METADATA PRESERVED / CI AND REAL-MAC UI VALIDATION PENDING**.
+
+
+### CHECKPOINT-2026-12-02-031 — 표시값 회귀 테스트 타깃 추가 및 XCTest 호스트 경로 수정
+
+- 날짜: 2026-12-02 (JST)
+- PR: [#23 Add media field formatting regression tests](https://github.com/neulbo00/neulbo-media-info/pull/23)
+- 작업 브랜치: `test/media-field-formatting-ci`
+- 변경 파일:
+  - `project.yml`: macOS `NeulboMediaInfoTests` unit-test target 및 scheme 추가. 앱 모듈 이름을 `NeulboMediaInfo`로 명시.
+  - `Tests/NeulboMediaInfoTests/MediaFieldFormattingTests.swift`: Duration, bitrate, sampling rate, dimensions, frame rate, bit depth, file size, raw value 보존 테스트 추가.
+  - `.github/workflows/macos-build.yml`: ARM64 Release 빌드 전에 XCTest 실행.
+- 최초 검증:
+  - PR #21의 최초 Actions run #215 (`46807073942`)는 **FAIL**.
+  - XcodeGen project 생성은 성공했으나 `xcodebuild test`가 기본 TEST_HOST 경로에서 앱 실행 파일을 찾지 못해 테스트 실행 전 중단.
+  - 원인: 기본 테스트 호스트 경로는 `NeulboMediaInfo.app/Contents/MacOS/NeulboMediaInfo`였지만 실제 앱 이름은 `neulbo MEDIA INFO.app/Contents/MacOS/neulbo MEDIA INFO`.
+- 수정:
+  - `TEST_HOST`와 `BUNDLE_LOADER`를 실제 앱 번들 및 실행 파일 경로로 명시.
+  - 수정 후 커밋: `51e5c90af25e22137b20bd6c694fe4b0f38fe327`.
+  - 최초 PR #21은 닫고 수정 코드를 PR #23으로 재구성. PR #21은 종료 상태이며 PR #23이 현재 후속 PR.
+- 현재 상태:
+  - PR #23은 열려 있음. 이 PR의 수정된 head에 대한 새 Actions run은 아직 확인되지 않아 XCTest 통과 여부는 **NOT VERIFIED**.
+  - PR #22의 overview-first UI는 별도 병합 완료. 이 테스트 PR은 해당 UI 변경과 독립적이며 앱 표시 동작 자체는 변경하지 않음.
+  - 이 테스트는 표시값 formatter 단위 테스트이며 실제 MediaInfo 26.10 JSON fixture parsing / field alias / Finder UI 회귀 테스트는 아님.
+- 다음 단계: PR #23의 수정된 head에 대해 XCTest CI를 실행해 통과 여부 확인. 통과 전에는 테스트 인프라 변경을 main에 병합하지 않음.
+- 판정: **FORMATTER TESTS IMPLEMENTED / TEST_HOST PATH FIXED / PR #23 OPEN / UPDATED-HEAD CI NOT YET VERIFIED**.
