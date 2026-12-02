@@ -2390,7 +2390,10 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   - MediaInfo 원본 JSON과 typed raw value는 변경하지 않음.
   - 엔진명은 사용자용 파일 개요에서 제외하며, 진단 정보는 후속 UI 단계에서 별도 위치를 검토.
 - 검증 상태:
-  - 변경은 GitHub 브랜치에 반영됨.
-  - 이 체크포인트 작성 시점에는 PR/CI 검증 전이며, 실제 macOS UI 레이아웃도 아직 확인 전.
-  - 다음 단계: PR 생성 및 ARM64 CI 확인. 이후 ProRes MOV / MXF 다중 오디오 실파일에서 카드 배치, 긴 컨테이너명, 스트림 개수 표시, 좁은 창 크기를 사용자 Mac에서 확인.
+  - PR #22: [Show file overview before track details](https://github.com/neulbo00/neulbo-media-info/pull/22).
+  - GitHub Actions Build #216, Run ID `46807190761`: **completed / success**. ARM64 빌드, 번들 MediaInfo runtime, 합성 WAV smoke test, Finder Services 등록, 서명 검증 및 Artifact 업로드 완료.
+  - Artifact: `neulbo-media-info-arm64`, ID `15569267138`, SHA-256 `7c8ef5475067f3c46b7d780f176134d61df96cb01cb92443700b716eaf0bd219`, 만료 2026-12-16 04:05 UTC.
+  - [Actions Build #216](https://github.com/neulbo00/neulbo-media-info/actions/runs/46807190761).
+  - CI는 앱 빌드/패키징/합성 WAV 실행을 검증했으며 실제 Finder UI에서의 카드 레이아웃, ProRes MOV / MXF 다중 오디오, 좁은 창 크기는 아직 확인 전.
+  - 다음 단계: 병합 후 새 main Artifact를 사용자 Mac에서 실제 Finder 우클릭으로 실행해 파일 크기, 컨테이너, Duration, Overall Bit Rate, stream inventory의 표시와 창 크기별 레이아웃 확인.
 - 판정: **OVERVIEW-FIRST UI CHANGE IMPLEMENTED / RAW METADATA PRESERVED / CI AND REAL-MAC UI VALIDATION PENDING**.
