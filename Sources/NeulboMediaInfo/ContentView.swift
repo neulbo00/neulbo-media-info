@@ -342,6 +342,7 @@ struct ContentView: View {
               let timecode = MediaTimecodeFormatter.format(
                 durationMilliseconds: duration,
                 frameRate: frameRate,
+                frameCount: firstVideoStream.flatMap({ streamField(in: $0, keys: ["FrameCount"]) }).flatMap(numericValue),
                 dropFrame: isDropFrame
               ) else {
             return "Not reported"
