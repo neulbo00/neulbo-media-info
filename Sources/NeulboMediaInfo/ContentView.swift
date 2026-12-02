@@ -203,9 +203,14 @@ struct ContentView: View {
                 .foregroundStyle(.secondary)
 
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 145), spacing: 10)], spacing: 10) {
+                overviewMetric("ENGINE", value: inspection?.engineName ?? "Not reported")
                 overviewMetric("FILE SIZE", value: fileSizeText)
                 overviewMetric("CONTAINER", value: generalValue(for: ["Format_Commercial_IfAny", "Format_Commercial", "Format"]) ?? "Not reported")
-                overviewMetric("DURATION", value: generalValue(for: ["Duration"]) ?? "Not reported")
+                overviewMetric("VIDEO SIZE", value: videoSizeText)
+                overviewMetric("VIDEO CODEC", value: videoCodecText)
+                overviewMetric("AUDIO CODEC", value: audioCodecText)
+                overviewMetric("AUDIO CHANNELS", value: audioChannelsText)
+                overviewMetric("DURATION", value: durationTimecodeText)
                 overviewMetric("OVERALL BIT RATE", value: generalValue(for: ["OverallBitRate"]) ?? "Not reported")
                 overviewMetric("STREAM INVENTORY", value: streamInventoryText)
             }
@@ -237,15 +242,119 @@ struct ContentView: View {
         guard let general = inspection?.streams.first(where: { $0.kind == .general }) else {
             return nil
         }
+        return streamField(in: general, keys: keys)?.value
+    }
+
+    private func streamField(in stream: MediaStream, keys: [String]) -> MediaField? {
         for key in keys {
-            if let field = general.fields.first(where: {
-                $0.key.lowercased().filter { $0 != "_" && $0 != " " && $0 != "-" } ==
-                    key.lowercased().filter { $0 != "_" && $0 != " " && $0 != "-" }
+            if let field = stream.fields.first(where: {
+                normalizedKey($0.key) == normalizedKey(key)
             }), field.isDisplayable {
-                return field.value
+                return field
             }
         }
         return nil
+    }
+
+    private func normalizedKey(_ key: String) -> String {
+        key.lowercased().filter { $0 != "_" && $0 != " " && $0 != "-" }
+    }
+
+    private var firstVideoStream: MediaStream? {
+        inspection?.streams.first(where: { $0.kind == .video })
+    }
+
+    private var audioStreams: [MediaStream] {
+        inspection?.streams.filter { $0.kind == .audio } ?? []
+    }
+
+    private func codecText(for stream: MediaStream) -> String? {
+        if let commercial = streamField(in: stream, keys: [
+            "Format_Commercial_IfAny", "Format_Commercial", "CommercialName"
+        ]) {
+            return commercial.value
+        }
+        let format = streamField(in: stream, keys: ["Format"])?.value
+        let profile = streamField(in: stream, keys: ["Format_Profile"])?.value
+        if let format, let profile, format.caseInsensitiveCompare(profile) != .orderedSame {
+            return "\(format) (\(profile))"
+        }
+        return format ?? profile ?? streamField(in: stream, keys: ["CodecID"])?.value
+    }
+
+    private var videoSizeText: String {
+        guard let stream = firstVideoStream,
+              let width = streamField(in: stream, keys: ["Width"]),
+              let height = streamField(in: stream, keys: ["Height"]) else {
+            return "Not reported"
+        }
+        let widthText = dimensionNumber(width) ?? width.value
+        let heightText = dimensionNumber(height) ?? height.value
+        return "\(widthText) × \(heightText)"
+    }
+
+    private func numericValue(of field: MediaField) -> Double? {
+        let text = field.rawValue.displayText
+        if let number = Double(text) { return number }
+        let prefix = String(text.prefix(while: { $0.isNumber || $0 == "." || $0 == "-" }))
+        return Double(prefix)
+    }
+
+    private func dimensionNumber(_ field: MediaField) -> String? {
+        guard let number = numericValue(of: field) else { return nil }
+        return String(Int(number.rounded()))
+    }
+
+    private var videoCodecText: String {
+        guard let stream = firstVideoStream else { return "Not reported" }
+        return codecText(for: stream) ?? "Not reported"
+    }
+
+    private var audioCodecText: String {
+        let values = audioStreams.enumerated().compactMap { index, stream -> String? in
+            guard let codec = codecText(for: stream) else { return nil }
+            return audioStreams.count > 1 ? "A\(index + 1): \(codec)" : codec
+        }
+        return values.isEmpty ? "Not reported" : values.joined(separator: " · ")
+    }
+
+    private var audioChannelsText: String {
+        let values = audioStreams.enumerated().compactMap { index, stream -> String? in
+            guard let channels = streamField(in: stream, keys: ["Channels"]) else { return nil }
+            let value: String
+            if let number = numericValue(of: channels) {
+                value = "\(Int(number.rounded())) ch"
+            } else {
+                value = channels.value
+            }
+            return audioStreams.count > 1 ? "A\(index + 1): \(value)" : value
+        }
+        return values.isEmpty ? "Not reported" : values.joined(separator: " · ")
+    }
+
+    private var durationTimecodeText: String {
+        guard let general = inspection?.streams.first(where: { $0.kind == .general }),
+              let durationField = streamField(in: general, keys: ["Duration"]),
+              let duration = numericValue(of: durationField),
+              let frameRateField = firstVideoStream.flatMap({ streamField(in: $0, keys: ["FrameRate", "FrameRate_Original"]) })
+                ?? inspection?.streams.first(where: { $0.kind == .general }).flatMap({ streamField(in: $0, keys: ["FrameRate"]) }),
+              let frameRate = numericValue(of: frameRateField),
+              let timecode = MediaTimecodeFormatter.format(
+                durationMilliseconds: duration,
+                frameRate: frameRate,
+                dropFrame: isDropFrame
+              ) else {
+            return "Not reported"
+        }
+        return timecode
+    }
+
+    private var isDropFrame: Bool {
+        let dropFrameField = inspection?.streams
+            .flatMap(\.fields)
+            .first { normalizedKey($0.key) == "timecodedropframe" }
+        guard let value = dropFrameField?.rawValue.displayText.lowercased() else { return false }
+        return ["yes", "true", "1", "drop frame", "drop-frame"].contains(value)
     }
 
     private func overviewMetric(_ title: String, value: String) -> some View {
@@ -257,7 +366,7 @@ struct ContentView: View {
             Text(value)
                 .font(.system(size: 12, weight: .medium, design: .monospaced))
                 .foregroundStyle(.primary)
-                .lineLimit(2)
+                .lineLimit(3)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
         }
