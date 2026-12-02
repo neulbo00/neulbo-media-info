@@ -97,7 +97,12 @@ indirect enum MediaJSONValue: Equatable, Sendable {
 /// Converts a MediaInfo duration in milliseconds into HH;MM;SS;FF.
 /// Drop-frame label skipping is applied only when MediaInfo explicitly reports it.
 enum MediaTimecodeFormatter {
-    static func format(durationMilliseconds: Double, frameRate: Double, dropFrame: Bool) -> String? {
+    static func format(
+        durationMilliseconds: Double,
+        frameRate: Double,
+        frameCount: Double? = nil,
+        dropFrame: Bool
+    ) -> String? {
         guard durationMilliseconds.isFinite, durationMilliseconds >= 0,
               frameRate.isFinite, frameRate > 0 else {
             return nil
@@ -105,8 +110,9 @@ enum MediaTimecodeFormatter {
 
         let nominalRate = Int(frameRate.rounded())
         guard nominalRate > 0, nominalRate <= 120 else { return nil }
-        let exactFrames = durationMilliseconds / 1_000 * frameRate
-        guard exactFrames.isFinite, exactFrames < Double(Int64.max) / 2 else { return nil }
+        let exactFrames = frameCount ?? (durationMilliseconds / 1_000 * frameRate)
+        guard exactFrames.isFinite, exactFrames >= 0,
+              exactFrames < Double(Int64.max) / 2 else { return nil }
         let frameNumber = Int64(exactFrames.rounded())
 
         let dropCount: Int64
