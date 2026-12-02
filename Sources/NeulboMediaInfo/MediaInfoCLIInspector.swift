@@ -246,31 +246,31 @@ struct MediaInfoCLIInspector: MediaInspecting {
         switch kind {
         case .general:
             groups = [
-                ("Overview", ["format", "formatprofile", "codecid", "filesize", "duration", "overallbitrate", "framerate", "encodeddate", "taggeddate", "writingapplication", "writinglibrary", "completename"]),
+                ("Overview", ["format", "formatcommercial", "formatprofile", "codecid", "filesize", "duration", "overallbitrate", "overallbitratemode", "framerate", "encodeddate", "taggeddate", "encodedapplication", "encodedlibrary", "writingapplication", "writinglibrary", "completename"]),
                 ("File details", ["formatsettings", "isstreamable", "streamsize", "fileextension", "filename", "foldername", "filemodifieddate"])
             ]
         case .video:
             groups = [
-                ("Format & Codec", ["format", "commercialname", "formatversion", "formatprofile", "formatlevel", "formatsettings", "codecid", "codec"]),
+                ("Format & Codec", ["format", "commercialname", "formatcommercial", "formatcommercialifany", "formatversion", "formatprofile", "formatlevel", "formatsettings", "codecid", "codec"]),
                 ("Track identity & Language", ["id", "uniqueid", "title", "language", "default", "forced"]),
                 ("Image geometry", ["width", "height", "storedwidth", "storedheight", "sampledwidth", "sampledheight", "displayaspectratio", "pixelaspectratio", "rotation"]),
                 ("Frame rate & Scan", ["framerate", "frameratemode", "framerateoriginal", "framecount", "scantype", "scanorder", "standard"]),
                 ("Color & HDR", ["colorspace", "chromasubsampling", "bitdepth", "colorrange", "colourrange", "colorprimaries", "transfercharacteristics", "matrixcoefficients", "hdrformat", "hdrformatcompatibility", "maxcll", "maxfall"]),
                 ("Bitrate & Compression", ["bitrate", "bitratemode", "compressionmode", "streamsize"]),
-                ("Duration, Delay & Encoding", ["duration", "delay", "timecodeoffirstframe", "timecodeoflastframe", "timecodesource", "encodedlibrary", "encodedlibrarysettings", "encodeddate", "taggeddate"])
+                ("Duration, Delay & Encoding", ["duration", "delay", "timecodeoffirstframe", "timecodeoflastframe", "timecodefirstframe", "timecodelastframe", "timecodesource", "encodedapplication", "encodedlibrary", "encodedlibrarysettings", "encodeddate", "taggeddate"])
             ]
         case .audio:
             groups = [
-                ("Format & Codec", ["format", "commercialname", "formatversion", "formatprofile", "codecid", "codec"]),
+                ("Format & Codec", ["format", "commercialname", "formatcommercial", "formatcommercialifany", "formatversion", "formatprofile", "codecid", "codec"]),
                 ("Track identity & Language", ["id", "uniqueid", "title", "language", "default", "forced"]),
                 ("Channels & Layout", ["channels", "channelpositions", "channellayout"]),
                 ("Sampling & Bit depth", ["samplingrate", "samplesperframe", "bitdepth", "compressionmode"]),
                 ("Bitrate & Compression", ["bitrate", "bitratemode", "streamsize"]),
-                ("Duration, Delay & Encoding", ["duration", "delay", "delayrelative", "videosourcedelay", "encodedlibrary", "encodedlibrarysettings", "encodeddate", "taggeddate"])
+                ("Duration, Delay & Encoding", ["duration", "delay", "delayrelative", "videosourcedelay", "encodedapplication", "encodedlibrary", "encodedlibrarysettings", "encodeddate", "taggeddate"])
             ]
         case .text:
             groups = [
-                ("Format & Codec", ["format", "commercialname", "codecid", "codec"]),
+                ("Format & Codec", ["format", "commercialname", "formatcommercial", "formatcommercialifany", "codecid", "codec"]),
                 ("Language & Title", ["language", "title", "id", "uniqueid"]),
                 ("Muxing & Flags", ["muxingmode", "default", "forced", "streamsize"])
             ]
@@ -282,7 +282,13 @@ struct MediaInfoCLIInspector: MediaInspecting {
             ]
         case .menu:
             groups = [("Menu & Chapters", ["format", "list", "chapters"])]
-        case .other, .unknown:
+        case .other:
+            groups = [
+                ("Timecode", ["format", "type", "timecodefirstframe", "timecodelastframe", "timecodedropframe", "timecodestripped", "framerate", "framecount"]),
+                ("Track identity", ["id", "language"]),
+                ("Timing", ["duration"])
+            ]
+        case .unknown:
             groups = []
         }
 
@@ -301,7 +307,8 @@ struct MediaInfoCLIInspector: MediaInspecting {
     private static func fieldLabel(_ key: String) -> String {
         let labels: [String: String] = [
             "completename": "Complete name", "formatprofile": "Format profile",
-            "commercialname": "Commercial name", "codecid": "Codec ID",
+            "commercialname": "Commercial name", "formatcommercial": "Commercial format",
+            "formatcommercialifany": "Commercial name", "codecid": "Codec ID",
             "filesize": "File size", "overallbitrate": "Overall bit rate",
             "framerate": "Frame rate", "frameratemode": "Frame rate mode",
             "framerateoriginal": "Original frame rate", "framecount": "Frame count",
@@ -316,8 +323,13 @@ struct MediaInfoCLIInspector: MediaInspecting {
             "matrixcoefficients": "Matrix coefficients", "hdrformat": "HDR format",
             "hdrformatcompatibility": "HDR format compatibility", "maxcll": "MaxCLL",
             "maxfall": "MaxFALL", "timecodeoffirstframe": "Time code of first frame",
-            "timecodeoflastframe": "Time code of last frame", "timecodesource": "Time code source",
+            "timecodefirstframe": "Time code of first frame",
+            "timecodeoflastframe": "Time code of last frame",
+            "timecodelastframe": "Time code of last frame",
+            "timecodedropframe": "Drop-frame timecode", "timecodestripped": "Timecode stripped",
+            "timecodesource": "Time code source", "overallbitratemode": "Overall bit rate mode",
             "encodeddate": "Encoded date", "taggeddate": "Tagged date",
+            "encodedapplication": "Encoded application",
             "writingapplication": "Writing application", "writinglibrary": "Writing library",
             "streamsize": "Stream size", "compressionmode": "Compression mode",
             "encodedlibrary": "Encoded library", "encodedlibrarysettings": "Encoded library settings",
