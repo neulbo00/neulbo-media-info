@@ -2220,3 +2220,39 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
 - 코드 변경: 없음.
 - 다음 단계: Finder 우클릭으로 정보창 표시, 전면 표시, 미디어 메타데이터 정확성, 지원 파일 형식별 동작을 실제 파일로 테스트. 이상이 없으면 현재 해결 상태를 기준으로 작업 일지 및 README의 설치/업데이트 안내를 보완할지 검토.
 - 판정: **FINDER SERVICE NOW OPENS THE CURRENT APP AFTER OLD APP REMOVAL (USER-VERIFIED)**.
+
+
+### CHECKPOINT-2026-12-02-026 — 미디어 메타데이터 표시값에 단위 추가
+
+- 날짜: 2026-12-02 (JST)
+- 사용자 요청: 정보창에서 파일 용량과 비트레이트가 숫자로만 표시되어 의미를 파악하기 어렵기 때문에 단위를 붙이고, 다른 항목도 필요한 경우 단위를 함께 표시.
+- 기준 코드 확인:
+  - 화면의 필드 행은 `MediaField.value`를 표시.
+  - MediaInfo JSON 원본 값은 `MediaField.rawValue`에 별도로 보존.
+  - 따라서 원본/RAW JSON을 바꾸지 않고 화면 표시값만 포맷하는 방식으로 구현.
+- 작업 브랜치: `feature/metadata-display-units`
+- 변경 파일: `Sources/NeulboMediaInfo/MediaModels.swift`
+- 표시 규칙:
+  - 파일/스트림 용량: ByteCountFormatter 기반 파일 크기 단위(B, KB, MB, GB 등)
+  - 비트레이트/전체 비트레이트 및 nominal/minimum/maximum bitrate: bit/s, kb/s, Mb/s, Gb/s
+  - 재생 시간(Duration): MediaInfo 원본 밀리초를 초/분/시간 단위로 표시
+  - Delay 계열: ms
+  - Sampling rate: Hz 또는 kHz
+  - Frame rate 계열: fps
+  - 영상 크기(Width/Height 및 stored/sampled dimensions): px
+  - Bit depth: bit
+  - Frame count: frames
+  - Audio channels: ch
+  - Samples per frame: samples
+  - Rotation: °
+  - MaxCLL/MaxFALL: cd/m²
+- 보존 원칙:
+  - `rawValue` 및 Raw MediaInfo JSON은 변경하지 않음.
+  - 숫자 값으로 안전하게 해석 가능한 필드에만 단위를 붙임. 문자열/복합값/미등록 필드는 기존 원문 그대로 표시.
+  - AVFoundation fallback 필드처럼 이미 사람이 읽을 수 있는 문자열인 값도 숫자 파싱에 실패하면 그대로 표시.
+- 검증 상태:
+  - 소스 변경 및 GitHub 브랜치 반영 완료.
+  - 아직 macOS Xcode 빌드/CI 결과 및 실제 Finder 정보창에서의 표시 검증 전.
+  - 다음 단계: PR 생성 후 GitHub Actions 빌드 통과 확인. 이후 사용자의 Mac에서 Build artifact를 설치해 MXF/MOV/MP4/WAV 등 실제 파일의 값과 단위가 맞는지 확인.
+- 코드 변경: 있음. UI 레이아웃은 변경하지 않고 모델의 표시값 포맷터만 추가.
+- 판정: **DISPLAY-ONLY UNIT FORMATTING IMPLEMENTED / RAW METADATA PRESERVED / BUILD AND REAL-FILE VALIDATION PENDING**.
