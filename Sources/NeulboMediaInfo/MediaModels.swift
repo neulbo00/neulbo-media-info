@@ -94,9 +94,6 @@ indirect enum MediaJSONValue: Equatable, Sendable {
     }
 }
 
-/// Adds explicit units to numeric MediaInfo fields without changing source data.
-/// MediaInfo JSON reports byte counts in bytes, bit rates in bits/second,
-/// durations and delays in milliseconds, and sampling rates in hertz.
 /// Converts a MediaInfo duration in milliseconds into HH;MM;SS;FF.
 /// Drop-frame label skipping is applied only when MediaInfo explicitly reports it.
 enum MediaTimecodeFormatter {
@@ -109,7 +106,7 @@ enum MediaTimecodeFormatter {
         let nominalRate = Int(frameRate.rounded())
         guard nominalRate > 0, nominalRate <= 120 else { return nil }
         let exactFrames = durationMilliseconds / 1_000 * frameRate
-        guard exactFrames.isFinite, exactFrames <= Double(Int64.max - 1) else { return nil }
+        guard exactFrames.isFinite, exactFrames < Double(Int64.max) / 2 else { return nil }
         let frameNumber = Int64(exactFrames.rounded())
 
         let dropCount: Int64
@@ -142,6 +139,9 @@ enum MediaTimecodeFormatter {
     }
 }
 
+/// Adds explicit units to numeric MediaInfo fields without changing source data.
+/// MediaInfo JSON reports byte counts in bytes, bit rates in bits/second,
+/// durations and delays in milliseconds, and sampling rates in hertz.
 private enum MediaValueFormatter {
     static func display(_ rawValue: MediaJSONValue, key: String) -> String {
         guard let number = numericValue(from: rawValue), number.isFinite else {
