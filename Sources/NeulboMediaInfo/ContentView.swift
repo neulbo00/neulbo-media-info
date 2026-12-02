@@ -293,8 +293,15 @@ struct ContentView: View {
         return "\(widthText) × \(heightText)"
     }
 
+    private func numericValue(of field: MediaField) -> Double? {
+        let text = field.rawValue.displayText
+        if let number = Double(text) { return number }
+        let prefix = String(text.prefix(while: { $0.isNumber || $0 == "." || $0 == "-" }))
+        return Double(prefix)
+    }
+
     private func dimensionNumber(_ field: MediaField) -> String? {
-        guard let number = Double(field.rawValue.displayText) else { return nil }
+        guard let number = numericValue(of: field) else { return nil }
         return String(Int(number.rounded()))
     }
 
@@ -315,7 +322,7 @@ struct ContentView: View {
         let values = audioStreams.enumerated().compactMap { index, stream -> String? in
             guard let channels = streamField(in: stream, keys: ["Channels"]) else { return nil }
             let value: String
-            if let number = Double(channels.rawValue.displayText) {
+            if let number = numericValue(of: channels) {
                 value = "\(Int(number.rounded())) ch"
             } else {
                 value = channels.value
@@ -328,10 +335,10 @@ struct ContentView: View {
     private var durationTimecodeText: String {
         guard let general = inspection?.streams.first(where: { $0.kind == .general }),
               let durationField = streamField(in: general, keys: ["Duration"]),
-              let duration = Double(durationField.rawValue.displayText),
-              let frameRateField = firstVideoStream.flatMap({ streamField(in: $0, keys: ["FrameRate", "FrameRate_Original"]) }),
-              let frameRate = Double(frameRateField.rawValue.displayText)
-                ?? Double(frameRateField.rawValue.displayText.split(separator: " ").first ?? ""),
+              let duration = numericValue(of: durationField),
+              let frameRateField = firstVideoStream.flatMap({ streamField(in: $0, keys: ["FrameRate", "FrameRate_Original"]) })
+                ?? inspection?.streams.first(where: { $0.kind == .general }).flatMap({ streamField(in: $0, keys: ["FrameRate"]) }),
+              let frameRate = numericValue(of: frameRateField),
               let timecode = MediaTimecodeFormatter.format(
                 durationMilliseconds: duration,
                 frameRate: frameRate,
