@@ -2426,3 +2426,24 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   - 이 테스트는 표시값 formatter 단위 테스트이며 실제 MediaInfo 26.10 JSON fixture parsing / field alias / Finder UI 회귀 테스트는 아님.
   - 테스트 인프라 변경은 통과 CI 확인 전까지 main에 병합하지 않음.
 - 판정: **FORMATTER TESTS IMPLEMENTED / TEST_HOST PATH FIXED / PR #23 OPEN / UPDATED-HEAD CI NOT VERIFIED**.
+
+### CHECKPOINT-2026-12-02-032 — PR #22 검증 및 main 배포용 Artifact 재확인
+
+- 날짜: 2026-12-02 (JST)
+- PR #22: **MERGED**. Pull request #22 `Show file overview before track details`, merge commit `744a385169801a94642ec470b94c9c7e96dd8564`.
+- PR 검증 Build #216, Run ID `46807190761`: **completed / success**.
+  - ARM64 빌드, standalone MediaInfo runtime stage/검증, synthetic WAV smoke test, app bundle/Finder Services 등록, code signing/verification, Artifact 업로드 전 단계 성공.
+  - PR Artifact ID `15569267138`, SHA-256 `7c8ef5475067f3c46b7d780f176134d61df96cb01cb92443700b716eaf0bd219`.
+  - [Actions Build #216](https://github.com/neulbo00/neulbo-media-info/actions/runs/46807190761).
+- 병합 후 main Build #218, Run ID `46807533422`: **success**. WORK_LOG CHECKPOINT 030에 기록된 병합 코드 기준 Artifact ID `15569341899`.
+- main 최신 Build #220, Run ID `46807764488`: **completed / success**.
+  - HEAD commit: `abfd1f532f4cf93416f8c4b77fadf7abb9d70965`.
+  - 모든 단계 성공: Apple Silicon runner, ARM64 app build, MediaInfo runtime, synthetic WAV smoke test, Finder Services 등록, signing verification, Artifact upload.
+  - Artifact: `neulbo-media-info-arm64`, ID `15570245925`, size 4,486,049 bytes, SHA-256 `64a89f59e20bd28f9cd4349ef50eb224deeb34b75c24e713c3c25ae634d52a6d`, expires 2026-12-16 04:12 UTC.
+  - [Actions Build #220](https://github.com/neulbo00/neulbo-media-info/actions/runs/46807764488).
+- 검증 범위의 한계:
+  - GitHub Actions는 CI runner에서 빌드/패키징, 번들 MediaInfo의 synthetic WAV 실행, Finder Services 선언 및 서명을 확인.
+  - 실제 macOS Finder에서 앱을 종료한 상태로 우클릭 서비스를 호출하는 동작, ProRes MOV 및 MXF 실파일의 표시 결과, 다중 오디오 트랙 레이아웃은 아직 사용자 Mac에서 확인해야 함.
+  - Artifact는 ad-hoc 서명이며 Developer ID 서명 및 notarization 완료로 간주하지 않음.
+- 다음 단계: 최신 main Artifact를 사용자 Mac에 설치하고 Finder 우클릭 → `미디어 정보 보기`로 ProRes MOV와 MXF 실파일을 점검. 결과를 바탕으로 표시값 및 레이아웃 회귀를 확인.
+- 판정: **PR #22 MERGED / PR BUILD #216 PASS / MAIN BUILD #220 PASS / LATEST ARM64 ARTIFACT AVAILABLE / REAL-MAC FIXTURE VALIDATION REQUIRED**.
