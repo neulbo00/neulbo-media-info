@@ -2335,7 +2335,7 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
 - 판정: **PR #20 MERGED / ARM64 CI PASS / SUPPLIED JSON FIELD ALIASES IMPLEMENTED / ACTUAL FIXTURE UI REGRESSION AND POST-MERGE FINDER TEST PENDING**.
 
 
-### CHECKPOINT-2026-12-02-030 — 표시값 회귀 테스트 타깃 추가 및 PR #21 검증 대기
+### CHECKPOINT-2026-12-02-031 — 표시값 회귀 테스트 타깃 추가 및 PR #21 검증 대기
 
 - 날짜: 2026-12-02 (JST)
 - PR: [#21 Add media field formatting regression tests](https://github.com/neulbo00/neulbo-media-info/pull/21)
