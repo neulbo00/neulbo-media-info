@@ -66,6 +66,19 @@ final class MediaFieldFormattingTests: XCTestCase {
         )
     }
 
+
+    func testFrameCountTakesPrecedenceOverDurationEstimate() {
+        XCTAssertEqual(
+            MediaTimecodeFormatter.format(
+                durationMilliseconds: 1_000,
+                frameRate: 25,
+                frameCount: 50,
+                dropFrame: false
+            ),
+            "00;00;02;00"
+        )
+    }
+
     func testTimecodeRequiresValidDurationAndFrameRate() {
         XCTAssertNil(MediaTimecodeFormatter.format(durationMilliseconds: -1, frameRate: 25, dropFrame: false))
         XCTAssertNil(MediaTimecodeFormatter.format(durationMilliseconds: 1_000, frameRate: 0, dropFrame: false))
