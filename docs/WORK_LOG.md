@@ -2506,3 +2506,17 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
 - XCTest 추가: 일반 프레임레이트 타임코드, 29.97 DF minute boundary, 유효하지 않은 Duration/FrameRate 입력 테스트.
 - 검증 예정: PR CI에서 XCTest 및 ARM64 빌드/패키징/synthetic WAV/Services/signing 전 단계 확인. 실제 Finder UI 및 ProRes/MXF 실파일 표시는 사용자 Mac 확인이 별도 필요.
 - 판정: **TECHNICAL OVERVIEW IMPLEMENTED ON FEATURE BRANCH / FRAME TIMECODE TESTS ADDED / PR CI PENDING / REAL-MAC FIXTURE VALIDATION REQUIRED**.
+
+### CHECKPOINT-2026-12-02-036 — PR #24 병합 및 main 빌드 검증 진행
+
+- 날짜: 2026-12-02 (JST)
+- PR #24 `Expand technical overview and show duration as frame timecode`: **MERGED**.
+  - PR URL: https://github.com/neulbo00/neulbo-media-info/pull/24
+  - Squash merge commit: `bcdbdf62bd5efec7ef63cb0e3e2f410568f8dc22`.
+  - 최종 PR head: `4979453cc6078489c288d7fa0a4a0e2f3e3a2a73`.
+- 병합 전 최신 PR 검증:
+  - Build #231, Run ID `46814254289`: **success**. XCTest, ARM64 빌드, MediaInfo runtime, synthetic WAV, Finder Services, signing, Artifact 업로드 성공.
+  - 병합 충돌 해결을 위해 main의 WORK_LOG 변경을 feature branch에 동기화하고 merge ancestry를 반영. 코드 변경은 Build #231에서 검증된 코드와 동일.
+- 정정: CHECKPOINT-2026-12-02-035의 당시 `NOT MERGED`는 이후 결과로 superseded 됨. PR #24는 2026-12-02 14:33 JST에 병합 완료.
+- 병합 후 main Actions run 및 새 Artifact 생성 상태는 별도 확인 필요. 실제 사용자 Mac Finder 우클릭 실행과 ProRes/MXF 실파일 확인도 별도.
+- 판정: **PR #24 MERGED / MAIN POST-MERGE CI PENDING VERIFICATION / REAL-MAC TEST REQUIRED**.
