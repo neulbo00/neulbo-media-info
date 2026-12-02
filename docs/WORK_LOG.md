@@ -2333,3 +2333,40 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   - 실제 제공 JSON을 코드에 자동 투입하는 fixture regression 테스트는 아직 없으므로, CI PASS는 컴파일/패키징/일반 MediaInfo 런타임 확인을 뜻하며 해당 ProRes JSON의 화면 분류 결과까지 자동 검증한 것은 아님.
 - 다음 단계: 병합 후 main의 신규 CI Artifact 생성 확인. 실제 ProRes 422 LT MOV와 MXF를 Finder 우클릭으로 열어 General / Video / Audio / Other 필드 그룹 및 표시값을 실기기에서 검증. 이어 overview-first UI 설계 및 `MediaInspection.fileSize` 표시 연결을 별도 단계로 진행.
 - 판정: **PR #20 MERGED / ARM64 CI PASS / SUPPLIED JSON FIELD ALIASES IMPLEMENTED / ACTUAL FIXTURE UI REGRESSION AND POST-MERGE FINDER TEST PENDING**.
+
+### CHECKPOINT-2026-12-02-029 — PR #20 병합 후 main Build #211 성공 및 최신 Artifact 확보
+
+- 날짜: 2026-12-02 (JST)
+- 기준 커밋: `0d1843be261e534e486941b0cd8ca1a33df30e3d` (PR #20 squash merge)
+- GitHub Actions main run:
+  - Run number: **#211**
+  - Run ID: `46805527787`
+  - 결과: **completed / success**
+  - [Actions run #211](https://github.com/neulbo00/neulbo-media-info/actions/runs/46805527787)
+- 완료된 모든 단계:
+  - Apple Silicon runner 확인
+  - 빌드 도구 및 MediaInfo 런타임 설치
+  - 앱 아이콘 asset catalog 및 Xcode project 생성
+  - ARM64 앱 빌드
+  - 독립 실행형 MediaInfo 런타임 stage 및 검증
+  - synthetic WAV로 번들 MediaInfo 실행 확인
+  - 앱 번들 및 Finder Services 등록 확인
+  - 앱 코드 서명 및 검증
+  - ARM64 앱 Artifact 업로드
+- 최신 Artifact:
+  - 이름: `neulbo-media-info-arm64`
+  - Artifact ID: `15568022786`
+  - 크기: 4,479,232 bytes
+  - SHA-256: `30d7db4b6067640e8e75963ff1a0859002d4f4b81f52e5c85954a76d894a642d`
+  - 생성: 2026-12-02 03:52:20 UTC
+  - 만료: 2026-12-16 03:52:18 UTC
+- 판정:
+  - PR #20 병합 코드 기준 main ARM64 CI: **PASS**
+  - 앱 패키징 / MediaInfo 런타임 / Finder Services 선언 / 코드 서명 / Artifact 생성: **PASS**
+  - 이는 CI 환경에서의 패키징 및 기본 런타임 검증이며, 사용자의 Mac에서 이 Artifact를 설치한 뒤 실제 Finder 우클릭으로 ProRes/MXF 파일을 검사한 결과와는 구분한다.
+- 다음 단계:
+  1. 사용자가 최신 main Artifact를 설치하고 앱이 종료된 상태에서 Finder 우클릭 → **미디어 정보 보기**를 실행.
+  2. ProRes 422 LT MOV에서 General / Video / Audio / Other(Timecode) 분류와 단위 표시 확인.
+  3. MXF 실파일에서 트랙별 정보 확인.
+  4. UI 점검과 별도로 요약 영역의 파일 크기 표시 및 overview-first 정보 계층을 개선.
+- 판정: **MAIN BUILD #211 PASS / LATEST ARM64 ARTIFACT AVAILABLE / REAL-MAC FINDER FIXTURE TEST STILL REQUIRED**.
