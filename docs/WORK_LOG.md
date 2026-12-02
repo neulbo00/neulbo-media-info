@@ -2333,3 +2333,30 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   - 실제 제공 JSON을 코드에 자동 투입하는 fixture regression 테스트는 아직 없으므로, CI PASS는 컴파일/패키징/일반 MediaInfo 런타임 확인을 뜻하며 해당 ProRes JSON의 화면 분류 결과까지 자동 검증한 것은 아님.
 - 다음 단계: 병합 후 main의 신규 CI Artifact 생성 확인. 실제 ProRes 422 LT MOV와 MXF를 Finder 우클릭으로 열어 General / Video / Audio / Other 필드 그룹 및 표시값을 실기기에서 검증. 이어 overview-first UI 설계 및 `MediaInspection.fileSize` 표시 연결을 별도 단계로 진행.
 - 판정: **PR #20 MERGED / ARM64 CI PASS / SUPPLIED JSON FIELD ALIASES IMPLEMENTED / ACTUAL FIXTURE UI REGRESSION AND POST-MERGE FINDER TEST PENDING**.
+
+
+### CHECKPOINT-2026-12-02-030 — 표시값 회귀 테스트 타깃 추가 및 PR #21 검증 대기
+
+- 날짜: 2026-12-02 (JST)
+- PR: [#21 Add media field formatting regression tests](https://github.com/neulbo00/neulbo-media-info/pull/21)
+- 작업 브랜치: `test/media-field-formatting`
+- 변경 파일:
+  - `project.yml`: `NeulboMediaInfoTests` macOS unit-test target 및 명시적 scheme 추가. 앱 모듈 이름을 `NeulboMediaInfo`로 고정.
+  - `Tests/NeulboMediaInfoTests/MediaFieldFormattingTests.swift`: MediaField 표시값 테스트 추가.
+  - `.github/workflows/macos-build.yml`: ARM64 Release 빌드 전에 XCTest 실행.
+- 테스트 범위:
+  - MediaInfo millisecond Duration의 시간 표시 변환
+  - OverallBitRate의 bit/s → Mb/s 표시
+  - SamplingRate의 Hz → kHz 표시
+  - Width / Height px, FrameRate fps, BitDepth bit
+  - FileSize의 ByteCountFormatter 적용
+  - 표시값 변환 후 원본 `rawValue` 보존
+  - 숫자가 아닌 Format 및 알 수 없는 vendor field 값 보존
+- 검증 상태:
+  - PR 생성 완료, 아직 병합하지 않음.
+  - PR Actions run #215, ID `46807073942`: **진행 중**. 최초 조회 시 build tools 설치 완료, 아이콘 asset 생성 단계 진행 중이며 XCTest 단계는 아직 시작 전.
+  - [Actions run #215](https://github.com/neulbo00/neulbo-media-info/actions/runs/46807073942).
+  - 현재 테스트는 모델 표시 포맷 회귀를 다루며, 실제 MediaInfo 26.10 JSON fixture 파싱/필드 alias 회귀나 Finder UI 동작까지 검증하지는 않음.
+- 코드 변경 범위: 앱의 실제 표시 로직은 변경하지 않고 테스트 인프라와 테스트 코드만 추가.
+- 다음 단계: PR Actions에서 XcodeGen scheme 생성 및 XCTest 실행 결과를 확인. 실패 시 원인을 수정하고 재검증한 뒤, 통과 시 병합 여부를 판단. 이후 실제 MediaInfo JSON fixture 테스트와 overview-first UI 개선을 진행.
+- 판정: **FORMATTER TEST TARGET IMPLEMENTED / PR #21 OPEN / CI VALIDATION PENDING / NO APP BEHAVIOR CHANGE**.
