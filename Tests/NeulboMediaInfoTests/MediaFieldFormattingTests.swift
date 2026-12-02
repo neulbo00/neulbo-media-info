@@ -43,4 +43,32 @@ final class MediaFieldFormattingTests: XCTestCase {
     private func makeField(key: String, value: MediaJSONValue) -> MediaField {
         MediaField(key: key, label: key, rawValue: value, priority: 0, group: "Overview")
     }
+
+    func testDurationFormatsAsFrameTimecode() {
+        XCTAssertEqual(
+            MediaTimecodeFormatter.format(
+                durationMilliseconds: 2_283_715,
+                frameRate: 25,
+                dropFrame: false
+            ),
+            "00;38;03;18"
+        )
+    }
+
+    func testDropFrameTimecodeSkipsTwoLabelsAtMinuteBoundary() {
+        XCTAssertEqual(
+            MediaTimecodeFormatter.format(
+                durationMilliseconds: 60_000,
+                frameRate: 30_000.0 / 1_001.0,
+                dropFrame: true
+            ),
+            "00;01;00;02"
+        )
+    }
+
+    func testTimecodeRequiresValidDurationAndFrameRate() {
+        XCTAssertNil(MediaTimecodeFormatter.format(durationMilliseconds: -1, frameRate: 25, dropFrame: false))
+        XCTAssertNil(MediaTimecodeFormatter.format(durationMilliseconds: 1_000, frameRate: 0, dropFrame: false))
+    }
+
 }
