@@ -2533,7 +2533,7 @@ Finder 전면 표시 코드는 PR #16으로 main에 병합됐고 CI PASS지만, 
   - 이름: `neulbo-media-info-arm64`
   - Artifact ID: `15573408637`
   - 크기: 4,493,999 bytes
-  - SHA-256: `83af2ef49b2913a700db6ff2466da43a4a31761d4fca353fea7bd3a24e99b0 `
+  - SHA-256: `83af2ef49b2913a700db6ff2466da43a4a31761d4fca353fea7bd3a24d3e99b0 `
   - 생성: 2026-12-02 05:36:03 UTC
   - 만료: 2026-12-16 05:36:01 UTC
 - 검증 범위: CI에서 XCTest, ARM64 빌드/패키징, 번들 MediaInfo의 synthetic WAV 분석, Finder Services 등록, 서명 및 Artifact 생성을 확인. 실제 Finder에서 앱을 실행하지 않은 상태의 우클릭 콜드 런치, 정보창 전면 표시, ProRes/MXF 실파일 UI 결과는 사용자 Mac에서 별도 확인해야 함.
